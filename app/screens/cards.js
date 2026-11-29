@@ -115,9 +115,9 @@ function cardsSumHTML() {
   });
   var nTx = state.txns.length;
   return '<div class="ln-dots cs-dots">' + [
-    { t: 'התחייבו', v: cKShort(tot), title: ils(tot), tone: '' },
+    { t: 'התחייבו', v: cKShort(tot), title: ils(tot), tone: 'ok' },
     { t: 'נגבה', v: cKShort(paid), title: ils(paid), tone: 'ok' },
-    { t: 'נותר לגבות', v: cKShort(left), title: ils(left), tone: 'gold' },
+    { t: 'נותר לגבות', v: cKShort(left), title: ils(left), tone: 'bad' },
     { t: 'תשלומים', v: String(nTx), title: nTx + ' תשלומים', tone: '' },
     { t: 'VIP', v: String(vip), title: vip + ' כרטיסים בכוכב', tone: 'vip' }
   ].map(function (o) {
@@ -161,7 +161,7 @@ function cardOpenHTML(d) {
       acts: [{ ic: 'call', l: 'חיוג', act: 'card-call', id: d.client_id }, { ic: 'whatsapp', l: 'וואטסאפ', act: 'card-wa', id: d.client_id },
              { ic: 'share', l: 'שיתוף', act: 'card-share', id: d.client_id }, { ic: 'edit', l: 'עריכה', act: 'donor-edit', id: d.client_id }],
       close: { act: 'card-close' },
-      sum: [['התחייב', ils(total)], ['נגבה', ils(paid)], ['נותר', ils(left), 'left']] }) +
+      sum: [['התחייב', ils(total)], ['נגבה', ils(paid)], ['נותר', ils(left), 'left ' + (left > 0 ? 'bad' : 'ok')]] }) +
     '<div class="cp-bar"><h4>התחייבויות<span class="cnt">' + pl.length + '</span></h4>' +
       '<button class="btn soft sm" data-act="pay-new" data-donor="' + id + '">' + icon('plus') + 'תשלום</button>' +
       '<button class="btn sm" data-act="pledge-new" data-donor="' + id + '">' + icon('plus') + 'התחייבות</button>' +

@@ -396,8 +396,10 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
   background:var(--card);color:var(--text);padding:var(--sp-5) var(--sp-6);border-bottom:1px solid var(--border)}
 .cb-sum span{display:flex;flex-direction:column;align-items:center;gap:var(--sp-1)}
 .cb-sum small{font-size:var(--fs-1);color:var(--text-3)}
-.cb-sum b{font-size:var(--fs-4);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
-.cb-sum .left b{color:var(--brand-ink);font-size:var(--fs-5)}
+.cb-sum b{font-size:var(--fs-4);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--brand-ink)}
+.cb-sum .left b{font-size:var(--fs-5)}
+/* הסכומים בצבע האפליקציה, והחריג בצבעו: מה שנותר — אדום כשיש חוב וירוק כשאין; עלות מימון — זהב */
+.cb-sum .bad b{color:var(--bad)} .cb-sum .ok b{color:var(--ok)} .cb-sum .gold b{color:var(--gold,var(--warn))}
 @media (min-width:640px){ .cb-name{font-size:var(--fs-6)} .cb-sum{padding-inline:max(var(--sp-6), calc((100% - 600px) / 2))} }
 /* בלי פעולות ובלי סיכום (הלוואה חדשה) — אוויר בתחתית הפס */
 .cb > .cb-name:last-child,.cb > .cb-sub:last-child,.cb > .cb-acts:last-child{margin-bottom:var(--sp-6)}
@@ -483,8 +485,10 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 /* סיכום הכרטיסים — עיגולים, כמו מצב ההלוואות בגיוס */
 .ln-dots{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:var(--sp-5) var(--sp-3)}
 .ln-dot{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--sp-2);min-width:0}
-.ln-dot-c{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:var(--card-2);box-shadow:inset 0 0 0 3px var(--border)}
-.ln-dot-c b{font-size:var(--fs-5);font-weight:800;font-variant-numeric:tabular-nums;direction:ltr}
+/* העיגול — בצבע האפליקציה, והחריג בצבעו: ירוק · אדום · זהב */
+.ln-dot-c{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:var(--brand-soft);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--brand-fill) 28%,transparent)}
+.ln-dot-c b{font-size:var(--fs-5);font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;color:var(--brand-ink)}
+.ln-dot.bad .ln-dot-c{background:var(--bad-soft);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--bad) 35%,transparent)} .ln-dot.bad b{color:var(--bad)}
 .ln-dot.ok .ln-dot-c{background:var(--ok-soft);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--ok) 35%,transparent)} .ln-dot.ok b{color:var(--ok)}
 .ln-dot.gold .ln-dot-c{background:var(--warn-soft);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--warn) 35%,transparent)} .ln-dot.gold b{color:var(--warn)}
 .ln-dot-t{font-size:var(--fs-2);font-weight:800;color:var(--text)}
@@ -495,5 +499,6 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .cs-dots .ln-dot-c b{font-size:var(--fs-3)}
 .cs-dots .ln-dot-t{font-size:var(--fs-1)}
 .cs-dots small{font-size:11px}
-.cs-dots .ln-dot.vip .ln-dot-c{background:var(--gold-soft,var(--warn-soft));box-shadow:inset 0 0 0 3px var(--gold,var(--warn))} .cs-dots .ln-dot.vip b{color:var(--gold,var(--warn))}
+/* VIP — בצבע האפליקציה, במסגרת זהב */
+.cs-dots .ln-dot.vip .ln-dot-c{box-shadow:inset 0 0 0 3px var(--gold,var(--warn))}
 .ln-list-h h2{font-size:var(--fs-5);color:var(--brand-ink);margin:var(--sp-5) var(--sp-2) var(--sp-3);display:flex;align-items:center;gap:var(--sp-3)}
