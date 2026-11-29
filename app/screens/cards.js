@@ -115,7 +115,7 @@ function cardsSumHTML() {
   });
   var nTx = state.txns.length;
   return '<div class="ln-dots cs-dots">' + [
-    { t: 'התחייבו', v: cKShort(tot), title: ils(tot), tone: 'ok' },
+    { t: 'התחייבו', v: cKShort(tot), title: ils(tot), tone: '' },
     { t: 'נגבה', v: cKShort(paid), title: ils(paid), tone: 'ok' },
     { t: 'נותר לגבות', v: cKShort(left), title: ils(left), tone: 'bad' },
     { t: 'תשלומים', v: String(nTx), title: nTx + ' תשלומים', tone: '' },
