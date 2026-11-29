@@ -153,10 +153,13 @@ function cardOpenHTML(d) {
   var total = donorTotal(d.client_id), paid = donorPaid(d.client_id), left = donorLeft(d.client_id);
   var chips = [d.ambassador ? 'שגריר: ' + d.ambassador : '', d.role].concat(d.affiliations || []).filter(Boolean);
   var h = '<div class="copen cw-card">' +
-    '<div class="cp-band cw-band">' +
+    '<div class="cp-band cw-band cp-card">' +
       // בפס — העיגול והשם בלבד; השגריר, התפקיד, הטלפון, השייכויות וההערות — בלחיצה על העיגול
+      // בטלפון — הכוכב כתג על העיגול (קווי כשכבוי, מלא כשדולק), ובמחשב — בשורת הכפתורים
+      '<div class="cp-avw">' +
       (chips.length ? '<button class="cp-av" data-act="card-who" aria-expanded="false" aria-label="פרטי הכרטיס" title="פרטי הכרטיס">' + esc(initials(d.name)) + '</button>'
                                  : '<span class="cp-av">' + esc(initials(d.name)) + '</span>') +
+        '<button class="cp-badge' + (d.starred ? ' on' : '') + '" data-act="card-star" data-id="' + id + '" aria-pressed="' + !!d.starred + '" aria-label="כוכב">' + icon('star') + '</button></div>' +
       '<div class="cp-who has-dial"><h3>' + esc(d.name) + '</h3>' +
         // חיוג ו-וואטסאפ מתחת לשם — המספר עצמו בטופס הכרטיס בלבד; בלי מספר — הכפתורים נשארים, והלחיצה אומרת שאין
         '<div class="cp-dial">' +
@@ -172,10 +175,10 @@ function cardOpenHTML(d) {
         '<span class="left"><small>נותר</small><b>' + ils(left) + '</b></span>' +
       '</div>' +
       '<div class="cp-acts">' +
-        '<button class="cp-btn star' + (d.starred ? ' on' : '') + '" data-act="card-star" data-id="' + id + '" aria-pressed="' + !!d.starred + '" aria-label="כוכב">' + icon('star') + '</button>' +
-        '<button class="cp-btn" data-act="card-share" data-id="' + id + '" aria-label="ייצוא תמונה" title="ייצוא תמונה">' + icon('share') + '</button>' +
-        '<button class="cp-btn" data-act="donor-edit" data-id="' + id + '" aria-label="עריכת פרטי הכרטיס" title="עריכת פרטי הכרטיס">' + icon('edit') + '</button>' +
-        '<button class="cp-btn" data-act="card-close" aria-label="סגירה">' + icon('close') + '</button>' +
+        '<button class="cp-btn star cp-star' + (d.starred ? ' on' : '') + '" data-act="card-star" data-id="' + id + '" aria-pressed="' + !!d.starred + '" aria-label="כוכב">' + icon('star') + '</button>' +
+        '<button class="cp-btn" data-act="card-share" data-id="' + id + '" aria-label="ייצוא תמונה" title="ייצוא תמונה">' + icon('share') + '<span class="lbl">שיתוף</span></button>' +
+        '<button class="cp-btn" data-act="donor-edit" data-id="' + id + '" aria-label="עריכת פרטי הכרטיס" title="עריכת פרטי הכרטיס">' + icon('edit') + '<span class="lbl">עריכה</span></button>' +
+        '<button class="cp-btn cp-x" data-act="card-close" aria-label="סגירה">' + icon('close') + '</button>' +
       '</div>' +
     '</div>' +
     '<div class="cp-bar"><h4>התחייבויות<span class="cnt">' + pl.length + '</span></h4>' +
