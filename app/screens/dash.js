@@ -65,7 +65,7 @@ function sectionIcon(name) {
 
 // שורה רזה אחת: (אייקון) שם · פס · אחוז · סכום — עמודות משותפות, והפסים מתחילים ונגמרים באותו קו.
 function breakdownHTML(rows, total, withIcon) {
-  if (!rows.length) return emptyBox('dash', 'אין תשלומים בחודש זה');
+  if (!rows.length) return emptyBox('dash', 'אין עדיין תשלומים בחודש זה');
   return '<div class="brk">' + rows.map(function (r) {
     var share = total > 0 ? r.total / total * 100 : 0;
     return '<div class="brk-row"><span class="brk-lab">' +
@@ -176,7 +176,7 @@ function viewDash() {
   // שלושה אחרונים, והשאר בלחיצה — הרשימה המלאה ארוכה מדי לראש הלוח.
   var list = gSortTxns(txns), shown = state.dashPayAll ? list : list.slice(0, 3);
   h += '<section class="card"><h2>תשלומי החודש<span class="cnt">' + list.length + '</span></h2>';
-  if (!list.length) h += emptyBox('cash', 'אין תשלומים בחודש זה');
+  if (!list.length) h += emptyBox('dash', 'אין עדיין תשלומים בחודש זה');
   else {
     // «קבלה» — רכיב הליבה: קבוצה לכל יום (התאריך של התשלום, ובלעדיו החודש); מה שטרם נסלק — מקווקו והסכום אפור.
     h += receiptHTML(shown.map(function (t) {

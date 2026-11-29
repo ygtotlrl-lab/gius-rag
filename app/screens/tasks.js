@@ -137,7 +137,7 @@ function tasksBodyHTML() {
     return '<button role="tab" aria-selected="' + (w === who) + '" class="' + (w === who ? 'on' : '') + '" data-act="task-who" data-who="' + esc(w) + '">' +
       esc(w) + '<small>' + tasksOf(w, RUN).length + '</small></button>';
   }).join('') + '</div>';
-  if (!who) return h + emptyBox('tasks', 'אין אחראים למשימות');
+  if (!who) return h + emptyBox('tasks', 'אין עדיין אחראים למשימות');
 
   // «הושלמו» ו«לא רלוונטי» — למעלה, מתחת ללשוניות: כפתור לכל אחד, ולחיצה פורשת אותן כאן באותה צורה; לחיצה נוספת סוגרת
   h += '<div class="tk-more">' + [[DONE, 'הושלמו', 'done'], [OFF, 'לא רלוונטי', 'off']].map(function (x) {
@@ -148,7 +148,7 @@ function tasksBodyHTML() {
   if (ui.extra) {
     var ex = tasksOf(who, ui.extra);
     h += '<section class="card tk-sec"><h2>' + esc(ui.extra === DONE ? 'הושלמו' : 'לא רלוונטי') + '<span class="cnt">' + ex.length + '</span></h2>' +
-      (ex.length ? groupsHTML(ex) : emptyBox('tasks', 'אין משימות כאן')) + '</section>';
+      (ex.length ? groupsHTML(ex) : emptyBox('tasks', ui.extra === DONE ? 'אין עדיין משימות שהושלמו' : 'אין עדיין משימות שאינן רלוונטיות')) + '</section>';
   }
 
   var run = tasksOf(who, RUN), any = false;
@@ -158,7 +158,7 @@ function tasksBodyHTML() {
     any = true;
     h += '<section class="card tk-sec tk-' + s[0] + '"><h2>' + esc(s[1]) + '<span class="cnt">' + list.length + '</span></h2>' + groupsHTML(list) + '</section>';
   });
-  if (!any) h += '<section class="card">' + emptyBox('tasks', q ? 'לא נמצאו משימות בעבודה' : 'אין משימות בעבודה') + '</section>';
+  if (!any) h += '<section class="card">' + emptyBox('tasks', q ? 'אין משימה התואמת את החיפוש או הסינון' : 'אין עדיין משימות בעבודה') + '</section>';
   return h;
 }
 

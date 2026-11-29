@@ -20,7 +20,7 @@ function lookupCardHTML(l) {
   var rows = lookupShown(l);
   var h = '<section class="card look-card"><h2>' + esc(l.title) + '<span class="cnt">' + rows.length + '</span>' +
     '<span class="sp"><button class="btn sm" data-act="look-add" data-k="' + esc(l.kind) + '">' + icon('plus') + esc(l.one) + '</button></span></h2>';
-  if (!rows.length) return h + emptyBox('settings', 'הרשימה ריקה') + '</section>';
+  if (!rows.length) return h + emptyBox('settings', 'אין עדיין פריטים ברשימה') + '</section>';
   return h + '<div class="look-list">' + rows.map(function (r) {
     return '<div class="list-item" data-act="look-edit" data-k="' + esc(l.kind) + '" data-drag="' + esc(l.kind) + '" data-id="' + esc(r.client_id) + '">' +
       '<span class="grip" data-grip aria-hidden="true">⣿</span>' +
@@ -51,7 +51,7 @@ function viewSettings() {
       '<div class="end">' + (dflt > 0 ? ils(dflt) : '— לא הוגדר —') + '</div></div>' +
     '<div class="sec-t tg-own">חודשים עם יעד משלהם<span class="cnt">' + tg.length + '</span>' +
       '<button class="btn sm" data-act="target-set">' + icon('plus') + 'יעד לחודש</button></div>';
-  if (!tg.length) h += '<div class="hint">אין — כל החודשים ביעד הקבוע.</div>';
+  if (!tg.length) h += '<div class="hint">אין עדיין יעד לחודש מסוים — כל החודשים ביעד הקבוע</div>';
   else h += tg.map(function (t) {
     var got = sum(monthTxnsInit(t.target_month), function (x) { return monthAmount(x, t.target_month); });
     var pct = num(t.amount) > 0 ? got / num(t.amount) * 100 : 0;

@@ -63,7 +63,7 @@ function jnArchiveHTML() {
   var days = {};
   jnRows().forEach(function (r) { if (String(r.body || '').trim()) days[r.jday] = (days[r.jday] || 0) + 1; });
   var list = Object.keys(days).sort().reverse();
-  if (!list.length) return emptyBox('journal', 'עוד לא נכתב ביומן');
+  if (!list.length) return emptyBox('journal', 'אין עדיין ימים ביומן');
   return '<div class="jn-arc">' + list.map(function (d) {
     return '<button class="jn-day" data-act="j-day" data-day="' + esc(d) + '"><b>' + esc(jnDayTitle(d)) + '</b>' +
       '<small>' + esc(dmyDate(d)) + '</small><span class="cnt">' + days[d] + '</span></button>';

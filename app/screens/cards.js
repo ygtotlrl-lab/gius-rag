@@ -14,7 +14,7 @@ import { snapShare } from '../../core/snap.js';
 import { datePairHTML, dpSet, hebFull } from '../../core/datepair.js';
 import { phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa } from '../domain.js';
 import { $, checked, collectedForPledge, donorById, donorLeft, donorMatches, donorPaid,
-         donorTotal, emptyBox, gSortPledges, gSortTxns, ils, initials, insert, leftForPledge,
+         donorTotal, emptyBox, emptyHint, gSortPledges, gSortTxns, ils, initials, insert, leftForPledge,
          lookupLabels, monthAmount, nullable, pendRowKey, pledgeById, pledgeStatus, pledgesOfDonor, selectHTML,
          donorNextDate, monthKeyOf, monthLabel, statusClass, txnSoLabel, txnWhen, txnsOfDonor, txnsOfPledge, update, val } from '../domain.js';
 
@@ -32,7 +32,7 @@ function cardRowsHTML() {
 function cardTilesHTML(list) {
   var c = state.cards;
   if (c.open && !list.some(function (d) { return d.client_id === c.open; })) c.open = null;
-  if (!list.length) return emptyBox('cards', state.donors.length ? 'אין כרטיס התואם את החיפוש' : 'עדיין אין כרטיסים');
+  if (!list.length) return emptyBox('cards', state.donors.length ? 'אין כרטיס התואם את החיפוש או הסינון' : 'אין עדיין כרטיסים');
   var people = list.filter(function (d) { return !d.is_general; }), general = list.filter(function (d) { return d.is_general; });
   // קבוצה — רשת משלה, כדי שהאריחים לא יעברו בין כותרות בזמן שהכרטיס הפתוח נפרש.
   var groups = [];
@@ -115,9 +115,9 @@ function cardsSumHTML() {
   });
   var nTx = state.txns.length;
   return '<div class="ln-dots cs-dots">' + [
-    { t: 'התחייבו', v: cKShort(tot), title: ils(tot), tone: '' },
-    { t: 'נגבה', v: cKShort(paid), title: ils(paid), tone: 'ok' },
-    { t: 'נותר לגבות', v: cKShort(left), title: ils(left), tone: 'bad' },
+    { t: 'התחייבויות', v: cKShort(tot), title: ils(tot), tone: '' },
+    { t: 'גבייה', v: cKShort(paid), title: ils(paid), tone: 'ok' },
+    { t: 'יתרה', v: cKShort(left), title: ils(left), tone: 'bad' },
     { t: 'תשלומים', v: String(nTx), title: nTx + ' תשלומים', tone: '' },
     { t: 'VIP', v: String(vip), title: vip + ' כרטיסים בכוכב', tone: 'vip' }
   ].map(function (o) {
@@ -166,7 +166,7 @@ function cardOpenHTML(d) {
       '<button class="btn soft sm" data-act="pay-new" data-donor="' + id + '">' + icon('plus') + 'תשלום</button>' +
       '<button class="btn sm" data-act="pledge-new" data-donor="' + id + '">' + icon('plus') + 'התחייבות</button>' +
     '</div><div class="cp-body">' +
-    (pl.length ? pledgeGroupsHTML(pl) : '<div class="hint">אין התחייבויות. תרומה ששולמה מיד — התחייבות חדשה עם «הוספת תשלום מיידי».</div>') +
+    (pl.length ? pledgeGroupsHTML(pl) : emptyHint('אין עדיין התחייבויות. תרומה ששולמה מיד — התחייבות חדשה עם «הוספת תשלום מיידי»')) +
     '</div>' + timelineHTML(d) + cardNoteHTML(d);
   return h + '</div>';
 }
@@ -249,7 +249,7 @@ function cardShare(id) {
 function pledgeGroupsHTML(pl, img) {
   var open = pl.filter(function (p) { return pledgeStatus(p) !== 'בוצע'; }), done = pl.filter(function (p) { return pledgeStatus(p) === 'בוצע'; });
   var rows = function (list) { return list.map(function (p) { return pledgeRowHTML(p, img); }).join(''); };
-  return (open.length ? rows(open) : (done.length ? '<div class="hint">אין התחייבויות פתוחות.</div>' : '')) +
+  return (open.length ? rows(open) : (done.length ? emptyHint('אין התחייבויות פתוחות') : '')) +
     (done.length ? '<div class="pl-sub">הסתיימו<span class="cnt">' + done.length + '</span></div>' + rows(done) : '');
 }
 
@@ -283,7 +283,7 @@ function pledgeRowHTML(p, img) {
     '</button>';
   if (open) {
     r += '<div class="pl-body">' +
-      (tx.length ? '<div class="pays">' + tx.map(payRowHTML).join('') + '</div>' : '<div class="hint">אין עדיין תשלומים להתחייבות.</div>') +
+      (tx.length ? '<div class="pays">' + tx.map(payRowHTML).join('') + '</div>' : emptyHint('אין עדיין תשלומים להתחייבות')) +
       (img ? '' : '<div class="btnrow pl-acts"><button class="btn ghost xs" data-act="pledge-edit" data-id="' + id + '">עריכת ההתחייבות</button></div>') +
     '</div>';
   }
@@ -298,7 +298,7 @@ function affChipsHTML(d) {
   return '<div class="fld"><span>שייכויות</span><div class="chips">' + all.map(function (a) {
     var on = mine.indexOf(a) >= 0;
     return '<label class="chip' + (on ? ' on' : '') + '"><input type="checkbox" class="d-aff" data-chg="aff-pick" value="' + esc(a) + '"' + (on ? ' checked' : '') + '>' + esc(a) + '</label>';
-  }).join('') + (all.length ? '' : '<span class="hint">אין שייכויות ברשימה — מוסיפים בהגדרות.</span>') + '</div></div>';
+  }).join('') + (all.length ? '' : '<span class="hint">אין עדיין שייכויות ברשימה — מוסיפים בהגדרות</span>') + '</div></div>';
 }
 function affRead() {
   return Array.prototype.map.call(document.querySelectorAll('.d-aff:checked'), function (x) { return x.value; });
