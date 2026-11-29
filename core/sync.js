@@ -5,6 +5,7 @@ import { MSG_SAVED_LOCAL, MSG_SAVE_FAIL, MSG_STALE_CODE, app, getDeviceId, isNet
 import { lsFlush, lsGet, lsKeys, lsLog, lsSet, lsWire } from './storage.js';
 import { closeModal, esc, pullRender, swShowUpdate, toast } from './ui.js';
 import { mirrorWipe } from './mirror.js';
+import { logAction } from './backup.js';
 import { shellIcon, stIcon } from './icons.js';
 
 // ── מזהי רשומות ──
@@ -94,6 +95,7 @@ function pendRevive(keys) {
   fresh.forEach(function (k) { _pendRevived[k] = 1; });
   pendMarkMany(fresh);
   try { lsLog('pend-revive', fresh.length + ' שורות חדשות מהענן סומנו מחדש לדחיפה: ' + fresh.slice(0, 20).join(' · '), 0); } catch (e) { }
+  try { logAction('pend_revive', null, fresh.length, { keys: fresh.slice(0, 100) }); } catch (e) { }
   try { setTimeout(schedulePush, 0); } catch (e) { }
 }
 

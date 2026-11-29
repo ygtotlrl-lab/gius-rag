@@ -1,6 +1,6 @@
 // core/auth.js — הכניסה והסשן
 
-import { MSG_PASS_CHANGED_OUT, MSG_USER_DISABLED_OUT, app } from './util.js';
+import { CORE_REV, MSG_PASS_CHANGED_OUT, MSG_USER_DISABLED_OUT, app } from './util.js';
 import { MIRROR, mirrorSave } from './mirror.js';
 import { newClientId } from './sync.js';
 import { logAction, logFlush } from './backup.js';
@@ -322,7 +322,7 @@ function writeUser(id, row) {
 var AUTH_ONLINE_BRANCHES = ['online', 'switch_online'];
 function authLog(ok, branch, username) {
   logAction(ok ? 'login_ok' : 'login_fail', branch || null, 0,
-            { typed_username: username || '', online: !!navigator.onLine });
+            { typed_username: username || '', online: !!navigator.onLine, core: CORE_REV });
   if (ok && AUTH_ONLINE_BRANCHES.indexOf(branch) !== -1) {
     try { logFlush(); } catch (e) { console.warn('[auth] logFlush', e); }
     try { usersRefresh(); } catch (e) { console.warn('[auth] usersRefresh', e); }
