@@ -478,9 +478,10 @@ button.cp-av[aria-expanded="true"]{box-shadow:0 0 0 3px rgba(255,255,255,.35)}
   .cp-sum{order:5;width:100%;justify-content:space-between}
   .cp-sum span{flex:1}
   .cp-band{position:relative;align-items:flex-start}
-  .cp-acts{position:absolute;top:var(--sp-5);inset-inline-end:var(--sp-5)}
+  /* קו אמצע אחד לעיגול, לשם ולכפתורים: העיגול 44, והכפתורים (34) יורדים בחצי ההפרש */
+  .cp-acts{position:absolute;top:calc(var(--sp-6) + 5px);inset-inline-end:var(--sp-5)}
   .cp-btn{width:34px;height:34px}
-  .cp-who h3{padding-inline-end:calc(4 * 34px + 3 * var(--sp-3) + var(--sp-2));min-height:34px;display:flex;align-items:center}
+  .cp-who h3{padding-inline-end:calc(4 * 34px + 3 * var(--sp-3) + var(--sp-2));min-height:44px;display:flex;align-items:center}
 }
 .copen-hd{display:flex;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-4)}
 .copen-hd h3{flex:1;font-size:var(--fs-5)}
