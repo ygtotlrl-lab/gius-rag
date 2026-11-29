@@ -368,37 +368,39 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .cp-btn.sm{width:30px;height:30px}
 .cp-btn.sm .ico{width:17px;height:17px}
 .cp-dial .lbl{display:none}
-/* העיגול ועליו תג הכוכב — התג בטלפון בלבד; במחשב הכוכב בשורת הכפתורים */
-.cp-avw{position:relative;flex:none;display:flex}
-.cp-badge{display:none}
-.cp-acts .lbl{display:none}
-/* בטלפון — «כרטיס איש קשר»: ✕ בפינה, העיגול והשם במרכז, והכוכב תג על העיגול; ארבע פעולות אחידות עם תווית —
-   חיוג · וואטסאפ · שיתוף · עריכה; והסיכום ברצועה לבנה מתחת לפס, בלי קופסאות */
-@media not all and (min-width:640px){
-  .cp-card{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--sp-4);position:relative;text-align:center;padding:var(--sp-5) var(--sp-6) 0;align-items:stretch}
-  .cp-card .cp-who.has-dial,.cp-card .cp-dial,.cp-card .cp-acts{display:contents}
-  .cp-avw{grid-column:1/-1;justify-self:center;order:1;margin-top:var(--sp-3)}
-  .cp-card .cp-av{width:68px;height:68px;font-size:var(--fs-6)}
-  .cp-badge{display:grid;place-items:center;position:absolute;bottom:-2px;inset-inline-end:-4px;width:28px;height:28px;padding:0;border-radius:50%;
-    border:2px solid var(--brand-fill);background:#fff;color:var(--accent-2);cursor:pointer}
-  .cp-badge .ico{width:15px;height:15px}
-  .cp-badge.on{background:var(--accent-2);color:#fff}
-  .cp-badge.on .ico{fill:currentColor}
-  .cp-card .has-dial h3{grid-column:1/-1;order:2;justify-content:center;padding:0;min-height:0;font-size:var(--fs-6);text-wrap:balance}
-  .cp-card .has-dial .cp-more{grid-column:1/-1;order:3;margin-top:0;justify-items:center}
-  .cp-card .cp-dial .cp-btn.sm,.cp-card .cp-acts .cp-btn{width:auto;height:auto;order:4;display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);
-    padding:var(--sp-4) 0 var(--sp-3);border-radius:var(--r-5);font:inherit;font-size:var(--fs-2);font-weight:650}
-  .cp-card .cp-btn .ico{width:21px;height:21px}
-  .cp-card .lbl{display:inline}
-  .cp-card .cp-acts .cp-star{display:none}
-  .cp-card .cp-acts .cp-x{position:absolute;top:var(--sp-5);inset-inline-end:var(--sp-5);width:36px;height:36px;padding:0;border-radius:50%;display:grid}
-  .cp-card .cp-sum{grid-column:1/-1;order:5;width:auto;margin:var(--sp-3) calc(-1 * var(--sp-6)) 0;background:var(--card);color:var(--text);border-radius:0;
-    padding:var(--sp-5) var(--sp-6);border-bottom:1px solid var(--border);display:grid;grid-template-columns:repeat(3,1fr)}
-  .cp-card .cp-sum span{padding:0}
-  .cp-card .cp-sum small{color:var(--text-3);opacity:1}
-  .cp-card .cp-sum .left{background:none}
-  .cp-card .cp-sum .left b{color:var(--brand-ink)}
-}
+/* ── «כרטיס איש קשר» (app/band.js) — הפס של כל כרטיס פתוח: תורם · הלוואה · איש בשטרות, בטלפון ובמחשב ──
+   ✕ בפינה · העיגול במרכז ועליו תג הכוכב · השם · שורה קטנה · פעולות אחידות עם תווית · הסיכום ברצועה לבנה */
+.cp-band.cb{display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;position:relative;padding:var(--sp-6) var(--sp-6) 0}
+.cb-x{position:absolute;top:var(--sp-5);inset-inline-end:var(--sp-5);width:36px;height:36px;padding:0;border:0;border-radius:50%;
+  background:rgba(255,255,255,.16);color:inherit;display:grid;place-items:center;cursor:pointer}
+.cb-x .ico{width:20px;height:20px}
+.cb-avw{position:relative;display:flex}
+.cb .cp-av{width:68px;height:68px;font-size:var(--fs-6)}
+.cb .cp-av .ico{width:28px;height:28px}
+.cb-badge{position:absolute;bottom:-2px;inset-inline-end:-4px;width:28px;height:28px;padding:0;border-radius:50%;display:grid;place-items:center;
+  border:2px solid var(--brand-fill);background:#fff;color:var(--accent-2);cursor:pointer}
+.cb-badge .ico{width:15px;height:15px}
+.cb-badge.on{background:var(--accent-2);color:#fff}
+.cb-badge.on .ico{fill:currentColor}
+.cb-name{margin:var(--sp-4) 0 0;padding-inline:44px;font-size:var(--fs-5);font-weight:800;line-height:var(--lh-1);text-wrap:balance}
+.cb-sub{margin-top:var(--sp-3);display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-3);font-size:var(--fs-2)}
+.cb-sub > *{background:rgba(255,255,255,.14);border-radius:var(--r-7);padding:var(--sp-1) var(--sp-5);font-style:normal;font-variant-numeric:tabular-nums}
+.cb .cp-more:not([hidden]){margin-top:var(--sp-4);justify-items:center}
+.cb .cp-chips{justify-content:center}
+.cb-acts{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:var(--sp-4);width:100%;max-width:calc(var(--n) * 132px);margin-top:var(--sp-5)}
+.cb-act{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);padding:var(--sp-4) 0 var(--sp-3);border:0;border-radius:var(--r-5);
+  background:rgba(255,255,255,.14);color:inherit;font:inherit;font-size:var(--fs-2);font-weight:650;text-decoration:none;cursor:pointer}
+.cb-act .ico{width:21px;height:21px}
+.cb-act:hover,.cb-x:hover{background:rgba(255,255,255,.22)}
+.cb-sum{display:grid;grid-template-columns:repeat(var(--n),1fr);align-self:stretch;margin:var(--sp-5) calc(-1 * var(--sp-6)) 0;
+  background:var(--card);color:var(--text);padding:var(--sp-5) var(--sp-6);border-bottom:1px solid var(--border)}
+.cb-sum span{display:flex;flex-direction:column;align-items:center;gap:var(--sp-1)}
+.cb-sum small{font-size:var(--fs-1);color:var(--text-3)}
+.cb-sum b{font-size:var(--fs-4);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cb-sum .left b{color:var(--brand-ink);font-size:var(--fs-5)}
+@media (min-width:640px){ .cb-name{font-size:var(--fs-6)} .cb-sum{padding-inline:max(var(--sp-6), calc((100% - 600px) / 2))} }
+/* בלי פעולות ובלי סיכום (הלוואה חדשה) — אוויר בתחתית הפס */
+.cb > .cb-name:last-child,.cb > .cb-sub:last-child,.cb > .cb-acts:last-child{margin-bottom:var(--sp-6)}
 
 /* הערת הכרטיס — מתחת לציר התשלומים */
 .cp-notes{display:block;border-top:1px solid var(--border-2);padding:var(--sp-5) var(--sp-7) var(--sp-6)}

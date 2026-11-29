@@ -8,6 +8,7 @@ import { LK_AFFIL, LK_AMBASSADOR, LK_METHOD, LK_PTYPE, LK_SECTION, METHOD_SO, MS
          MSG_SO_FIRST_OVER, TTL_DONOR_EDIT, TTL_DONOR_NEW, TTL_PAY_EDIT, TTL_PAY_NEW, TTL_PLEDGE_EDIT, TTL_PLEDGE_NEW } from '../constants.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
+import { contactBandHTML } from '../band.js';
 import { bar } from '../../core/chart.js';
 import { snapShare } from '../../core/snap.js';
 import { datePairHTML, dpSet, hebFull } from '../../core/datepair.js';
@@ -153,34 +154,14 @@ function cardOpenHTML(d) {
   var total = donorTotal(d.client_id), paid = donorPaid(d.client_id), left = donorLeft(d.client_id);
   var chips = [d.ambassador ? 'שגריר: ' + d.ambassador : '', d.role].concat(d.affiliations || []).filter(Boolean);
   var h = '<div class="copen cw-card">' +
-    '<div class="cp-band cw-band cp-card">' +
-      // בפס — העיגול והשם בלבד; השגריר, התפקיד, הטלפון, השייכויות וההערות — בלחיצה על העיגול
-      // בטלפון — הכוכב כתג על העיגול (קווי כשכבוי, מלא כשדולק), ובמחשב — בשורת הכפתורים
-      '<div class="cp-avw">' +
-      (chips.length ? '<button class="cp-av" data-act="card-who" aria-expanded="false" aria-label="פרטי הכרטיס" title="פרטי הכרטיס">' + esc(initials(d.name)) + '</button>'
-                                 : '<span class="cp-av">' + esc(initials(d.name)) + '</span>') +
-        '<button class="cp-badge' + (d.starred ? ' on' : '') + '" data-act="card-star" data-id="' + id + '" aria-pressed="' + !!d.starred + '" aria-label="כוכב">' + icon('star') + '</button></div>' +
-      '<div class="cp-who has-dial"><h3>' + esc(d.name) + '</h3>' +
-        // חיוג ו-וואטסאפ מתחת לשם — המספר עצמו בטופס הכרטיס בלבד; בלי מספר — הכפתורים נשארים, והלחיצה אומרת שאין
-        '<div class="cp-dial">' +
-          '<button class="cp-btn sm" data-act="card-call" data-id="' + id + '" aria-label="חיוג" title="חיוג">' + icon('call') + '<span class="lbl">חיוג</span></button>' +
-          '<button class="cp-btn sm" data-act="card-wa" data-id="' + id + '" aria-label="וואטסאפ" title="וואטסאפ">' + icon('whatsapp') + '<span class="lbl">וואטסאפ</span></button></div>' +
-        '<div class="cp-more" hidden>' +
-        (chips.length ? '<div class="cp-chips">' + chips.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>' : '') +
-        '</div>' +
-      '</div>' +
-      '<div class="cp-sum">' +
-        '<span><small>התחייב</small><b>' + ils(total) + '</b></span>' +
-        '<span><small>נגבה</small><b>' + ils(paid) + '</b></span>' +
-        '<span class="left"><small>נותר</small><b>' + ils(left) + '</b></span>' +
-      '</div>' +
-      '<div class="cp-acts">' +
-        '<button class="cp-btn star cp-star' + (d.starred ? ' on' : '') + '" data-act="card-star" data-id="' + id + '" aria-pressed="' + !!d.starred + '" aria-label="כוכב">' + icon('star') + '</button>' +
-        '<button class="cp-btn" data-act="card-share" data-id="' + id + '" aria-label="ייצוא תמונה" title="ייצוא תמונה">' + icon('share') + '<span class="lbl">שיתוף</span></button>' +
-        '<button class="cp-btn" data-act="donor-edit" data-id="' + id + '" aria-label="עריכת פרטי הכרטיס" title="עריכת פרטי הכרטיס">' + icon('edit') + '<span class="lbl">עריכה</span></button>' +
-        '<button class="cp-btn cp-x" data-act="card-close" aria-label="סגירה">' + icon('close') + '</button>' +
-      '</div>' +
-    '</div>' +
+    // הפס — «כרטיס איש קשר» (app/band.js): לחיצה על העיגול פותחת את השגריר, התפקיד והשייכויות;
+    // חיוג ו-וואטסאפ — המספר עצמו בטופס הכרטיס בלבד, ובלי מספר הלחיצה אומרת שאין
+    contactBandHTML({ av: esc(initials(d.name)), avAct: chips.length ? 'card-who' : '', star: { on: d.starred, id: d.client_id }, name: d.name,
+      more: chips.length ? '<div class="cp-chips">' + chips.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>' : '',
+      acts: [{ ic: 'call', l: 'חיוג', act: 'card-call', id: d.client_id }, { ic: 'whatsapp', l: 'וואטסאפ', act: 'card-wa', id: d.client_id },
+             { ic: 'share', l: 'שיתוף', act: 'card-share', id: d.client_id }, { ic: 'edit', l: 'עריכה', act: 'donor-edit', id: d.client_id }],
+      close: { act: 'card-close' },
+      sum: [['התחייב', ils(total)], ['נגבה', ils(paid)], ['נותר', ils(left), 'left']] }) +
     '<div class="cp-bar"><h4>התחייבויות<span class="cnt">' + pl.length + '</span></h4>' +
       '<button class="btn soft sm" data-act="pay-new" data-donor="' + id + '">' + icon('plus') + 'תשלום</button>' +
       '<button class="btn sm" data-act="pledge-new" data-donor="' + id + '">' + icon('plus') + 'התחייבות</button>' +
