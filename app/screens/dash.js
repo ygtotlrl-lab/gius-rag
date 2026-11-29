@@ -127,7 +127,7 @@ function complyHTML(rows) {
     return '<div class="yc-hd"><span class="yc-ic">' + icon('target') + '</span><b>עמידה ביעד</b>' + (chip ? '<span class="yc-chip ' + cls + '">' + esc(chip) + '</span>' : '') + '</div>';
   };
   if (!past.length) return '<div class="yr-comply none">' + hd('', '') +
-    '<small class="yc-note">תחושב בסוף ' + esc(monthLabel(now)) + ' — ממוצע החודשים שחלפו מול היעד החודשי</small></div>';
+    '<small class="yc-note">תחושב בסוף החודש הראשון — ממוצע החודשים שחלפו מול היעד החודשי</small></div>';
   var avg = sum(past, function (r) { return r.v; }) / past.length, tgt = sum(past, function (r) { return r.t; }) / past.length;
   if (!(tgt > 0)) return '';
   var pct = avg / tgt * 100, ok = pct >= 100, cls = ok ? 'ok' : 'bad';
