@@ -71,12 +71,30 @@ function _mergeRun(local, remote, opts) {
     if (!(k in map)) { order.push(k); map[k] = r; return; }
     map[k] = _mergePick(map[k], r, k, false, mergePair);
   });
+  var revive = [];
   (Array.isArray(local) ? local : []).forEach(function (r) {
     var k = keyOf(r); if (k == null) return;
     if (!(k in map)) { order.push(k); map[k] = r; return; }
-    map[k] = _mergePick(r, map[k], k, pend(k), mergePair);
+    var rem = map[k], isP = pend(k);
+    map[k] = _mergePick(r, rem, k, isP, mergePair);
+    // שורה מקומית חדשה מהענן שאינה ממתינה — כתיבה שלא עלתה ואיש לא ישלח שוב: מסומנת מחדש (`pendRevive`).
+    if (o.pendKey && !isP && mergeTs(map[k]) > mergeTs(rem)) revive.push(o.pendKey(k, map[k]));
   });
+  if (revive.length) pendRevive(revive);
   return order.map(function (k) { return map[k]; });
+}
+
+// ── החייאת ממתין ──
+// הענן מחזיק ערך ישן מהמקומי, והשורה אינה מסומנת ⏳ — הדחיפה לא תיגע בה לעולם, והמיזוג ישאיר את הפער לנצח.
+// סימון מחדש, פעם אחת לכל שורה בעלייה (שורה שנדחית בכשל סמכותי אינה חוזרת בלולאה), ונרשם ביומן.
+var _pendRevived = {};
+function pendRevive(keys) {
+  var fresh = keys.filter(function (k) { return k && !_pendRevived[k]; });
+  if (!fresh.length) return;
+  fresh.forEach(function (k) { _pendRevived[k] = 1; });
+  pendMarkMany(fresh);
+  try { lsLog('pend-revive', fresh.length + ' שורות חדשות מהענן סומנו מחדש לדחיפה: ' + fresh.slice(0, 20).join(' · '), 0); } catch (e) { }
+  try { setTimeout(schedulePush, 0); } catch (e) { }
 }
 
 // ── גריעת tombstones ──
@@ -385,8 +403,13 @@ function pendSave() {
 }
 
 // חותמת קיימת אינה נדרסת — אחרת עריכה חוזרת הייתה מאפסת את שעון ההתרעה לנצח.
+// אבל כל כתיבה נרשמת ב-`_pendTouch` (רגע ומונה, בזיכרון): דחיפה שיצאה לפני הכתיבה אינה מורידה את הסימון שלה.
+// בלי זה כתיבה שנעשתה בזמן שדחיפה באוויר אובדת — הדחיפה שלחה את הערך הישן ומחקה את הסימון של החדש.
+var _pendTouch = {}, _pendSeq = 0;
+function pendTouch(key) { _pendTouch[key] = { s: ++_pendSeq, t: Date.now() }; }
 function pendMark(key) {
   if (!key) return 0;
+  pendTouch(key);
   var m = pendAll();
   if (!m[key]) {
     m[key] = Date.now();
@@ -398,6 +421,7 @@ function pendMark(key) {
 function pendMarkMany(keys) {
   if (!keys || !keys.length) return;
   var m = pendAll(), now = Date.now(), ch = false;
+  for (var j = 0; j < keys.length; j++) if (keys[j]) pendTouch(keys[j]);
   for (var i = 0; i < keys.length; i++) {
     if (keys[i] && !m[keys[i]]) { m[keys[i]] = now; pendHoldDraw(keys[i], now); ch = true; }
   }
@@ -407,6 +431,7 @@ function pendMarkMany(keys) {
 function pendClear(key) {
   if (!key) return;
   var m = pendAll();
+  delete _pendTouch[key];
   if (m[key]) { delete m[key]; delete _pendDrawHold[key]; pendSave(); pendRender(); pendRedrawSoon(); }
 }
 function pendClearMany(keys) {
@@ -420,15 +445,18 @@ function pendClearMany(keys) {
 function pendFailed(key) { pendClear(key); }
 
 // prefix מגביל לקטגוריה אחת — דחיפה של מפתח אחד אינה מאשרת את השאר.
+// שורה שנכתבה ב-t0 או אחריו נשארת ממתינה — הכתיבה האחרונה שלה לא הייתה בדחיפה (`_pendTouch`).
 function pendConfirmPush(prefix, t0) {
-  var m = pendAll(), ch = false;
+  var m = pendAll(), ch = false, later = false;
   t0 = Number(t0) || 0;
   if (!t0) return;
   Object.keys(m).forEach(function (k) {
     if (prefix && k.indexOf(prefix) !== 0) return;
-    if (m[k] < t0) { delete m[k]; delete _pendDrawHold[k]; ch = true; }
+    if (_pendTouch[k] && _pendTouch[k].t >= t0) { later = true; return; }
+    if (m[k] < t0) { delete m[k]; delete _pendDrawHold[k]; delete _pendTouch[k]; ch = true; }
   });
   if (ch) { pendSave(); pendRender(); pendRedrawSoon(); }
+  if (later) { try { setTimeout(schedulePush, 0); } catch (e) { } }
 }
 
 function pendHas(key) { return !!pendAll()[key]; }
@@ -796,14 +824,18 @@ function pushTable(t, ctx) {
     if (!_eraHoldSaid) { _eraHoldSaid = true; console.warn('[push] העותק המקומי אינו תקף — הדחיפה ממתינה לעידן'); }
     return Promise.resolve({ ok: false, still: [], n: 0 });
   }
+  var seq0 = _pendSeq; // המצב שנשלח — כל כתיבה אחרי הרגע הזה אינה בדחיפה הזו
   return pushPending(t, ctx).then(function (rows) {
     if (!rows) return { ok: false, still: [], n: 0 };
     if (!rows.length) return { ok: true, still: [], n: 0 };
-    var still = [], n = 0, bad = 0, i = 0;
+    var still = [], n = 0, bad = 0, i = 0, later = false;
+    // השורה עלתה — אבל אם נכתבה שוב מאז שנלקח המצב, הסימון נשאר, והדחיפה הבאה שולחת את החדש.
     function won(row) {
       var k = app.PUSH_CFG.key(t, row);
       n++;
-      if (k != null) pendClear(k);
+      if (k == null) return;
+      if (_pendTouch[k] && _pendTouch[k].s > seq0) { later = true; return; }
+      pendClear(k);
     }
     function lost(row, e) {
       var k = app.PUSH_CFG.key(t, row);
@@ -830,6 +862,7 @@ function pushTable(t, ctx) {
     return batch().then(function () {
       // בלי קידום החותמת הדחיפה נשארת בלתי-נראית למכשירים האחרים — הם מושכים רק כשהיא מתקדמת.
       if (n) plTouch();
+      if (later) { try { setTimeout(schedulePush, 0); } catch (e) { } }
       return { ok: !still.length && !bad, still: still, n: n };
     });
   });

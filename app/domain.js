@@ -401,7 +401,8 @@ function syncPull() {
       if (!x.res || x.res.error || !Array.isArray(x.res.data)) { errs.push(x.m.t); return; }
       var rows = stripRows(x.m.t, x.res.data);
       var merged = mergeCore(MIRROR[x.m.t], rows, { key: x.m.key,
-        isPending: function (k) { return pendHas(pendRowKey(x.m.t, k)); } });
+        isPending: function (k) { return pendHas(pendRowKey(x.m.t, k)); },
+        pendKey: function (k) { return pendRowKey(x.m.t, k); } });
       MIRROR[x.m.t] = merged; mirrorSave(x.m.t);
     });
     applyMirrorToState();
