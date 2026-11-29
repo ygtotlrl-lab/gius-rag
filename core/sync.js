@@ -75,7 +75,13 @@ function _mergeRun(local, remote, opts) {
   var revive = [];
   (Array.isArray(local) ? local : []).forEach(function (r) {
     var k = keyOf(r); if (k == null) return;
-    if (!(k in map)) { order.push(k); map[k] = r; return; }
+    if (!(k in map)) {
+      order.push(k); map[k] = r;
+      // שורה מקומית שאין בענן כלל, במשיכה מלאה (`full`) ובלי ⏳ — כתיבה שלא הגיעה לשרת אף פעם: מסומנת מחדש.
+      // רק במשיכה מלאה ובעמודים — בחלון, או במשיכה שנחתכה, היעדרות בענן אינה ראיה; ומצבה ישנה מסף הגריעה אינה חוזרת.
+      if (o.full && o.pendKey && !pend(k) && !(r.deleted && mergeTs(r) < Date.now() - TOMB_TTL_MS)) revive.push(o.pendKey(k, r));
+      return;
+    }
     var rem = map[k], isP = pend(k);
     map[k] = _mergePick(r, rem, k, isP, mergePair);
     // שורה מקומית חדשה מהענן שאינה ממתינה — כתיבה שלא עלתה ואיש לא ישלח שוב: מסומנת מחדש (`pendRevive`).
