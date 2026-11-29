@@ -81,7 +81,7 @@ function cardTileHTML(d) {
         pendTag(pendRowKey('gr_donors', d.client_id)) + '</b>' +
         '<small>' + esc(d.ambassador || d.role || '—') + '</small></span></span>' +
     (c.sort === 'date' ? ctDateHTML(d) : '') +
-    '<span class="ct-amt"><small>' + (left > 0 ? 'נותר' : total > 0 ? 'שולם במלואו' : 'אין התחייבות') + '</small>' +
+    '<span class="ct-amt"><small>' + (left > 0 ? 'יתרה' : total > 0 ? 'שולם במלואו' : 'אין התחייבות') + '</small>' +
       '<b>' + (total > 0 ? ils(left) : '—') + '</b></span>' +
     (total > 0 ? bar(pct) +
       '<span class="ct-ft"><span>נגבה ' + ils(paid) + ' מתוך ' + ils(total) + '</span>' +
@@ -161,7 +161,7 @@ function cardOpenHTML(d) {
       acts: [{ ic: 'call', l: 'חיוג', act: 'card-call', id: d.client_id }, { ic: 'whatsapp', l: 'וואטסאפ', act: 'card-wa', id: d.client_id },
              { ic: 'share', l: 'שיתוף', act: 'card-share', id: d.client_id }, { ic: 'edit', l: 'עריכה', act: 'donor-edit', id: d.client_id }],
       close: { act: 'card-close' },
-      sum: [['התחייב', ils(total)], ['נגבה', ils(paid)], ['נותר', ils(left), 'left ' + (left > 0 ? 'bad' : 'ok')]] }) +
+      sum: [['התחייבויות', ils(total)], ['גבייה', ils(paid)], ['יתרה', ils(left), 'left ' + (left > 0 ? 'bad' : 'ok')]] }) +
     '<div class="cp-bar"><h4>התחייבויות<span class="cnt">' + pl.length + '</span></h4>' +
       '<button class="btn soft sm" data-act="pay-new" data-donor="' + id + '">' + icon('plus') + 'תשלום</button>' +
       '<button class="btn sm" data-act="pledge-new" data-donor="' + id + '">' + icon('plus') + 'התחייבות</button>' +
