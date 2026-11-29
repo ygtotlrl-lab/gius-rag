@@ -266,9 +266,9 @@ var _pendMap = null;
 var _pendAlertDismissed = 0;
 
 // ── השהיית ציור ──
-// אישור מגיע לרוב תוך פחות משתי שניות וסימון חדש היה מהבהב — לכן רק הציור מושהה, והסימון הלוגי נכתב מיד.
-// ההחזקה בזיכרון בלבד — סימון שנטען מהדיסק מצויר מיד.
-var PEND_DRAW_DELAY_MS = 2000;
+// אישור מגיע לרוב תוך שניות וסימון חדש היה מהבהב — לכן רק הציור מושהה (15 שניות), והסימון הלוגי נכתב מיד;
+// דחיפה שנכשלה ברשת חושפת את הסימון מיד (`pendReveal`). ההחזקה בזיכרון בלבד — סימון שנטען מהדיסק מצויר מיד.
+var PEND_DRAW_DELAY_MS = 15000;
 var _pendDrawHold = {}; // key - הרגע שממנו מותר לצייר; בזיכרון בלבד
 
 function pendHoldDraw(key, now) {
@@ -291,6 +291,12 @@ function pendDrawCount() {
     if (!h || now >= h) n++;
   }
   return n;
+}
+// כשל רשת בדחיפה — הסימון כבר אינו «בדרך», והסרגל מוצג בלי לחכות לסוף ההשהיה.
+function pendReveal(key) {
+  if (!_pendDrawHold[key]) return;
+  delete _pendDrawHold[key];
+  try { setTimeout(function () { pendRender(); pullRender(pendRedrawRun); }, 0); } catch (e) { }
 }
 function pendDrawFlush() {
   var m = pendAll(), now = Date.now(), revealed = false;
@@ -483,15 +489,46 @@ function pendTag(key) {
          stIcon(late ? 'warn' : 'wait') + 'ממתין</span>';
 }
 
+// «פעולה אחת ממתינה» · «3 פעולות ממתינות» — המספר והפועל מתאימים זה לזה.
+function pendPhrase(n) { return n === 1 ? 'פעולה אחת ממתינה לסנכרון' : n + ' פעולות ממתינות לסנכרון'; }
 function pendCounterText() {
   var n = pendCount(), off = (typeof navigator !== 'undefined' && navigator && navigator.onLine === false);
   // כשהסרגל מוצג, n הוא הספירה הלוגית המלאה ולא רק מה שמותר לצייר.
   if (!n || !pendDrawCount()) return off ? 'אין רשת' : '';
   var late = pendLateCount();
-  var s = (!late && off ? 'אין רשת · ' : '') + n + ' פעולות ממתינות לסנכרון';
+  var s = (!late && off ? 'אין רשת · ' : '') + pendPhrase(n);
   var old = pendOldest();
-  if (old) s += ' · הישנה ביותר לפני ' + pendFmtAge(Date.now() - old);
+  if (old) s += ' · מלפני ' + pendFmtAge(Date.now() - old);
   return s;
+}
+
+// הסרגל יושב מעל שורת הניווט התחתונה של האפליקציה, ולא מכסה אותה: נמדד כל רכיב קבוע שצמוד לתחתית המסך.
+var _pendPlaceOn = false, _pendPlaceRaf = 0;
+function pendPlace() {
+  var bar = document.getElementById('pend-bar');
+  if (!bar || bar.classList.contains('hidden')) return;
+  var vh = window.innerHeight, lift = 0;
+  document.querySelectorAll('nav, footer, [class*="bar"], [class*="nav"]').forEach(function (n) {
+    if (n === bar || bar.contains(n) || n.contains(bar)) return;
+    var cs = getComputedStyle(n);
+    if (cs.position !== 'fixed' && cs.position !== 'sticky') return;
+    if (cs.display === 'none' || cs.visibility === 'hidden') return;
+    var r = n.getBoundingClientRect();
+    if (!r.height || r.bottom < vh - 4 || r.top < vh / 2) return;
+    lift = Math.max(lift, Math.round(vh - r.top));
+  });
+  bar.style.bottom = lift + 'px';
+  bar.style.paddingBottom = lift ? '' : 'calc(8px + env(safe-area-inset-bottom, 0px))';
+  if (!_pendPlaceOn) {
+    _pendPlaceOn = true;
+    var soon = function () {
+      if (_pendPlaceRaf) return;
+      _pendPlaceRaf = requestAnimationFrame(function () { _pendPlaceRaf = 0; pendPlace(); });
+    };
+    window.addEventListener('resize', soon, { passive: true });
+    window.addEventListener('scroll', soon, { passive: true });
+    document.addEventListener('transitionend', soon, true);
+  }
 }
 
 function pendRender() {
@@ -511,6 +548,7 @@ function pendRender() {
     var offNow = (typeof navigator !== 'undefined' && navigator && navigator.onLine === false);
     bar.innerHTML = stIcon(pendLateCount() || offNow ? 'warn' : 'wait') + esc(txt + (extra ? ' · ' + extra : ''));
     bar.className = pendLateCount() ? 'late' : '';
+    pendPlace();
   }
   pendRenderAlert();
 }
@@ -522,7 +560,7 @@ function pendRenderAlert() {
     if (el) el.remove();
     return;
   }
-  var msg = late + ' פעולות ממתינות לסנכרון מעל 24 שעות — בדוק חיבור לאינטרנט. הנתונים שמורים במכשיר בלבד.';
+  var msg = pendPhrase(late) + ' מעל 24 שעות — בדוק חיבור לאינטרנט. הנתונים שמורים במכשיר בלבד.';
   if (el) { var sp = el.querySelector('.pend-msg'); if (sp) sp.textContent = msg; return; }
   el = document.createElement('div');
   el.id = 'pend-alert';
@@ -770,7 +808,7 @@ function pushTable(t, ctx) {
     function lost(row, e) {
       var k = app.PUSH_CFG.key(t, row);
       console.warn('[push] ' + t, e && (e.message || e));
-      if (isNetErr(e)) { if (k != null) still.push(k); }
+      if (isNetErr(e)) { if (k != null) { still.push(k); pendReveal(k); } }
       else { bad++; if (k != null) pendFailed(k); }
     }
     // המנה נדחתה ואיננו יודעים איזו שורה פגומה — כל שורה נשלחת לבדה, והפגומה אינה חוסמת את התקינות.
