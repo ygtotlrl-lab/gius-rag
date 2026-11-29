@@ -524,7 +524,6 @@ button.cp-av[aria-expanded="true"]{box-shadow:0 0 0 3px rgba(255,255,255,.35)}
 }
 .pl-body{border-top:1px solid var(--border-2);background:var(--card-2);padding:var(--sp-4) var(--sp-5)}
 .pl-body .pays{margin-top:0}
-.pl-note{font-size:var(--fs-2);color:var(--text-3);margin-top:var(--sp-3)}
 .pl-acts{margin-top:var(--sp-3)}
 .pays{margin-top:var(--sp-4);display:grid;gap:var(--sp-2)}
 .pay{display:flex;align-items:center;gap:var(--sp-4);width:100%;text-align:start;cursor:pointer;font-size:var(--fs-2);

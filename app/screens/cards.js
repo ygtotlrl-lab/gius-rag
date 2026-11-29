@@ -231,7 +231,7 @@ function timelineHTML(d) {
 // ── ההערה — מתחת לציר התשלומים, לקריאה ולעריכה במקום; נשמרת ביציאה מהשדה (`cardNoteSave`) ──
 function cardNoteHTML(d) {
   return '<label class="cp-notes"><span>הערות</span><textarea class="inp" data-inp="card-note" data-id="' + esc(d.client_id) +
-    '" rows="2" placeholder="הערה על הכרטיס…">' + esc(d.notes || '') + '</textarea></label>';
+    '" rows="2" placeholder="הערות על הכרטיס…">' + esc(d.notes || '') + '</textarea></label>';
 }
 function cardNoteSave(el) {
   var d = donorById(el.dataset.id), v = el.value.trim();
@@ -300,7 +300,6 @@ function pledgeRowHTML(p, img) {
   if (open) {
     r += '<div class="pl-body">' +
       (tx.length ? '<div class="pays">' + tx.map(payRowHTML).join('') + '</div>' : '<div class="hint">אין עדיין תשלומים להתחייבות.</div>') +
-      (p.note ? '<div class="pl-note">' + esc(p.note) + '</div>' : '') +
       (img ? '' : '<div class="btnrow pl-acts"><button class="btn ghost xs" data-act="pledge-edit" data-id="' + id + '">עריכת ההתחייבות</button></div>') +
     '</div>';
   }
@@ -429,7 +428,7 @@ function saveDonor(id) {
 function formPledge(p, donorId) {
   var d = donorById(p ? p.donor_client_id : donorId);
   if (!d) return;
-  // הטופס צפוף: סעיף · סוג · שגריר בשורה אחת, פירוט (רוב השורה) וסכום צר בשורה, הערות לכל הרוחב.
+  // הטופס צפוף: סעיף · סוג · שגריר בשורה אחת, פירוט (רוב השורה) וסכום צר בשורה; בלי שדה הערה — הפירוט הוא המקום.
   var body = '<div class="f3">' +
       '<label class="fld"><span>קטגוריה *</span>' + selectHTML('p-section', lookupLabels(LK_SECTION), p ? p.section : '', 'קטגוריה') + '</label>' +
       '<label class="fld"><span>סוג *</span>' + selectHTML('p-type', lookupLabels(LK_PTYPE), p ? p.pledge_type : '', 'סוג') + '</label>' +
@@ -438,8 +437,7 @@ function formPledge(p, donorId) {
     '<div class="f2-main">' +
       '<label class="fld"><span>פירוט</span><input class="inp" id="p-detail" value="' + esc(p ? p.detail || '' : '') + '"></label>' +
       '<label class="fld"><span>סכום</span><input class="inp" data-amt id="p-amount" inputmode="decimal" value="' + esc(p && +p.amount ? p.amount : '') + '"></label>' +
-    '</div>' +
-    '<label class="fld"><span>הערות</span><input class="inp" id="p-note" value="' + esc(p ? p.note || '' : '') + '"></label>';
+    '</div>';
   // חודש · תאריך · אמצעי — של התשלום שנרשם עם ההתחייבות; מוצגים רק כשמסמנים.
   if (!p) body += '<label class="fld chk"><input type="checkbox" id="p-now" data-chg="p-now"><span>הוספת תשלום מיידי</span></label>' +
     '<div id="p-now-box" class="p-now-box" hidden><div class="f2 f2-tight">' + whenHTML('p', null) + '</div>' +
@@ -467,7 +465,7 @@ function savePledge(id, donorId) {
   if (amount < 0) { toast(MSG_AMOUNT_POSITIVE, null, 'warn'); return; }
   if (!val('p-amb')) { toast(MSG_PICK_AMB, null, 'warn'); return; }
   var row = { section: nullable(val('p-section')), pledge_type: type, detail: nullable(val('p-detail')),
-              ambassador: nullable(val('p-amb')), amount: amount, note: nullable(val('p-note')) };
+              ambassador: nullable(val('p-amb')), amount: amount };
   if (id) return update('gr_pledges', id, row);
   var now = checked('p-now');
   if (now && !(amount > 0)) { toast(MSG_AMOUNT_POSITIVE, null, 'warn'); return; }
@@ -618,7 +616,7 @@ function formPay(t, pledgeId, donorId) {
     '<div class="f2 f2-tight">' + whenHTML('t', t) + '</div>' +
     methodPickHTML('t', t ? t.method : '') +
     soHTML(t, so) +
-    '<label class="fld"><span>הערות</span><input class="inp" id="t-note" value="' + esc(t && t.note ? t.note : '') + '"></label>' +
+    '<label class="fld"><span>הערה</span><input class="inp" id="t-note" value="' + esc(t && t.note ? t.note : '') + '"></label>' +
     '<div class="chk-row"><label class="fld chk"><input type="checkbox" id="t-cleared"' + (t && t.cleared ? ' checked' : '') + '><span>סליקה בפועל</span></label>' +
     noInitHTML('t', !!(t && t.not_initiated)) + '</div>',
     '<button class="btn ghost" data-act="modal-close">ביטול</button>' +

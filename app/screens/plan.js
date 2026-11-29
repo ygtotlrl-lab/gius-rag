@@ -154,7 +154,7 @@ function formPlan(r) {
       '<label class="fld"><span>שגריר</span>' + selectHTML('pl-amb', lookupLabels(LK_AMBASSADOR), r ? r.ambassador : (d && d.ambassador) || '', '— ללא —') + '</label>' +
       '<label class="fld"><span>תאריך טיפול</span><input class="inp" type="date" id="pl-care" value="' + esc(r && r.care_date ? r.care_date : '') + '"></label>' +
     '</div>' +
-    '<label class="fld"><span>הערות</span><input class="inp" id="pl-note" value="' + esc(r ? r.note || '' : '') + '"></label>',
+    '<label class="fld"><span>הערה</span><input class="inp" id="pl-note" value="' + esc(r ? r.note || '' : '') + '"></label>',
     '<button class="btn ghost" data-act="modal-close">ביטול</button>' +
     (r ? '<button class="btn danger" data-act="plan-del" data-id="' + esc(r.client_id) + '">מחיקה</button>' : '') +
     '<button class="btn" data-act="plan-save" data-id="' + esc(r ? r.client_id : '') + '" data-ksave>' + icon('save') + 'שמירה</button>');
