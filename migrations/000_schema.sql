@@ -605,7 +605,7 @@ grant all on table public.gr_users to service_role;
 
 alter table public.gr_donors enable row level security;
 drop policy if exists gr_donors_users on public.gr_donors;
-create policy gr_donors_users on public.gr_donors as permissive for all to authenticated using (gr_is_user()) with check (gr_is_user());
+create policy gr_donors_users on public.gr_donors as permissive for all to authenticated using ((select gr_is_user())) with check ((select gr_is_user()));
 alter table public.gr_journal enable row level security;
 -- היומן אישי — כל משתמש קורא וכותב את שלו, והמנהל קורא את כולם (gr_is_admin); כתיבה — רק ביומן של עצמו.
 drop policy if exists gr_journal_users on public.gr_journal;
@@ -613,39 +613,39 @@ drop policy if exists gr_journal_select on public.gr_journal;
 drop policy if exists gr_journal_insert on public.gr_journal;
 drop policy if exists gr_journal_update on public.gr_journal;
 create policy gr_journal_select on public.gr_journal as permissive for select to authenticated
-  using (gr_is_user() and (owner = lower(auth.jwt() ->> 'email') or gr_is_admin()));
+  using ((select gr_is_user()) and (owner = lower((select auth.jwt()) ->> 'email') or (select gr_is_admin())));
 create policy gr_journal_insert on public.gr_journal as permissive for insert to authenticated
-  with check (gr_is_user() and owner = lower(auth.jwt() ->> 'email'));
+  with check ((select gr_is_user()) and owner = lower((select auth.jwt()) ->> 'email'));
 create policy gr_journal_update on public.gr_journal as permissive for update to authenticated
-  using (gr_is_user() and owner = lower(auth.jwt() ->> 'email'))
-  with check (gr_is_user() and owner = lower(auth.jwt() ->> 'email'));
+  using ((select gr_is_user()) and owner = lower((select auth.jwt()) ->> 'email'))
+  with check ((select gr_is_user()) and owner = lower((select auth.jwt()) ->> 'email'));
 alter table public.gr_lookups enable row level security;
 drop policy if exists gr_lookups_users on public.gr_lookups;
-create policy gr_lookups_users on public.gr_lookups as permissive for all to authenticated using (gr_is_user()) with check (gr_is_user());
+create policy gr_lookups_users on public.gr_lookups as permissive for all to authenticated using ((select gr_is_user())) with check ((select gr_is_user()));
 alter table public.gr_notes enable row level security;
 drop policy if exists gr_notes_users on public.gr_notes;
-create policy gr_notes_users on public.gr_notes as permissive for all to authenticated using (gr_is_user()) with check (gr_is_user());
+create policy gr_notes_users on public.gr_notes as permissive for all to authenticated using ((select gr_is_user())) with check ((select gr_is_user()));
 alter table public.gr_plan_items enable row level security;
 drop policy if exists gr_plan_items_users on public.gr_plan_items;
-create policy gr_plan_items_users on public.gr_plan_items as permissive for all to authenticated using (gr_is_user()) with check (gr_is_user());
+create policy gr_plan_items_users on public.gr_plan_items as permissive for all to authenticated using ((select gr_is_user())) with check ((select gr_is_user()));
 alter table public.gr_pledges enable row level security;
 drop policy if exists gr_pledges_users on public.gr_pledges;
-create policy gr_pledges_users on public.gr_pledges as permissive for all to authenticated using (gr_is_user()) with check (gr_is_user());
+create policy gr_pledges_users on public.gr_pledges as permissive for all to authenticated using ((select gr_is_user())) with check ((select gr_is_user()));
 alter table public.gr_settings enable row level security;
 drop policy if exists gr_settings_users on public.gr_settings;
-create policy gr_settings_users on public.gr_settings as permissive for all to authenticated using (gr_is_user()) with check (gr_is_user());
+create policy gr_settings_users on public.gr_settings as permissive for all to authenticated using ((select gr_is_user())) with check ((select gr_is_user()));
 alter table public.gr_targets enable row level security;
 drop policy if exists gr_targets_users on public.gr_targets;
-create policy gr_targets_users on public.gr_targets as permissive for all to authenticated using (gr_is_user()) with check (gr_is_user());
+create policy gr_targets_users on public.gr_targets as permissive for all to authenticated using ((select gr_is_user())) with check ((select gr_is_user()));
 alter table public.gr_tasks enable row level security;
 drop policy if exists gr_tasks_users on public.gr_tasks;
-create policy gr_tasks_users on public.gr_tasks as permissive for all to authenticated using (gr_is_user()) with check (gr_is_user());
+create policy gr_tasks_users on public.gr_tasks as permissive for all to authenticated using ((select gr_is_user())) with check ((select gr_is_user()));
 alter table public.gr_txns enable row level security;
 drop policy if exists gr_txns_users on public.gr_txns;
-create policy gr_txns_users on public.gr_txns as permissive for all to authenticated using (gr_is_user()) with check (gr_is_user());
+create policy gr_txns_users on public.gr_txns as permissive for all to authenticated using ((select gr_is_user())) with check ((select gr_is_user()));
 alter table public.gr_users enable row level security;
 drop policy if exists gr_users_select on public.gr_users;
-create policy gr_users_select on public.gr_users as permissive for select to authenticated using (gr_is_user() and login = lower(auth.jwt() ->> 'email'));
+create policy gr_users_select on public.gr_users as permissive for select to authenticated using ((select gr_is_user()) and login = lower((select auth.jwt()) ->> 'email'));
 
 drop trigger if exists gr_donors_history on public.gr_donors;
 create trigger gr_donors_history AFTER INSERT OR DELETE OR UPDATE ON public.gr_donors FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
