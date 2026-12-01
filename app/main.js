@@ -234,7 +234,7 @@ function go(screen) {
   var m = monthKeyOf(dayToday());
   if (screen === 'dash') { state.month = m; state.dashPayAll = false; }
   if (screen === 'plan') { state.planMonth = m; state.planOpen = {}; }
-  if (screen === 'cards') state.cards = { q: '', aff: '', pf: '', sort: 'sum', open: null, plOpen: null, tlOpen: false };
+  if (screen === 'cards') state.cards = { q: '', aff: '', pf: '', sort: 'abc', open: null, plOpen: null, tlOpen: false };
   if (screen === 'tasks') { state.tasks_ui.extra = ''; state.tasks_ui.q = ''; }
   if (screen === 'journal') { state.jDay = dayToday(); state.jArc = false; state.jWho = ''; }
   closeModal();
