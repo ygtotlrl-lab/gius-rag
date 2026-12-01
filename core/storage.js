@@ -1,8 +1,7 @@
 // core/storage.js — האחסון המקומי: IndexedDB, והזיכרון שמעליו
 
 import { app } from './util.js';
-import { lsToast } from './ui.js';
-import { shellIcon } from './icons.js';
+import { alertShow, lsToast } from './ui.js';
 
 // ── האחסון ──
 // מסד IndexedDB אחד לאפליקציה, בשם APP.id, ומאגר מפתח-ערך אחד — הכל נטען לזיכרון ב-lsOpen לפני כל קריאה,
@@ -44,33 +43,9 @@ function lsIsQuotaErr(e) {
          e.code === 22 || e.code === 1014;
 }
 
-// ── באנר כישלון קבוע ──
-// טוסט נעלם אחרי שלוש שניות; כישלון שמירה נשאר על המסך עד שהמשתמש סוגר אותו.
-function lsAlert(msg) {
-  var el = document.getElementById('ls-alert');
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'ls-alert';
-    el.className = 'ls-alert';
-    el.setAttribute('role', 'alert');
-    var sp = document.createElement('span');
-    sp.id = 'ls-alert-msg';
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.dataset.shellIc = 'close';
-    b.innerHTML = shellIcon('close');
-    b.setAttribute('aria-label', 'סגירה');
-    b.dataset.act = 'ls-alert-close';
-    var ic = document.createElement('span');
-    ic.className = 'st-ic';
-    ic.dataset.shellIc = 'bad';
-    ic.innerHTML = shellIcon('bad');
-    el.appendChild(ic); el.appendChild(sp); el.appendChild(b);
-    (document.body || document.documentElement).appendChild(el);
-  }
-  var m = document.getElementById('ls-alert-msg');
-  if (m) m.textContent = String(msg == null ? '' : msg);
-}
+// ── התרעת האחסון ──
+// טוסט נעלם אחרי שלוש שניות; כישלון שמירה נשאר על המסך — התרעה (alertShow), עד שהמשתמש סוגר אותה.
+function lsAlert(msg) { alertShow('ls', msg); }
 
 // ── השתקת טוסט הצלחה אחרי כישלון שמירה ──
 // toast() פותחת ב-lsGuardToast, והודעת הצלחה נבלעת אם כתיבה מקומית נכשלה ב-2.5 השניות האחרונות.

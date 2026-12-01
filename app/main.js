@@ -1,7 +1,7 @@
 // app/main.js — העלייה, הקליפה, מפת הפעולות והניווט
 import { appConfigure, dayToday, getDeviceId, uniqHas,
          netTimeout } from '../core/util.js';
-import { afterSave, eraKeys, errToast, idEq, newClientId, pendAlertDismiss, pendCount, pendRender,
+import { afterSave, eraKeys, errToast, idEq, newClientId, pendCount, pendRender,
          runSave, sbWatch, schedulePush, tombKill } from '../core/sync.js';
 
 import { lsOpen } from '../core/storage.js';
@@ -9,9 +9,8 @@ import { MIRROR, mirrorKey, mirrorTables } from '../core/mirror.js';
 import { logAwait } from '../core/backup.js';
 import { bootRun } from '../core/boot-run.js';
 import { GAUTH_ACTIONS, gauthClientOpts, gauthGate, gauthHeaders, gauthUser } from '../core/gauth.js';
-import { actWire, ask, closeAsk, closeModal, comboFocus, comboInput, comboMake, comboMore, comboPick,
-         dragCancel, dragDown, dragMove, dragUp, esc, lookupSeed, modalDismiss, openModal, shellBare,
-         swApply, swHideUpdate, toast, uiNoDialog } from '../core/ui.js';
+import { actWire, alertClose, ask, closeAsk, closeModal, comboFocus, comboInput, comboMake, comboMore, comboPick, dragCancel, dragDown,
+         dragMove, dragUp, esc, lookupSeed, modalDismiss, openModal, shellBare, swApply, swHideUpdate, toast, uiNoDialog } from '../core/ui.js';
 import { KV_TABLE, MORE, MSG_DELETE_ACT, MSG_DEL_DONOR, MSG_DEL_LOOKUP,
          MSG_DEL_NOTE, MSG_DEL_PAY, MSG_DEL_PLAN, MSG_DEL_PLEDGE, MSG_DEL_SOFT, MSG_DEL_TASK,
          MSG_NEED_VALUE, MSG_VALUE_EXISTS, PUSH_TABLES, SUPABASE_ANON_KEY, SUPABASE_URL, TABLES,
@@ -287,8 +286,7 @@ var DOM_ACTIONS = {
   'sw-apply':            function (el) { swApply(el); },
   'sw-dismiss':          function () { swHideUpdate(); },
   // התראות התשתית מנותבות במפה — הכפתור נבנה ב-JS, ומאזין ישיר עליו היה מחוץ למנגנון.
-  'ls-alert-close':      function () { var el = document.getElementById('ls-alert'); if (el) el.remove(); },
-  'pend-alert-ok':       function () { pendAlertDismiss(); },
+  'alert-close':         function (el) { alertClose(el); },
   'tab': function (el) { go(el.dataset.tab); },
   'more': function () {
     openModal(TTL_MORE, '<div class="more-tiles">' + MORE.map(function (t) {
@@ -556,12 +554,8 @@ function boot() {
 function start() {
   shell.render = render;
   state.month = state.planMonth = monthKeyOf(dayToday());
-  if (!window.supabase || !window.supabase.createClient) {
-    viewBare('<div class="load-err"><div class="load-err-card"><h1>שגיאת טעינה</h1>' +
-      '<div class="sub">ספריית Supabase לא נטענה. בדקו את החיבור לאינטרנט ורעננו.</div>' +
-      '<button class="btn block" data-act="reload">רענון</button></div></div>');
-    return;
-  }
+  // בלי ספריית החיבור — מסך השגיאה של שומר העלייה (core/boot.js), אחד בכל האפליקציות.
+  if (!window.supabase || !window.supabase.createClient) return;
   // הלקוח — עם הסשן של האפליקציה (core/gauth.js): המסד פתוח רק למשתמש מהרשימה, מחובר
   S.sb = sbWatch(window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, gauthClientOpts()));
   return true;

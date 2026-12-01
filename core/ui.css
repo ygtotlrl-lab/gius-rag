@@ -75,28 +75,29 @@ body.locked{overflow:hidden}
   border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
 .combo-empty{cursor:default}
 .combo-more{display:block;width:100%;border:0;background:none;font:inherit;cursor:pointer;text-align:center}
-/* ── באנר העדכון ──
+/* ── הצעה לפעולה — באנר העדכון וכרטיס ההתראות (.offer) ──
+   באנר העדכון —
    יושב במקום הטוסט בלי מרווח משלו — טוסט שמופיע בזמן שהבאנר פתוח עולה מעליו.
    צורה אחת בכל האפליקציות — רקע מלא בצבע האפליקציה, קו מסגרת דק בגוון הכיתוב וכפתור לבן.
    המסגרת: באנר על מסך בצבעו נבלע בלעדיה. והוא מעל הנעילה, --z-8: גרסה ישנה במסך הכניסה עלולה לחסום כניסה. */
-.updater{
+.offer{
   position:fixed;inset-inline:0;z-index:var(--z-8);
   bottom:calc(var(--toast-bottom) + env(safe-area-inset-bottom));
   display:none;justify-content:center;padding:0 var(--sp-6)}
-.updater.show{display:flex}
-.updater .in{
+.offer.show{display:flex}
+.offer .in{
   background:var(--brand);color:var(--on-brand);border:1px solid color-mix(in srgb,currentColor 45%,transparent);border-radius:var(--r-5);padding:var(--sp-5) var(--sp-5) var(--sp-5) var(--sp-6);
   display:flex;align-items:center;gap:var(--sp-5);box-shadow:0 6px 24px var(--sh-3);
   font-size:var(--fs-3);font-weight:700;max-width:520px;width:100%
 }
-.updater button{
+.offer button{
   margin-inline-start:auto;background:var(--on-brand);color:var(--brand);border:0;border-radius:var(--r-4);
   padding:var(--sp-4) var(--sp-6);font-family:inherit;font-weight:700;cursor:pointer;font-size:var(--fs-3);flex:none
 }
-.updater button.x{
+.offer button.x{
   margin-inline-start:0;background:none;color:var(--on-brand);opacity:var(--op-5);padding:0;width:32px;height:32px;
   display:inline-flex;align-items:center;justify-content:center}
-.updater button.x .ico{width:18px;height:18px}
+.offer button.x .ico{width:18px;height:18px}
 /* אייקון מצב (stIcon) — בטוסט, בכותרת דיאלוג, בכפתור עסוק ובסרגל הסנכרון: בגודל הטקסט ובצבעו, ממורכז לשורה */
 .st-ic{display:inline-flex;vertical-align:-.22em;margin-inline-end:.4em;flex:none}
 .st-ic .ico{width:1.2em;height:1.2em}
@@ -116,14 +117,27 @@ body.locked{overflow:hidden}
 .hidden{display:none !important}
 /* html בבורר — אין להסירו: הקובץ נטען לפני app/style.css, ומצב עסוק חייב לגבור על הסמן של הרכיב. */
 html .is-busy{opacity:var(--op-4);cursor:wait}
-/* ── באנר כשל האחסון ──
-   דרגת «נעילה» — כשל כתיבה נשאר גלוי מעל כל מסך. */
-.ls-alert{position:fixed;z-index:var(--z-7);left:0;right:0;top:0;background:var(--alert);color:var(--on-alert);
-  direction:rtl;text-align:center;font-weight:700;font-size:var(--fs-3);line-height:var(--lh-4);
-  padding:var(--sp-5) calc(var(--sp-7) * 2);box-shadow:0 2px 14px var(--sh-3)}
-.ls-alert button{position:absolute;right:var(--sp-4);top:var(--sp-4);background:transparent;border:0;color:var(--on-alert);
-  cursor:pointer;padding:0;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center}
-.ls-alert button .ico{width:20px;height:20px}
+/* ── ארבעת סוגי ההודעה — טוסט · פס מצב · התרעה · הצעה לפעולה (באנר העדכון, כרטיס ההתראות) ──
+   פס מצב — מידע מתמשך שאינו דורש פעולה (ממתינים לסנכרון): למטה, צהוב, בלי כפתור; ומעל שורת הניווט (pendPlace). */
+.statusbar{position:fixed;z-index:var(--z-3);inset-inline:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:var(--sp-3);
+  padding:var(--sp-4) var(--sp-5);direction:rtl;text-align:center;font-weight:600;font-size:var(--fs-2);line-height:var(--lh-3);
+  color:var(--warn);background:var(--warn-soft);box-shadow:0 -2px 10px var(--sh-1)}
+.statusbar.hidden{display:none}
+/* התרעה — תקלה שדורשת תשומת לב (האחסון חסום או מלא · ממתין מעל יממה): למעלה, אדומה, ✕ אחד; כמה — זו מתחת לזו.
+   דרגת «נעילה» — נשארת גלויה מעל כל מסך. */
+.alerts{position:fixed;z-index:var(--z-7);inset-inline:0;top:0;display:flex;flex-direction:column}
+.alert{display:flex;align-items:center;gap:var(--sp-4);direction:rtl;background:var(--alert);color:var(--on-alert);
+  font-weight:700;font-size:var(--fs-3);line-height:var(--lh-3);padding:var(--sp-5) var(--sp-5);box-shadow:0 2px 14px var(--sh-3)}
+.alert:first-child{padding-top:calc(var(--sp-5) + env(safe-area-inset-top, 0px))}
+.alert + .alert{border-top:1px solid var(--fill-dark)}
+.alert .alert-t{flex:1;min-width:0}
+.alert button{flex:none;width:32px;height:32px;padding:0;border:0;background:transparent;color:var(--on-alert);cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center}
+.alert button .ico,.alert button svg{width:20px;height:20px}
+/* תגית «ממתין» בשורה — בגוון האזהרה, ואחרי יממה בגוון הכישלון */
+.pend-tag{display:inline-block;background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn);border-radius:999px;
+  padding:0 7px;font-size:.68rem;font-weight:700;line-height:var(--lh-4);white-space:nowrap;vertical-align:middle;margin:0 4px}
+.pend-tag.late{background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}
 /* ── שומר העלייה ──
    בצבעי offline שבתצורה, והכפתור בצבעים ההפוכים — צבע שלישי אינו בתצורה. */
 .boot-fail{--boot-bg:#FFFFFF;--boot-ink:#1A1A1A;--boot-bg-dark:#121212;--boot-ink-dark:#F2F2F2;
@@ -276,22 +290,13 @@ body:has(.card-win){overflow:hidden}
 .ga-row.is-pri .ga-rl{color:var(--brand-ink)}
 .veil-modal .sheet-ft:empty{display:none}
 /* הכרטיס שמזמין להפעיל — צף מעל שורת הניווט, פעם אחת בכל מכשיר: אייקון · כותרת ושאלה, ומתחתם «לא עכשיו» כקישור ו«הפעלה» כגלולה */
-.push-prompt{position:fixed;left:var(--gutter,16px);right:var(--gutter,16px);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:var(--z-6);max-width:440px;margin:0 auto;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:var(--sp-4) var(--sp-5);background:var(--card);border:1px solid var(--border);border-radius:20px;padding:var(--sp-5) var(--sp-6);box-shadow:0 10px 30px rgba(0,0,0,.14)}
-.push-prompt-ic{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--brand-soft);color:var(--brand-ink)}
-.push-prompt-ic svg{display:block;width:22px;height:22px;margin:0}
-.push-prompt-t{display:flex;flex-direction:column;min-width:0;gap:2px}
-.push-prompt-t b{font-size:1rem;color:var(--text)}
-.push-prompt-t span{color:var(--text-2);font-size:.9rem}
-.push-prompt-b{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center;gap:var(--sp-4)}
-.push-prompt-b button{width:auto;flex:none;font:inherit;cursor:pointer}
-.push-later{background:none;border:0;padding:var(--sp-3) var(--sp-4);color:var(--text-2);font-weight:600}
-.push-go{display:inline-flex;align-items:center;gap:var(--sp-3);background:var(--brand-fill);color:var(--on-brand,#fff);border:0;border-radius:999px;padding:var(--sp-3) var(--sp-6);font-weight:700;min-height:40px}
-.push-go svg{width:18px;height:18px;flex:none;margin:0}
+/* כרטיס ההתראות — הצעה לפעולה, באותה צורה כמו באנר העדכון; ויושב מעליו, כדי ששניהם ייראו */
+.offer.push-prompt{bottom:calc(var(--toast-bottom) + env(safe-area-inset-bottom) + 64px);z-index:var(--z-7)}
 
 /* כפתורי החלון של הליבה — אייקון ותווית בשורה אחת, ממורכזים ובמרווח; והראשי בצבע האפליקציה, כמו «אישור» בחלון השאלה */
-.veil-modal .sheet-ft button,.push-prompt-b button{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-3)}
-.veil-modal .sheet-ft button svg,.push-prompt-b button svg{flex:none;width:18px;height:18px;margin:0}
-.veil-modal .sheet-ft .ga-pri,.push-prompt-b .ga-pri{background:var(--brand-fill);color:var(--on-brand);border-color:var(--brand-fill)}
+.veil-modal .sheet-ft button{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-3)}
+.veil-modal .sheet-ft button svg{flex:none;width:18px;height:18px;margin:0}
+.veil-modal .sheet-ft .ga-pri{background:var(--brand-fill);color:var(--on-brand);border-color:var(--brand-fill)}
 .ga-empty .view-spin{display:inline-block}
 /* פס הגלילה שומר את מקומו גם במסך קצר — אחרת הוא מופיע ונעלם בין המסכים, והכותרת ושורת הניווט קופצות לצד */
 html{scrollbar-gutter:stable}

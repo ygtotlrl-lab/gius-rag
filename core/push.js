@@ -252,12 +252,12 @@ function pushPrompt() {
   if (document.getElementById('push-prompt')) return true;
   var el = document.createElement('div');
   el.id = 'push-prompt';
-  el.className = 'push-prompt';
+  // הצעה לפעולה — באותה צורה כמו באנר העדכון: אייקון · הנוסח · כפתור הפעולה · ✕ («לא עכשיו», שאינו חוזר)
+  el.className = 'offer show push-prompt';
   el.setAttribute('role', 'dialog');
-  el.innerHTML = '<div class="push-prompt-ic">' + _ic('bell') + '</div>' +
-    '<div class="push-prompt-t"><b>התראות מהאפליקציה</b><span>להפעיל אותן במכשיר הזה?</span></div>' +
-    '<div class="push-prompt-b"><button class="push-later" data-act="push-later">לא עכשיו</button>' +
-    '<button class="push-go" data-act="push-on">' + _ic('power') + 'הפעלה</button></div>';
+  el.innerHTML = '<div class="in"><span class="upd-ic">' + _ic('bell') + '</span><span>להפעיל התראות מהאפליקציה במכשיר הזה?</span>' +
+    '<button data-act="push-on">הפעלה</button>' +
+    '<button class="x" data-act="push-later" aria-label="לא עכשיו">' + _ic('close') + '</button></div>';
   document.body.appendChild(el);
   return true;
 }

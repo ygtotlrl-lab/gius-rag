@@ -3,10 +3,10 @@
 import { MSG_SAVED_LOCAL, MSG_SAVE_FAIL, MSG_STALE_CODE, app, errMsg, getDeviceId, isNetErr,
          kvParse, netTimeout } from './util.js';
 import { lsFlush, lsGet, lsKeys, lsLog, lsSet, lsWire } from './storage.js';
-import { closeModal, esc, pullRender, swShowUpdate, toast } from './ui.js';
+import { alertHide, alertShow, closeModal, esc, pullRender, swShowUpdate, toast } from './ui.js';
 import { mirrorWipe } from './mirror.js';
 import { logAction } from './backup.js';
-import { shellIcon, stIcon } from './icons.js';
+import { stIcon } from './icons.js';
 
 // ── מזהי רשומות ──
 function newClientId(){
@@ -381,7 +381,7 @@ function pendPrune() {
   console.warn('[pend] ' + drop.length + ' סימונים שקידומתם אינה מוצהרת ירדו');
   return drop.length;
 }
-function pendAlertDismiss() { _pendAlertDismissed = Date.now(); pendRenderAlert(); }
+function pendAlertDismiss() { _pendAlertDismissed = Date.now(); }
 // בלי טעינה מחדש — בהחלפת הקשר הטעינה שייכת להקשר החדש.
 function pendForget() { _pendMap = null; _pendDrawHold = {}; }
 
@@ -494,33 +494,11 @@ function pendFmtAge(ms) {
 }
 
 // ── תצוגה ──
-function pendEnsureStyle() {
-  if (document.getElementById('pend-style')) return;
-  var s = document.createElement('style');
-  s.id = 'pend-style';
-  s.textContent =
-    '.pend-tag{display:inline-block;background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn);' +
-    'border-radius:999px;padding:0 7px;font-size:.68rem;font-weight:700;line-height:var(--lh-4);' +
-    'white-space:nowrap;vertical-align:middle;margin:0 4px}' +
-    '.pend-tag.late{background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}' +
-    '#pend-bar{position:fixed;z-index:2147482000;left:0;right:0;bottom:0;padding:8px 12px;' +
-    'text-align:center;direction:rtl;font-weight:600;font-size:13px;line-height:1.5;color:var(--warn);background:var(--warn-soft);' +
-    'box-shadow:0 -2px 10px var(--sh-1)}' +
-    '#pend-bar.late{background:var(--bad-soft);color:var(--bad)}' +
-    '#pend-alert{position:fixed;z-index:2147483000;left:0;right:0;top:0;padding:10px 14px;' +
-    'direction:rtl;font-weight:700;font-size:13px;line-height:1.6;color:var(--on-alert);background:var(--alert);' +
-    'box-shadow:0 2px 10px var(--sh-2);display:flex;gap:10px;align-items:center;justify-content:center}' +
-    '#pend-alert .pend-msg{flex:1;min-width:0}' +
-    '#pend-alert button{flex:none;white-space:nowrap;background:var(--fill-dark);color:var(--on-dark);border:1px solid var(--on-dark);' +
-    'border-radius:6px;padding:4px 12px;font:inherit;cursor:pointer}';
-  (document.head || document.documentElement).appendChild(s);
-}
 
 // מחזירה מחרוזת ריקה כשאין מה להציג, כדי שאפשר לשרשר בלי תנאי.
 function pendTag(key) {
   var t = pendDrawSince(key); // השהיית ציור — ולא pendSince
   if (!t) return '';
-  pendEnsureStyle();
   var age = Date.now() - t, late = age > PEND_LATE_MS;
   var title = 'ממתין לסנכרון מאז ' + new Date(t).toLocaleString('he-IL') +
               ' (' + pendFmtAge(age) + ') — שמור במכשיר, טרם אושר בענן';
@@ -572,7 +550,6 @@ function pendPlace() {
 
 function pendRender() {
   if (typeof document === 'undefined' || !document.body) return;
-  pendEnsureStyle();
   var txt = pendCounterText(), bar = document.getElementById('pend-bar');
   if (!txt) { if (bar) bar.classList.add('hidden'); }
   else {
@@ -585,38 +562,19 @@ function pendRender() {
     try { if (typeof app.PEND_CFG === 'object' && app.PEND_CFG.extra) extra = app.PEND_CFG.extra() || ''; } catch (e) { }
     // האייקון לפי המצב: באיחור או בלי רשת — אזהרה, ואחרת — המתנה.
     var offNow = (typeof navigator !== 'undefined' && navigator && navigator.onLine === false);
-    bar.innerHTML = stIcon(pendLateCount() || offNow ? 'warn' : 'wait') + esc(txt + (extra ? ' · ' + extra : ''));
-    bar.className = pendLateCount() ? 'late' : '';
+    bar.innerHTML = stIcon(pendLateCount() || offNow ? 'warn' : 'wait') + '<span>' + esc(txt + (extra ? ' · ' + extra : '')) + '</span>';
+    bar.className = 'statusbar';
     pendPlace();
   }
   pendRenderAlert();
 }
 
-// ההתרעה נפרדת מהמונה בכוונה — מונה הוא מידע, וממתין מעל יממה הוא תקלה שדורשת פעולה.
+// ההתרעה נפרדת מהמונה בכוונה — מונה הוא מידע (פס מצב), וממתין מעל יממה הוא תקלה שדורשת פעולה (התרעה).
+// הסגירה משתיקה אותה לשש שעות, ואז היא חוזרת אם התקלה עדיין שם.
 function pendRenderAlert() {
-  var late = pendLateCount(), el = document.getElementById('pend-alert');
-  if (!late || (_pendAlertDismissed && (Date.now() - _pendAlertDismissed) < 6 * 60 * 60 * 1000)) {
-    if (el) el.remove();
-    return;
-  }
-  var msg = pendPhrase(late) + ' מעל 24 שעות — בדוק חיבור לאינטרנט. הנתונים שמורים במכשיר בלבד.';
-  if (el) { var sp = el.querySelector('.pend-msg'); if (sp) sp.textContent = msg; return; }
-  el = document.createElement('div');
-  el.id = 'pend-alert';
-  var span = document.createElement('span');
-  span.className = 'pend-msg';
-  span.textContent = msg;
-  var ic = document.createElement('span');
-  ic.className = 'st-ic';
-  ic.innerHTML = shellIcon('warn');
-  el.appendChild(ic);
-  var btn = document.createElement('button');
-  btn.type = 'button';
-  btn.textContent = 'הבנתי';
-  btn.dataset.act = 'pend-alert-ok';
-  el.appendChild(span);
-  el.appendChild(btn);
-  document.body.appendChild(el);
+  var late = pendLateCount();
+  if (!late || (_pendAlertDismissed && (Date.now() - _pendAlertDismissed) < 6 * 60 * 60 * 1000)) { alertHide('pend'); return; }
+  alertShow('pend', pendPhrase(late) + ' מעל 24 שעות — בדוק חיבור לאינטרנט. הנתונים שמורים במכשיר בלבד.', pendAlertDismiss);
 }
 
 // רענון תקופתי — סף ה-24 שעות חייב להיחצות גם כשהמשתמש לא נגע בכלום.

@@ -2,10 +2,14 @@
 (function () {
   var BOOT_TIMEOUT_MS = 20000;
   var MSG_BOOT_STUCK = 'האפליקציה לא עלתה';
+  // ספריית החיבור לשרת נטענת לפני קוד האפליקציה — בעלייה היא כבר נטענה או כבר נכשלה, ואין טעם לחכות לה.
+  var MSG_BOOT_LIB = 'ספריית החיבור לשרת לא נטענה — בדקו את החיבור לאינטרנט ורעננו';
+  function libOk() { return !!(window.supabase && window.supabase.createClient); }
   var MSG_BOOT_RELOAD = 'רענון';
   var done = false, failed = false;
 
   function paint() {
+    var text = libOk() ? MSG_BOOT_STUCK : MSG_BOOT_LIB;
     var o = document.createElement('div');
     o.id = 'boot-fail';
     o.className = 'boot-fail';
@@ -21,7 +25,7 @@
     var msg = document.createElement('p');
     msg.id = 'boot-fail-msg';
     msg.className = 'boot-fail-msg';
-    msg.textContent = MSG_BOOT_STUCK;
+    msg.textContent = text;
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'boot-fail-btn';
@@ -55,6 +59,10 @@
   }, true);
 
   var timer = setTimeout(function () { fail('לא הודיע תוך ' + BOOT_TIMEOUT_MS + 'ms'); }, BOOT_TIMEOUT_MS);
+
+  // בדיקה אחת, בכל האפליקציות: בלי הספרייה — מסך השגיאה מיד, ולא ניסיונות חוזרים או נפילה בהמשך.
+  // גם אחרי bootOk: אפליקציה שעלתה בלי הספרייה אינה מסנכרנת, והמסך אומר זאת.
+  document.addEventListener('DOMContentLoaded', function () { if (!libOk()) { done = false; fail('ספריית Supabase לא נטענה'); } });
 
   // הגשר היחיד של הליבה על window — סקריפט רגיל אינו מייצא, והמודולים נטענים אחריו.
   window.bootOk = function () {

@@ -2,7 +2,7 @@
 
 import { MSG_COMBO_MORE, MSG_NO_DIALOG, MSG_NO_MATCH, MSG_SW_TIMEOUT, MSG_UNSAVED_DROP, MSG_UNSAVED_SAVE, MSG_UNSAVED_TEXT, MSG_UNSAVED_TITLE, app } from './util.js';
 import { lsGet, lsGuardToast, lsSet } from './storage.js';
-import { stIcon } from './icons.js';
+import { shellIcon, stIcon } from './icons.js';
 
 // ── שדה סכום (data-amt) — פסיקים באלפים תוך כדי הקלדה, ו-₪ בקצה (ב-ui.css) ──
 // הערך נקרא ב-readNum, שמסיר את הפסיקים; ערך שנכתב מהקוד — דרך amtSet, וערך שהגיע עם הציור — מעוצב מעצמו.
@@ -343,6 +343,40 @@ function toast(msg, dur, kind) {
     el.classList.add('out');
     setTimeout(function () { el.remove(); }, 260);
   }, dur || TOAST_DEFAULT_MS);
+}
+// ── התרעה — אחד מארבעת סוגי ההודעה: תקלה שדורשת תשומת לב (האחסון חסום או מלא · ממתין מעל יממה) ──
+// פס אדום בראש המסך, אייקון אזהרה, הנוסח ו-✕ אחד; כמה התרעות — זו מתחת לזו, במיכל אחד (#alerts).
+// הסגירה מורידה את ההתרעה עד שהתקלה חוזרת — מה שקורה אחרי הסגירה (השהיה) נמסר ב-onClose.
+var _alertClose = {};
+function alertShow(key, msg, onClose) {
+  var box = document.getElementById('alerts');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'alerts';
+    box.className = 'alerts';
+    (document.body || document.documentElement).appendChild(box);
+  }
+  _alertClose[key] = onClose || null;
+  var el = box.querySelector('[data-k="' + key + '"]');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'alert';
+    el.setAttribute('role', 'alert');
+    el.dataset.k = key;
+    el.innerHTML = stIcon('warn') + '<span class="alert-t"></span>' +
+      '<button type="button" data-act="alert-close" data-k="' + key + '" aria-label="סגירה">' + shellIcon('close') + '</button>';
+    box.appendChild(el);
+  }
+  el.querySelector('.alert-t').textContent = String(msg == null ? '' : msg);
+}
+function alertHide(key) {
+  var el = document.querySelector('#alerts [data-k="' + key + '"]');
+  if (el) el.remove();
+}
+function alertClose(btn) {
+  var key = btn && btn.getAttribute('data-k'), cb = _alertClose[key];
+  alertHide(key);
+  if (cb) cb();
 }
 // ארוך מברירת המחדל — הודעה על כשל כתיבה, והקורא חייב זמן לקרוא אותה.
 var LS_TOAST_MS = 5000;
@@ -962,7 +996,7 @@ function listAutoKey(e) {
 }
 if (typeof document !== 'undefined' && !self.__listAuto) { self.__listAuto = true; document.addEventListener('keydown', listAutoKey); }
 
-export { actRun, actWire, amtFmt, amtSet, amtSync, ask, busy, cardWinHTML, closeAsk, closeModal, comboDef, comboFocus,
+export { actRun, actWire, alertClose, alertHide, alertShow, amtFmt, amtSet, amtSync, ask, busy, cardWinHTML, closeAsk, closeModal, comboDef, comboFocus,
          comboHTML, comboInput, comboMake, comboMore, comboPick, comboSet, comboValue, dragCancel,
          dragDef, dragDown, dragMove, dragOrder, dragUp, esc, ksKey, lookupDragApply, lookupList,
          lookupSeed, lsToast, methodGridHTML, methodIcon, methodPick, modalDismiss, openModal, pullRender,
