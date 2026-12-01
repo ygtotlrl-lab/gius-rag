@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- התראות — אנדרואיד 13 ומעלה שואל את המשתמש, מלחיצה על «הפעלה» באפליקציה -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- «השתקה בזמן לימוד» — היכולת בכל מעטפת; המתג מוצג רק באפליקציה שמצהירה android.dnd -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
     <!-- מ-API 30 resolveActivity() של גשר השיתוף רואה רק מה שמוצהר כאן -->
     <queries>

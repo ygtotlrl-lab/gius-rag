@@ -142,13 +142,9 @@ public abstract class ShellActivity extends Activity {
         installPush();
         installGoogle();
 
-        // restoreState מחזיר null כשאין היסטוריה לשחזר — אז, וגם בהפעלה קרה רגילה, נטען האתר.
-        if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
-            webView.loadUrl(appUrl());
-        } else {
-            loadedOnce = true;
-            shellReady = true;
-        }
+        // תמיד טוענים את האתר — גם כשהמערכת סגרה את האפליקציה ברקע ובנתה אותה מחדש: restoreState אינו משחזר
+        // את התצוגה, והחזרה מהרקע הייתה נפתחת על מסך לבן. האתר עצמו זוכר את המסך ואת הבחירה.
+        webView.loadUrl(appUrl());
     }
 
     private class ShellWebViewClient extends WebViewClient {
@@ -219,6 +215,18 @@ public abstract class ShellActivity extends Activity {
         private final String[] LAUNCH = { @@LAUNCH@@ };
 
 //@@end
+        // המרנדר של ה-WebView נסגר (המערכת פינתה זיכרון כשהאפליקציה ברקע) — בלי זה החזרה נפתחת על מסך לבן;
+        // בונים את המסך מחדש, והאתר נטען שוב.
+        @Override
+        public boolean onRenderProcessGone(WebView wv, android.webkit.RenderProcessGoneDetail detail) {
+            if (wv == webView) {
+                webView = null;
+                wv.destroy();
+                recreate();
+            }
+            return true;
+        }
+
         @Override
         public void onPageStarted(WebView wv, String url, android.graphics.Bitmap favicon) {
             onShellNavigation(url);

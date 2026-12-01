@@ -61,9 +61,9 @@ function androidManifest(A) {
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 ${A.android.push === true ? `    <!-- התראות — אנדרואיד 13 ומעלה שואל את המשתמש, מלחיצה על «הפעלה» באפליקציה -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-` : ''}${A.android.dnd === true ? `    <!-- «השתקה בזמן לימוד» — המעטפת מדליקה «נא לא להפריע» כשהיא בחזית -->
+` : ''}    <!-- «השתקה בזמן לימוד» — היכולת בכל מעטפת; המתג מוצג רק באפליקציה שמצהירה android.dnd -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
-` : ''}${share ? `
+${share ? `
     <!-- מ-API 30 resolveActivity() של גשר השיתוף רואה רק מה שמוצהר כאן -->
     <queries>
         <intent>
@@ -228,7 +228,7 @@ ${body}
 `;
 }
 
-// גשר השיתוף נוצר רק כש-android.share מוצהר, וגשר ההדפסה — רק כש-android.share.print דולק, פתיחת אפליקציה אחרת — רק כש-android.launch אינו ריק, והיציאה — רק כש-android.exit דולק, וההשתקה — רק באפליקציה שמצהירה android.dnd; אחרת הקטע יורד כולו.
+// גשר השיתוף נוצר רק כש-android.share מוצהר, וגשר ההדפסה — רק כש-android.share.print דולק; ופתיחת אפליקציה אחרת, היציאה וההשתקה — בכל מעטפת, וההצהרה (android.launch · android.exit · android.dnd) קובעת רק מה מוצג באפליקציה ואילו חבילות נפתחות.
 function javaFile(name) {
   return A => {
     const share = A.android.share;
@@ -245,7 +245,7 @@ function javaFile(name) {
     };
     const tmpl = readFileSync(join(ROOT, 'tools', 'java', name + '.java.in'), 'utf8');
     if (typeof A.android.exit !== 'boolean') throw new Error('android.exit — לא מוצהר; true או false');
-    const on = { share: !!share, print: !!(share && share.print), launch: launch.length > 0, exit: A.android.exit, dnd: A.android.dnd === true, push: A.android.push === true, google: !!A.android.google };
+    const on = { share: !!share, print: !!(share && share.print), launch: true, exit: true, dnd: true, push: A.android.push === true, google: !!A.android.google };
     // גשר ההדפסה יושב בתוך קטע השיתוף — הקטעים הפנימיים נפתרים ראשונים.
     const block = k => new RegExp(`^\\/\\/@@(${k})\\n([\\s\\S]*?)^\\/\\/@@end\\n`, 'gm');
     const body = tmpl.replace(block('print'), (m, k, inner) => on[k] ? inner : '')

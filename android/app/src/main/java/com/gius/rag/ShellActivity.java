@@ -1,6 +1,8 @@
 package com.gius.rag;
 
 import android.app.Activity;
+import android.app.NotificationManager;
+import android.provider.Settings;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
@@ -134,13 +136,9 @@ public abstract class ShellActivity extends Activity {
         installPush();
         installGoogle();
 
-        // restoreState מחזיר null כשאין היסטוריה לשחזר — אז, וגם בהפעלה קרה רגילה, נטען האתר.
-        if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
-            webView.loadUrl(appUrl());
-        } else {
-            loadedOnce = true;
-            shellReady = true;
-        }
+        // תמיד טוענים את האתר — גם כשהמערכת סגרה את האפליקציה ברקע ובנתה אותה מחדש: restoreState אינו משחזר
+        // את התצוגה, והחזרה מהרקע הייתה נפתחת על מסך לבן. האתר עצמו זוכר את המסך ואת הבחירה.
+        webView.loadUrl(appUrl());
     }
 
     private class ShellWebViewClient extends WebViewClient {
@@ -162,12 +160,55 @@ public abstract class ShellActivity extends Activity {
             String scheme = uri.getScheme();
             if (scheme == null) return false;
             if (scheme.equals("http") || scheme.equals("https")) return false;
+            if (scheme.equals("intent")) return launchApp(uri);
+            // «השתקה בזמן לימוד» — הדף מדליק ומכבה; ההשתקה חלה רק כשהאפליקציה בחזית.
+            if (scheme.equals("app-dnd")) { dndSet("on".equals(uri.getSchemeSpecificPart())); return true; }
+            // «יציאה» סוגרת את האפליקציה רק מדף של האפליקציה עצמה — דף שנפרץ אינו סוגר אותה.
+            if (scheme.equals("app-exit")) {
+                String cur = webView != null ? webView.getUrl() : null;
+                if (cur != null && cur.startsWith("https://ygtotlrl-lab.github.io/gius-rag/")) finish();
+                return true;
+            }
             try {
                 Intent intent = new Intent(Intent.ACTION_VIEW, uri);
                 // אין FLAG_ACTIVITY_NEW_TASK מהקשר Activity חי — הקישור נפתח מעל המעטפת, וחזרה מחזירה אליה.
                 startActivity(intent);
             } catch (ActivityNotFoundException e) {
                 Toast.makeText(ShellActivity.this, "אין אפליקציה שיודעת לפתוח את הקישור", Toast.LENGTH_SHORT).show();
+            }
+            return true;
+        }
+
+        // רק חבילה שמוצהרת ב-android.launch נפתחת — דף שנפרץ אינו מפעיל כל אפליקציה שבמכשיר.
+        // אפליקציה שאינה מותקנת — הדף שלה בחנות.
+        private boolean launchApp(Uri uri) {
+            String pkg;
+            try {
+                pkg = Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME).getPackage();
+            } catch (java.net.URISyntaxException e) {
+                return true;
+            }
+            if (pkg == null || !java.util.Arrays.asList(LAUNCH).contains(pkg)) return true;
+            // כניסת ההפעלה של החבילה עצמה — והחבילה מוצהרת ב-<queries>, אחרת מותקנת נראית חסרה.
+            Intent go = getPackageManager().getLaunchIntentForPackage(pkg);
+            try {
+                startActivity(go != null ? go : new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg)));
+            } catch (ActivityNotFoundException e) {
+                Toast.makeText(ShellActivity.this, "אין אפליקציה שיודעת לפתוח את הקישור", Toast.LENGTH_SHORT).show();
+            }
+            return true;
+        }
+
+        private final String[] LAUNCH = {  };
+
+        // המרנדר של ה-WebView נסגר (המערכת פינתה זיכרון כשהאפליקציה ברקע) — בלי זה החזרה נפתחת על מסך לבן;
+        // בונים את המסך מחדש, והאתר נטען שוב.
+        @Override
+        public boolean onRenderProcessGone(WebView wv, android.webkit.RenderProcessGoneDetail detail) {
+            if (wv == webView) {
+                webView = null;
+                wv.destroy();
+                recreate();
             }
             return true;
         }
@@ -200,6 +241,56 @@ public abstract class ShellActivity extends Activity {
 
     // רץ רק בהפעלה קרה בלי רשת ובלי מטמון ה-SW — אחרי טעינה ראשונה ה-SW עונה אופליין.
     // מוגש כ-text/html דרך loadDataWithBaseURL ולא כמחרוזת רגילה — גוף בלי סוג תוכן אינו הודעה למשתמש.
+    // השתקת התראות בזמן לימוד — «נא לא להפריע» בעדיפות בלבד, כל עוד האפליקציה בחזית; ביציאה חוזר המצב שהיה.
+    // ההרשאה ניתנת פעם אחת בהגדרות הטלפון, והבחירה נשמרת במכשיר.
+    private int dndPrev = -1;
+
+    private boolean dndWanted() { return getSharedPreferences("shell", MODE_PRIVATE).getBoolean("dnd", false); }
+
+    private NotificationManager dndNm() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return null;
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        return nm != null && nm.isNotificationPolicyAccessGranted() ? nm : null;
+    }
+
+    private void dndSet(boolean on) {
+        getSharedPreferences("shell", MODE_PRIVATE).edit().putBoolean("dnd", on).apply();
+        if (!on) { dndRestore(); return; }
+        if (dndNm() != null) { dndApply(); return; }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
+        try {
+            startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, "לא נמצאה הגדרת «נא לא להפריע» בטלפון", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void dndApply() {
+        NotificationManager nm = dndNm();
+        if (nm == null || !dndWanted()) return;
+        if (dndPrev == -1) dndPrev = nm.getCurrentInterruptionFilter();
+        nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY);
+    }
+
+    private void dndRestore() {
+        NotificationManager nm = dndNm();
+        if (nm == null || dndPrev == -1) return;
+        nm.setInterruptionFilter(dndPrev);
+        dndPrev = -1;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        dndApply();
+    }
+
+    @Override
+    protected void onPause() {
+        dndRestore();
+        super.onPause();
+    }
+
     protected void showOfflinePage() {
         shellReady = true;
         if (loadedOnce) return;
