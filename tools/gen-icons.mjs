@@ -624,6 +624,27 @@ mkdirSync(OUT, { recursive: true });
 let wrote = 0;
 const put = (p, buf) => { writeFileSync(p, buf); wrote++; };
 
+// הצללית של ההתראה — הסמל בלבד, בלבן על שקוף, בקנבס c ובצלע ארוכה n: במעטפת (`ic_stat`) ובדפדפן (`badge`) אותו ציור;
+// המערכת צובעת אותה לבד, ולכן רק האלפא קובעת.
+function statSil(c, n) {
+  const ma = markAspect();
+  const W = ma.w >= ma.h ? n : Math.max(1, Math.round(n * ma.w / ma.h));
+  const H = ma.w >= ma.h ? Math.max(1, Math.round(n * ma.h / ma.w)) : n;
+  const r = markRender(W, H), sp = Buffer.alloc(c * c * 4);
+  // מה שבסמל צבוע בצבע האריח (סוגר הארנק, חור) הוא חור בצללית — אחרת הוא נבלע בלבן ופרטי הסמל נעלמים
+  if (r.c && APP.art !== 'master') {
+    const rgb = flatten(r.c), bg = svgMaster().bg.rgb || [0, 0, 0];
+    const full = Math.hypot(255 - bg[0], 255 - bg[1], 255 - bg[2]) || 1;
+    for (let k = 0; k < W * H; k++) if (r.a[k] > 0)
+      // סף רך: קרוב לצבע האריח — חור; גוון שני של הסמל (תכלת על כחול) — נשאר מלא, ולא דהוי
+      r.a[k] *= Math.max(0, Math.min(1, (Math.hypot(rgb[k*4] - bg[0], rgb[k*4+1] - bg[1], rgb[k*4+2] - bg[2]) / full - 0.04) / 0.06));
+  }
+  const ox = Math.floor((c - W) / 2), oy = Math.floor((c - H) / 2);
+  for (let k = 0; k < c * c; k++) { sp[k*4] = 255; sp[k*4+1] = 255; sp[k*4+2] = 255; }
+  // שקיפות שבמאסטר (פס בגוון חלש) — בצללית היא הייתה יוצאת דהויה; כל מה שנושא דיו — מלא
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) sp[((y + oy) * c + x + ox) * 4 + 3] = Math.round(Math.min(1, r.a[y * W + x] / 0.5) * 255);
+  return encodePng(c, c, sp);
+}
 // העותק בשם הקודם יורד — שני שמות לאותו בסיס הם שני נכסים בעיני כל סורק.
 const web = {};
 const putWeb = (base, buf) => {
@@ -638,6 +659,8 @@ for (const [base, size] of [['icon-192', 192], ['icon-512', 512],
   putWeb(base, encodePng(size, size, tile(size, null)));
 // ה-maskable הוא נכס נפרד ולא אותו קובץ עם purpose אחר — הסמל בו מוקטן לתוך אזור הבטחה.
 putWeb('icon-maskable-512', encodePng(512, 512, tile(512, FG_FRAC)));
+// הסמל הקטן בהתראה מהדפדפן — אותה צללית של המעטפת, 80 מתוך 96: הדפדפן צובע לפי השקיפות, ואריח מלא יוצא ריבוע.
+putWeb('badge-96', statSil(96, 80));
 // כל מי שמפנה לנכס בשמו מתעדכן כאן — הפניה שלא עודכנה מצביעה על קובץ שנמחק, והתמונה נעלמת בלי שגיאה.
 const jsUnder = (d) => !existsSync(join(ROOT, d)) ? [] : readdirSync(join(ROOT, d), { withFileTypes: true })
   .flatMap((e) => e.isDirectory() ? jsUnder(d + '/' + e.name) : /\.(js|html)$/.test(e.name) ? [d + '/' + e.name] : []);
@@ -678,24 +701,7 @@ const SPLASH_DP = 288, SPLASH_TILE = 128;
 for (const [d, scale] of DENS) {
   const dir = join(RES, 'drawable-' + d);
   mkdirSync(dir, { recursive: true });
-  const c = Math.round(STAT_DP * scale), n = Math.round(STAT_INNER * scale);
-  const ma = markAspect();
-  const W = ma.w >= ma.h ? n : Math.max(1, Math.round(n * ma.w / ma.h));
-  const H = ma.w >= ma.h ? Math.max(1, Math.round(n * ma.h / ma.w)) : n;
-  const r = markRender(W, H), sp = Buffer.alloc(c * c * 4);
-  // מה שבסמל צבוע בצבע האריח (סוגר הארנק, חור) הוא חור בצללית — אחרת הוא נבלע בלבן ופרטי הסמל נעלמים
-  if (r.c && APP.art !== 'master') {
-    const rgb = flatten(r.c), bg = svgMaster().bg.rgb || [0, 0, 0];
-    const full = Math.hypot(255 - bg[0], 255 - bg[1], 255 - bg[2]) || 1;
-    for (let k = 0; k < W * H; k++) if (r.a[k] > 0)
-      // סף רך: קרוב לצבע האריח — חור; גוון שני של הסמל (תכלת על כחול) — נשאר מלא, ולא דהוי
-      r.a[k] *= Math.max(0, Math.min(1, (Math.hypot(rgb[k*4] - bg[0], rgb[k*4+1] - bg[1], rgb[k*4+2] - bg[2]) / full - 0.04) / 0.06));
-  }
-  const ox = Math.floor((c - W) / 2), oy = Math.floor((c - H) / 2);
-  for (let k = 0; k < c * c; k++) { sp[k*4] = 255; sp[k*4+1] = 255; sp[k*4+2] = 255; }
-  // שקיפות שבמאסטר (פס בגוון חלש) — בצללית היא הייתה יוצאת דהויה; כל מה שנושא דיו — מלא
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) sp[((y + oy) * c + x + ox) * 4 + 3] = Math.round(Math.min(1, r.a[y * W + x] / 0.5) * 255);
-  put(join(dir, 'ic_stat.png'), encodePng(c, c, sp));
+  put(join(dir, 'ic_stat.png'), statSil(Math.round(STAT_DP * scale), Math.round(STAT_INNER * scale)));
   const S = Math.round(SPLASH_DP * scale), T = Math.round(SPLASH_TILE * scale), t = tile(T, null), px = Buffer.alloc(S * S * 4);
   const o = Math.floor((S - T) / 2);
   for (let y = 0; y < T; y++) t.copy(px, ((y + o) * S + o) * 4, y * T * 4, (y + 1) * T * 4);

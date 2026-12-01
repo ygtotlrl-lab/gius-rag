@@ -238,7 +238,7 @@ function javaFile(name) {
     const u = new URL(A.android.url);
     const vals = {
       PACKAGE: A.android.package, URL: jstr(A.android.url), OFFLINE: jstr(A.android.offlineLine),
-      ACCENT: jstr(A.android.accent), ORIGIN: jstr(u.origin), HOST: jstr(u.host),
+      ACCENT: jstr(A.colors.theme), ORIGIN: jstr(u.origin), HOST: jstr(u.host),
       FILEPREFIX: jstr(A.prefix), CHOOSER: jstr(share ? share.chooser : ''),
       LAUNCH: launch.map(p => '"' + jstr(p) + '"').join(', '),
       GOOGLE: jstr(A.android.google || '')
@@ -287,7 +287,7 @@ function notifyColors(A) {
   return `<?xml version="1.0" encoding="utf-8"?>
 <!-- נוצר מהתצורה — app.config.js, ב-node tools/gen-app.mjs: אין לערוך ביד -->
 <resources>
-    <color name="notify_accent">${A.android.accent}</color>
+    <color name="notify_accent">${A.colors.theme}</color>
 </resources>
 `;
 }
