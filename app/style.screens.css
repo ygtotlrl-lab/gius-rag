@@ -499,8 +499,7 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .cs-dots .ln-dot-c b{font-size:var(--fs-3)}
 .cs-dots .ln-dot-t{font-size:var(--fs-1)}
 .cs-dots small{font-size:11px}
-/* VIP — בצבע האפליקציה, במסגרת זהב */
-.cs-dots .ln-dot.vip .ln-dot-c{box-shadow:inset 0 0 0 3px var(--gold,var(--warn))}
+
 .ln-list-h h2{font-size:var(--fs-5);color:var(--brand-ink);margin:var(--sp-5) var(--sp-2) var(--sp-3);display:flex;align-items:center;gap:var(--sp-3)}
 /* העיגולים — כולם בצבע האפליקציה, והמספר בלבד בצבע המצב */
 /* מה שהסתיים — התחייבות שנגבתה: הנותר (0) בירוק, והשורה שקופה מעט — אינה בפעילות */
