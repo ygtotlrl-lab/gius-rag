@@ -488,17 +488,21 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 /* העיגול — בצבע האפליקציה, והחריג בצבעו: ירוק · אדום · זהב */
 .ln-dot-c{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:var(--brand-soft);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--brand-fill) 28%,transparent)}
 .ln-dot-c b{font-size:var(--fs-5);font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;color:var(--brand-ink)}
-.ln-dot.bad .ln-dot-c{background:var(--bad-soft);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--bad) 35%,transparent)} .ln-dot.bad b{color:var(--bad)}
-.ln-dot.ok .ln-dot-c{background:var(--ok-soft);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--ok) 35%,transparent)} .ln-dot.ok b{color:var(--ok)}
-.ln-dot.gold .ln-dot-c{background:var(--warn-soft);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--warn) 35%,transparent)} .ln-dot.gold b{color:var(--warn)}
+.ln-dot.bad b{color:var(--bad)}
+.ln-dot.ok b{color:var(--ok)}
+.ln-dot.gold b{color:var(--warn)}
 .ln-dot-t{font-size:var(--fs-2);font-weight:800;color:var(--text)}
 .ln-dot small{font-size:var(--fs-1);color:var(--text-3);font-weight:600;line-height:1.3}
 /* בכרטיסים — חמישה עיגולים בשורה אחת, מתחת לכלים, בקו מקווקו; VIP — בזהב הכוכב */
-.cs-dots{grid-template-columns:repeat(5,1fr);gap:var(--sp-4) var(--sp-2);margin-top:var(--sp-6);padding-top:var(--sp-6);border-top:1px dashed var(--border)}
-.cs-dots .ln-dot-c{width:60px;height:60px}
+.cs-dots{grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sp-4) var(--sp-2);margin-top:var(--sp-6);padding-top:var(--sp-6);border-top:1px dashed var(--border)}
+.cs-dots .ln-dot-c{width:min(60px,100%);height:auto;aspect-ratio:1}
 .cs-dots .ln-dot-c b{font-size:var(--fs-3)}
 .cs-dots .ln-dot-t{font-size:var(--fs-1)}
 .cs-dots small{font-size:11px}
 /* VIP — בצבע האפליקציה, במסגרת זהב */
 .cs-dots .ln-dot.vip .ln-dot-c{box-shadow:inset 0 0 0 3px var(--gold,var(--warn))}
 .ln-list-h h2{font-size:var(--fs-5);color:var(--brand-ink);margin:var(--sp-5) var(--sp-2) var(--sp-3);display:flex;align-items:center;gap:var(--sp-3)}
+/* העיגולים — כולם בצבע האפליקציה, והמספר בלבד בצבע המצב */
+/* מה שהסתיים — התחייבות שנגבתה: הנותר (0) בירוק, והשורה שקופה מעט — אינה בפעילות */
+.pl.done{opacity:.6}
+.pl.done .pl-end > b{color:var(--ok)}

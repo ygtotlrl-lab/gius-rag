@@ -268,7 +268,7 @@ function payRowHTML(t) {
 function pledgeRowHTML(p, img) {
   var st = pledgeStatus(p), id = esc(p.client_id), open = img || state.cards.plOpen === p.client_id;
   var tx = gSortTxns(txnsOfPledge(p.client_id));
-  var r = '<div class="pl' + (open ? ' open' : '') + '">' +
+  var r = '<div class="pl' + (open ? ' open' : '') + (st === 'בוצע' ? ' done' : '') + '">' +
     '<button class="pl-hd" data-act="pledge-toggle" data-id="' + id + '" aria-expanded="' + open + '">' +
       '<span class="pl-what">' +
         (p.section ? '<span class="badge brand">' + esc(p.section) + '</span>' : '') +

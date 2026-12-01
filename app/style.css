@@ -544,3 +544,5 @@ button.cp-av[aria-expanded="true"]{box-shadow:0 0 0 3px rgba(255,255,255,.35)}
 .brand-t small{font-family:Heebo,sans-serif}
 /* בתוך כותרת — מונים וסכומים בגופן הגוף */
 .card > h2 .cnt,.card > h2 .sp,.ln-list-h .cnt,.sec-t .cnt,.sg-tot{font-family:Heebo,sans-serif}
+/* טלפון צר — כפתורי הבחירה מצטמצמים, כדי שארבעה ברוחב אחד ייכנסו */
+@media not all and (min-width:400px){ .seg button{padding-inline:var(--sp-3);font-size:var(--fs-2)} }

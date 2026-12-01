@@ -330,7 +330,7 @@ input[data-amt]{padding-inline-end:2.2em;background-repeat:no-repeat;background-
 [dir=ltr] input[data-amt]{background-position:right .85em center}
 /* בורר — חץ קווי אחד בכל האפליקציות, במרחק קבוע מהקצה ובמקום שמור לו: החץ של המערכת נראה אחרת בכל מכשיר,
    ונצמד לקצה כשהאפליקציה מקטינה את המרווח. !important — כלל של אפליקציה (רקע מלא, מרווח מקוצר) אינו מוחק אותו. */
-select:not([multiple]):not([size]){-webkit-appearance:none!important;appearance:none!important;padding-inline-end:36px!important;
+select:not([multiple]):not([size]){min-width:0;max-width:100%;-webkit-appearance:none!important;appearance:none!important;padding-inline-end:36px!important;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8798' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")!important;
   background-repeat:no-repeat!important;background-size:16px!important;background-position:left 12px center!important}
 [dir=ltr] select:not([multiple]):not([size]){background-position:right 12px center!important}
