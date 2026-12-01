@@ -76,7 +76,7 @@ var DAY_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי'
 // שם שאינו נמסר הוא undefined ולא שגיאה — מודול שנושא יכולת שאין לאפליקציה אינו קורא לה.
 const app = {};
 // גרסת הליבה — נרשמת בכל כניסה ביומן הסנכרון, כדי לדעת מהשרת איזה קוד רץ בכל מכשיר.
-const CORE_REV = '2026-11-29.2';
+const CORE_REV = '2026-12-01.1';
 function appConfigure(cfg) {
   Object.defineProperties(app, Object.getOwnPropertyDescriptors(cfg));
 }

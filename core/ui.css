@@ -12,6 +12,8 @@
 /* ── שבירת מילה — מילה נשברת באמצעה רק כשאינה נכנסת בשורה שלמה (קישור, מייל, מספר ארוך), כדי שלא תחרוג מהמסך;
    ומילה ברכיב צר — הרכיב מקטין את הגופן עד שהיא נכנסת, ואינו שובר אותה ── */
 body{overflow-wrap:anywhere}
+/* ── אייקון בכפתור — ממורכז לגובה גם בכפתור שאינו flex, ולא על קו הכתב; ואינו נמעך כשהטקסט ארוך ── */
+button .ico,button svg{flex:none;vertical-align:middle}
 :root{
 --fs-1:.65rem;--fs-2:.75rem;--fs-3:.85rem;--fs-4:.95rem;--fs-5:1.2rem;--fs-6:1.7rem;--fs-7:2.8rem;
 --sp-1:2px;--sp-2:4px;--sp-3:6px;--sp-4:8px;--sp-5:12px;--sp-6:16px;--sp-7:24px;
@@ -281,13 +283,13 @@ body:has(.card-win){overflow:hidden}
 .push-prompt-t b{font-size:1rem;color:var(--text)}
 .push-prompt-t span{color:var(--text-2);font-size:.9rem}
 .push-prompt-b{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center;gap:var(--sp-4)}
-.push-prompt-b button{width:auto;flex:none;white-space:nowrap;font:inherit;cursor:pointer}
+.push-prompt-b button{width:auto;flex:none;font:inherit;cursor:pointer}
 .push-later{background:none;border:0;padding:var(--sp-3) var(--sp-4);color:var(--text-2);font-weight:600}
 .push-go{display:inline-flex;align-items:center;gap:var(--sp-3);background:var(--brand-fill);color:var(--on-brand,#fff);border:0;border-radius:999px;padding:var(--sp-3) var(--sp-6);font-weight:700;min-height:40px}
 .push-go svg{width:18px;height:18px;flex:none;margin:0}
 
 /* כפתורי החלון של הליבה — אייקון ותווית בשורה אחת, ממורכזים ובמרווח; והראשי בצבע האפליקציה, כמו «אישור» בחלון השאלה */
-.veil-modal .sheet-ft button,.push-prompt-b button{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-3);white-space:nowrap}
+.veil-modal .sheet-ft button,.push-prompt-b button{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-3)}
 .veil-modal .sheet-ft button svg,.push-prompt-b button svg{flex:none;width:18px;height:18px;margin:0}
 .veil-modal .sheet-ft .ga-pri,.push-prompt-b .ga-pri{background:var(--brand-fill);color:var(--on-brand);border-color:var(--brand-fill)}
 .ga-empty .view-spin{display:inline-block}
