@@ -1,6 +1,6 @@
 // core/sync.js — סנכרון, מיזוג ודחיפה
 
-import { MSG_SAVED_LOCAL, MSG_SAVE_FAIL, MSG_STALE_CODE, app, getDeviceId, isNetErr,
+import { MSG_SAVED_LOCAL, MSG_SAVE_FAIL, MSG_STALE_CODE, app, errMsg, getDeviceId, isNetErr,
          kvParse, netTimeout } from './util.js';
 import { lsFlush, lsGet, lsKeys, lsLog, lsSet, lsWire } from './storage.js';
 import { closeModal, esc, pullRender, swShowUpdate, toast } from './ui.js';
@@ -260,7 +260,9 @@ function sbWatch(c) {
 // undefined מהמטפל פירושו שהוולידציה עצרה וחלון הדו-שיח נשאר פתוח; כל ערך אחר הוא הצלחה.
 function errToast(e) {
   console.error('[save]', e);
-  toast((e && (e.message || e.error_description)) || MSG_SAVE_FAIL, null, 'bad');
+  // הודעה של האפליקציה (בעברית) מוצגת כמות שהיא; כשל של מערכת — «השמירה נכשלה» וסוג הכשל.
+  var raw = (e && (e.message || e.error_description)) || '';
+  toast(/[\u0590-\u05FF]/.test(raw) ? raw : e ? MSG_SAVE_FAIL + ' — ' + errMsg(e) : MSG_SAVE_FAIL, null, 'bad');
 }
 function afterSave(msg) {
   closeModal();

@@ -1,6 +1,6 @@
 // app/domain.js — הסנכרון, הכתיבה המקומית, הנגזרות ורכיבי הממשק
 import { hebDate, hebDayLabel, hebNext } from '../core/hebrew.js';
-import { DAY_MONTHS, MSG_LOAD_FAIL_PRE, MSG_SYNC_BACK, dayNoon, dayToday, sortCompare } from '../core/util.js';
+import { DAY_MONTHS, MSG_LOAD_FAIL, MSG_SYNC_BACK, dayNoon, dayToday, sortCompare } from '../core/util.js';
 import { PL_STAMP_KEY, _rowsPaged, ctxEpoch, ctxStale, errToast, idEq, mergeCore,
          newClientId, pendAll, pendClearMany, pendHas, pendMark, pendMarkMany, pendRender,
          pushDirty, schedulePush, tombInherit, tombKill } from '../core/sync.js';
@@ -9,7 +9,7 @@ import { MIRROR, mirrorSave } from '../core/mirror.js';
 import { logAction } from '../core/backup.js';
 import { comboDef, comboHTML, comboSet, esc, lookupList, pullRender, shellBare, toast } from '../core/ui.js';
 import { DONOR_NEW_LABEL, DONOR_NO_PHONE, EPS, KV_TABLE, LISTS,
-         MSG_DONOR_CREATED, MSG_MAYBE_STALE, MSG_NEED_NAME, STAGES, TABLES } from './constants.js';
+         MSG_DONOR_CREATED, MSG_NEED_NAME, STAGES, TABLES } from './constants.js';
 import { S, shell, state } from './state.js';
 import { icon } from './icons.js';
 
@@ -415,7 +415,7 @@ function syncPull() {
       console.warn('[sync] נכשלו:', errs.join(', '));
       if (!S._netWarned) {
         S._netWarned = true;
-        toast(MSG_LOAD_FAIL_PRE + errs.join(', ') + MSG_MAYBE_STALE, null, 'warn');
+        toast(MSG_LOAD_FAIL, null, 'warn');
       }
     }
     return { ok: !errs.length };

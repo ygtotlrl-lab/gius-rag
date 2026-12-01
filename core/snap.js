@@ -1,6 +1,7 @@
 // core/snap.js — ייצוא תמונה: רכיב שנבנה לפלט נצרב ל-JPEG (html2canvas) ויוצא בשיתוף (core/share.js) — גוף אחד בכל האפליקציות.
 // הפלט נבנה מחדש ולא מצולם מהמסך. כמה עמודים — תמונה לכל עמוד, «חלק X מתוך Y» בתחתית כל אחד, וחלון ובו כפתור שיתוף לכל חלק — כמו בדוח של יומן עבודה.
 // העיצוב — של האפליקציה (.snap ומה שבתוכו), והאייקון «שיתוף» — מהסט שלה (shellIcon('share')).
+import { errMsg } from './util.js';
 import { esc, openModal, toast } from './ui.js';
 import { shareFile, shareFiles } from './share.js';
 import { shellIcon } from './icons.js';
@@ -43,7 +44,7 @@ function partsDialog() {
 function snapSharePart(el) {
   var i = Number(el.getAttribute('data-i')), f = _parts[i];
   if (!f) return;
-  try { shareFiles([f]); } catch (e) { toast(e.message, null, 'bad'); return; }
+  try { shareFiles([f]); } catch (e) { toast(errMsg(e), null, 'bad'); return; }
   el.classList.add('is-done');
   el.innerHTML = shellIcon('good') + '<span>' + esc(MSG_SNAP.done + ': ' + partLabel(i)) + '</span>';
 }

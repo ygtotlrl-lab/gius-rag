@@ -100,7 +100,7 @@ var MSG_UNSAVED_SAVE = 'שמירה';
 var MSG_UNSAVED_DROP = 'סגירה בלי שמירה';
 var MSG_FILL_ALL = 'נא למלא את כל השדות';
 var MSG_FILL_LOGIN = 'נא למלא שם משתמש וסיסמה';
-var MSG_LOAD_FAIL_PRE = 'טעינת הנתונים נכשלה (';
+var MSG_LOAD_FAIL = 'טעינת הנתונים נכשלה — מוצג העותק שבמכשיר';
 var MSG_KV_BAD = 'ערך פגום בענן';
 var MSG_LOGIN_ERR = 'הכניסה נכשלה — ';
 var MSG_MY_PASS_TITLE = 'שינוי הסיסמה שלי';
@@ -140,8 +140,27 @@ function netTimeout(p, ms) {
     })
   ]);
 }
+// הודעת הכשל במסך — בעברית ולפי סוגו; ההודעה הגולמית (באנגלית, בשמות טבלאות וקודים) נרשמת בקונסולה ואינה מוצגת.
+// הודעה שכבר בעברית — של האפליקציה עצמה, שנזרקה כדי שתוצג — עוברת כמות שהיא.
+var MSG_ERR_AUTH = 'החיבור לשרת פג — נסו שוב בעוד רגע';
+var MSG_ERR_DENIED = 'השרת דחה את הפעולה — אין הרשאה';
+var MSG_ERR_SERVER = 'תקלה בשרת — נסו שוב';
+var MSG_ERR_OTHER = 'תקלה לא צפויה — נסו שוב';
+function errKind(e) {
+  if (isNetErr(e)) return 'net';
+  var st = Number(e && (e.status || e.statusCode)) || 0;
+  var m = (((e && (e.message || e.error_description)) || '') + ' ' + ((e && e.code) || '')).toLowerCase();
+  if (st === 401 || m.indexOf('jwt') !== -1 || m.indexOf('not authenticated') !== -1 || m.indexOf('pgrst301') !== -1) return 'auth';
+  if (st === 403 || m.indexOf('42501') !== -1 || m.indexOf('permission') !== -1 || m.indexOf('row-level security') !== -1) return 'denied';
+  if (st >= 500 || (e && e.code && /^(pgrst|[0-9a-z]{5}$)/i.test(String(e.code)))) return 'server';
+  return 'other';
+}
 function errMsg(e) {
-  return isNetErr(e) ? MSG_OFFLINE : ('שגיאה: ' + ((e && (e.message || e.code)) || e));
+  var raw = (e && (e.message || e.error_description)) || (typeof e === 'string' ? e : '');
+  if (raw && /[\u0590-\u05FF]/.test(raw)) return raw;
+  try { console.warn('[err]', e); } catch (x) { }
+  var k = errKind(e);
+  return k === 'net' ? MSG_OFFLINE : k === 'auth' ? MSG_ERR_AUTH : k === 'denied' ? MSG_ERR_DENIED : k === 'server' ? MSG_ERR_SERVER : MSG_ERR_OTHER;
 }
 
 // ── מזהה מכשיר ──
@@ -187,7 +206,7 @@ function sortCompare(a, b) { return SORT_COLLATOR.compare(a, b); }
 // ייצוא בשם ולא default — שם שנעלם נשבר בטעינה, ו-default היה נבלע בשקט.
 export { CORE_REV, app, appConfigure, readNum, sortCompare, uniqList, uniqHas,
          MSG_COMBO_MORE, MSG_DELETE, MSG_FILL_ALL, MSG_UNSAVED_DROP, MSG_UNSAVED_SAVE, MSG_UNSAVED_TEXT, MSG_UNSAVED_TITLE, MSG_FILL_LOGIN,
-         MSG_KV_BAD, MSG_LOAD_FAIL_PRE, MSG_LOGIN_ERR, MSG_MY_PASS_TITLE,
+         MSG_KV_BAD, MSG_LOAD_FAIL, MSG_LOGIN_ERR, MSG_MY_PASS_TITLE,
          MSG_NO_CRYPTO, MSG_NO_DIALOG, MSG_NO_MATCH, MSG_OFFLINE, MSG_OFFLINE_LOGIN, MSG_OFF_NO_CRYPTO,
          MSG_OFF_NO_FP, MSG_OFF_UNKNOWN, MSG_OFF_USER_WRITE,
          MSG_PASS_CHANGED_OUT, MSG_PASS_CUR_BAD, MSG_PASS_MISMATCH, MSG_PASS_SIX,

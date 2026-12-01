@@ -117,7 +117,7 @@ async function _token(ask) {
 }
 
 // 'ok' · 'denied' (ההרשאה נחסמה במכשיר) · 'dismissed' (חלון הדפדפן נסגר בלי בחירה) · 'unsupported' ·
-// 'device' (הרישום במכשיר נכשל — והשגיאה עצמה ב-_lastErr, ומוצגת בהודעה) · 'fail' (השרת לא אישר את הרישום)
+// 'device' (הרישום במכשיר נכשל — והשגיאה עצמה ב-_lastErr, בקונסולה) · 'fail' (השרת לא אישר את הרישום)
 var _lastErr = '';
 async function pushEnable() {
   if (!pushSupported()) return 'unsupported';
@@ -239,7 +239,8 @@ async function _act(kind) {
   var res = await pushEnable();
   _promptHide();
   // כשל ברישום במכשיר — עם השגיאה של הדפדפן, כדי שאפשר יהיה לאבחן מצילום מסך
-  toast((MSG_PUSH[res] || MSG_PUSH.fail) + (res === 'device' && _lastErr ? ' (' + _lastErr + ')' : ''), null, res === 'ok' ? 'good' : 'warn');
+  // השגיאה הגולמית של הדפדפן נשמרת בקונסולה (_lastErr) ואינה מוצגת — רק חסימה בהגדרות נאמרת במסך, כי היא פעולה של המשתמש.
+  toast((res === 'device' && /NotAllowed/.test(_lastErr) ? MSG_PUSH.denied : (MSG_PUSH[res] || MSG_PUSH.fail)), null, res === 'ok' ? 'good' : 'warn');
   pushModal();
 }
 
