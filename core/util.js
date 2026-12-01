@@ -76,7 +76,7 @@ var DAY_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי'
 // שם שאינו נמסר הוא undefined ולא שגיאה — מודול שנושא יכולת שאין לאפליקציה אינו קורא לה.
 const app = {};
 // גרסת הליבה — נרשמת בכל כניסה ביומן הסנכרון, כדי לדעת מהשרת איזה קוד רץ בכל מכשיר.
-const CORE_REV = '2026-12-01.1';
+const CORE_REV = '2026-12-01.2';
 function appConfigure(cfg) {
   Object.defineProperties(app, Object.getOwnPropertyDescriptors(cfg));
 }
@@ -109,7 +109,8 @@ var MSG_COMBO_MORE = 'עוד אפשרויות';
 var MSG_OFFLINE_LOGIN = 'כניסה במצב אופליין — הנתונים יסונכרנו כשהרשת תחזור';
 var MSG_PASS_CUR_BAD = 'הסיסמה הנוכחית שגויה';
 var MSG_PASS_MISMATCH = 'הסיסמאות החדשות אינן זהות';
-var MSG_PASS_SIX = 'הסיסמה חייבת להיות שש ספרות';
+var MSG_PASS_LEN = 'הסיסמה — 8 ספרות לפחות';
+var MSG_LOCKED = 'יותר מדי ניסיונות שגויים — הכניסה למשתמש הזה נעולה ל-15 דקות';
 var MSG_PASS_UPDATE_FAIL = 'עדכון הסיסמה נכשל: ';
 var MSG_PASS_VERIFY_FAIL = 'לא ניתן לאמת את הסיסמה הנוכחית: ';
 var MSG_SERVER_ERR = 'שגיאת שרת';
@@ -209,7 +210,7 @@ export { CORE_REV, app, appConfigure, readNum, sortCompare, uniqList, uniqHas,
          MSG_KV_BAD, MSG_LOAD_FAIL, MSG_LOGIN_ERR, MSG_MY_PASS_TITLE,
          MSG_NO_CRYPTO, MSG_NO_DIALOG, MSG_NO_MATCH, MSG_OFFLINE, MSG_OFFLINE_LOGIN, MSG_OFF_NO_CRYPTO,
          MSG_OFF_NO_FP, MSG_OFF_UNKNOWN, MSG_OFF_USER_WRITE,
-         MSG_PASS_CHANGED_OUT, MSG_PASS_CUR_BAD, MSG_PASS_MISMATCH, MSG_PASS_SIX,
+         MSG_PASS_CHANGED_OUT, MSG_PASS_CUR_BAD, MSG_PASS_MISMATCH, MSG_PASS_LEN, MSG_LOCKED,
          MSG_PASS_UPDATE_FAIL, MSG_PASS_VERIFY_FAIL, MSG_SAVED,
          MSG_SAVED_LOCAL, MSG_SAVE_FAIL, MSG_SERVER_ERR, MSG_STALE_CODE,
          MSG_SWITCHED_TO, MSG_SW_TIMEOUT, MSG_SYNC_BACK,

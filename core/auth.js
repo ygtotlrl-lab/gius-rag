@@ -189,13 +189,23 @@ async function authVerify(u, pass) {
 // ── מראת המשתמשים ──
 // לכל משתמש ולא רק לאחרון שנכנס, וגם למושבת (authVerify חוסם אותו) — שורה שנשמטה משאירה במכשיר אחר עותק פעיל ישן.
 // רשימת-היתר של עמודות ולא רשימת-איסור: עמודה רגישה שתתווסף לטבלה אינה יורדת לדיסק.
+// טביעת הסיסמה אינה נקראת מהמסד — היא סגורה בפני המשתמשים; היא מגיעה רק משרת הכניסה, של מי שנכנס במכשיר הזה,
+// ו-pass_rev (חותמת החלפת הסיסמה) הוא מה שנקרא: טביעה שה-rev שלה אינו של הענן יורדת.
 var AUTH_USER_COLS = ['client_id', 'username', 'full_name', 'role', 'active',
-                      'created_at', 'updated_at', 'pass_salt', 'pass_fp', 'sort', 'notify'];
+                      'created_at', 'updated_at', 'sort', 'notify', 'pass_rev'];
+var AUTH_SECRET_COLS = ['pass_salt', 'pass_fp'];
 // שדה שנמסר ריק נכתב ריק — איפוס הטביעה הוא ערך ולא היעדר; רק שדה שלא נמסר כלל נשאר כפי שהיה.
 function _authSlim(r) {
   var o = {};
-  AUTH_USER_COLS.forEach(function (c) { if (r[c] !== undefined) o[c] = r[c]; });
+  AUTH_USER_COLS.concat(AUTH_SECRET_COLS).forEach(function (c) { if (r[c] !== undefined) o[c] = r[c]; });
   return o;
+}
+// טביעה שבמכשיר נשארת רק כשהיא של אותה חותמת — סיסמה שהוחלפה בענן מורידה את הישנה.
+function _authKeepSecret(prev, next) {
+  if (!prev || !prev.pass_fp || next.pass_fp !== undefined) return;
+  if (next.pass_rev !== undefined && String(next.pass_rev) !== String(prev.pass_rev)) return;
+  next.pass_salt = prev.pass_salt; next.pass_fp = prev.pass_fp;
+  if (next.pass_rev === undefined) next.pass_rev = prev.pass_rev;
 }
 function usersSanitize(rows) {
   return (Array.isArray(rows) ? rows : [rows])
@@ -208,7 +218,11 @@ function usersGet() {
 }
 function usersSaveAll(rows) {
   if (!Array.isArray(rows)) return false;
-  MIRROR[authUsersTable()] = usersSanitize(rows);
+  var prev = {};
+  usersGet().forEach(function (u) { if (u && u.client_id != null) prev[String(u.client_id)] = u; });
+  var next = usersSanitize(rows);
+  next.forEach(function (r) { _authKeepSecret(prev[String(r.client_id)], r); });
+  MIRROR[authUsersTable()] = next;
   return mirrorSave(authUsersTable());
 }
 // מיזוג שדות ולא החלפת שורה — תשובה בלי עמודה אינה מוחקת טביעה קיימת.
@@ -222,7 +236,11 @@ function usersSaveOne(row) {
     if (clean.client_id != null ? String(u.client_id) === String(clean.client_id)
                                 : String(u.username) === String(clean.username)) hit = u;
   }
-  if (hit) Object.keys(clean).forEach(function (k) { hit[k] = clean[k]; });
+  if (hit) {
+    _authKeepSecret(Object.assign({}, hit), clean);
+    if (clean.pass_fp === undefined) { delete hit.pass_salt; delete hit.pass_fp; }
+    Object.keys(clean).forEach(function (k) { hit[k] = clean[k]; });
+  }
   else arr.push(clean);
   MIRROR[t] = arr;
   return mirrorSave(t);
@@ -257,7 +275,7 @@ function _authNoteLogin(ok, branch, username) {
   if (AUTH_OFFLINE_BRANCHES.indexOf(branch) === -1) { _authOffline = null; return; }
   var cu = usersByName(username), su = sessGet();
   _authOffline = { client_id: su ? su.client_id : (cu && cu.client_id),
-                   fp: cu ? cu.pass_fp : null };
+                   rev: cu ? cu.pass_rev : null };
   if (_authWired || typeof window === 'undefined') return;
   _authWired = true;
   try { window.addEventListener('online', function () { authRevalidate(); }); }
@@ -278,7 +296,7 @@ async function authRevalidate() {
   if (!res || res.error) return false;
   var row = res.data;
   _authOffline = null;
-  if (!row || row.active !== true || (o.fp && row.pass_fp !== o.fp)) {
+  if (!row || row.active !== true || (o.rev != null && String(row.pass_rev) !== String(o.rev))) {
     if (row) usersSaveOne(row);
     app.USER_CFG.logout((row && row.active === true) ? MSG_PASS_CHANGED_OUT : MSG_USER_DISABLED_OUT);
     return false;
@@ -296,8 +314,9 @@ function _writeUserSend(body, key) {
   var q = key == null
     ? app.USER_CFG.from().upsert(body, { onConflict: 'client_id' })
     : app.USER_CFG.from().update(body).eq('client_id', key);
-  // .select() בשני המסלולים — הקורא צריך את השורה כפי שנשמרה, כולל עמודות שהמסד מילא, ולא כפי שנשלחה.
-  return app.USER_CFG.run(q.select());
+  // .select() בשני המסלולים — הקורא צריך את השורה כפי שנשמרה, כולל עמודות שהמסד מילא, ולא כפי שנשלחה;
+  // בעמודות הגלויות בלבד — הטביעה סגורה לקריאה, ו-select() מלא היה נדחה.
+  return app.USER_CFG.run(q.select(AUTH_USER_COLS.join(',')));
 }
 
 function writeUser(id, row) {
@@ -310,7 +329,10 @@ function writeUser(id, row) {
     // כתיבה מוצלחת מעדכנת מיד גם את שורתה במראה — בלי לחכות למשיכה, וציור מהמכשיר אינו מראה את הקודם
     if (res && !res.error) {
       var cur = usersGet().filter(function (u) { return u && String(u.client_id) === String(body.client_id); })[0];
-      usersSaveOne(Object.assign({}, cur || {}, body));
+      var saved = Object.assign({}, cur || {}, body, (res.data && res.data[0]) || {});
+      // טביעה של משתמש אחר אינה נשמרת במכשיר — רק של מי שנכנס בו
+      if (String(body.client_id) !== String(sessUserId())) { delete saved.pass_salt; delete saved.pass_fp; }
+      usersSaveOne(saved);
     }
     return app.USER_CFG.after(res, body);
   });
