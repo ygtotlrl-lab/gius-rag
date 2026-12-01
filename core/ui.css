@@ -49,7 +49,7 @@ body.locked{overflow:hidden}
   border:0;border-radius:var(--r-6);box-shadow:0 12px 40px rgba(0,0,0,.22);overflow:hidden}
 .veil.veil-ask .sheet::before{content:none}
 .veil.veil-ask .sheet-hd{position:static;display:flex;padding:var(--sp-6) var(--sp-6) var(--sp-3);margin:0;border:0;background:none}
-.veil.veil-ask .sheet-hd h3{flex:1;margin:0;font:inherit;font-size:var(--fs-5);font-weight:800;color:var(--brand-ink)}
+.veil.veil-ask .sheet-hd h3{flex:1;margin:0;font:inherit;font-family:"Frank Ruhl Libre",serif;font-size:var(--fs-5);font-weight:800;color:var(--brand-ink)}
 .veil.veil-ask .sheet-bd{padding:0 var(--sp-6) var(--sp-5);margin:0;font-size:var(--fs-3);line-height:1.5;color:var(--text-2)}
 .veil.veil-ask .sheet-ft{display:flex;gap:var(--sp-4);padding:var(--sp-5) var(--sp-6) var(--sp-6);margin:0;border:0;background:none}
 .veil.veil-ask .sheet-ft button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-3);min-height:44px;font:inherit;font-weight:700;cursor:pointer;
@@ -265,7 +265,7 @@ body:has(.card-win){overflow:hidden}
   background-position:14px calc(50% - 2px),19px calc(50% - 2px);background-size:5px 5px,5px 5px;background-repeat:no-repeat}
 .ga-form>select:disabled{opacity:.6;cursor:default}
 .ga-form .ga-sw{margin-top:var(--sp-5)}
-.push-st-l{display:inline-flex;align-items:center;flex:none;font-size:.78rem;font-weight:700;line-height:1;color:var(--text-2);background:var(--card-2,var(--border));border-radius:999px;padding:5px 11px;margin-inline-start:var(--sp-3);vertical-align:middle}
+.push-st-l{font-family:Heebo,sans-serif;display:inline-flex;align-items:center;flex:none;font-size:.78rem;font-weight:700;line-height:1;color:var(--text-2);background:var(--card-2,var(--border));border-radius:999px;padding:5px 11px;margin-inline-start:var(--sp-3);vertical-align:middle}
 .push-st-l.is-on{color:var(--brand-ink);background:var(--brand-soft)}
 .push-st-l.is-bad{color:var(--bad);background:var(--bad-soft,var(--card-2))}
 .push-st p{margin:0 0 var(--sp-4);color:var(--text-2);line-height:1.6}

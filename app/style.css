@@ -540,5 +540,7 @@ button.cp-av[aria-expanded="true"]{box-shadow:0 0 0 3px rgba(255,255,255,.35)}
 .copen-ft{margin-top:var(--sp-5)}
 .tg-own{margin-top:var(--sp-6)}
 /* הכותרות — Frank Ruhl Libre (שם המסך, כותרות הכרטיסים והחלונות), והגוף — Heebo; כלל אחד, כמו בשאר האפליקציות */
-.brand-t,.card > h2,.sheet-hd h3,.sec-t,.cs-title{font-family:"Frank Ruhl Libre",serif}
+.brand-t,.card > h2,.ln-list-h h2,.sheet-hd h3,.sec-t,.cs-title{font-family:"Frank Ruhl Libre",serif}
 .brand-t small{font-family:Heebo,sans-serif}
+/* בתוך כותרת — מונים וסכומים בגופן הגוף */
+.card > h2 .cnt,.card > h2 .sp,.ln-list-h .cnt,.sec-t .cnt,.sg-tot{font-family:Heebo,sans-serif}
