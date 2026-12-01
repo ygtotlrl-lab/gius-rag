@@ -405,6 +405,8 @@ Deno.serve(async (req) => {
     }
     // בדיקת המייל לבעלים — אחרי הגדרת הסיסמה
     if (b.kind === 'mail') return out({ mail: await sendMail(APPS[app].owner, APPS[app].name + ' — בדיקת מייל', 'המייל מהאפליקציות פועל.') });
+    // התראת אבטחה — לבעלים בלבד (בהנהלה — המנהלים), בדחיפה ובמייל: נעילה, כניסה ממכשיר חדש או בלילה, שינוי היעדרות למפרע
+    if (b.kind === 'alert') return out(await notifyOwner(app, { title: String(b.title || '').slice(0, 80), body: String(b.body || '').slice(0, 240) }));
     // תנועה — הכותרת והגוף נבנים בטריגר (שכר לימוד · גיוס · גיוס רמת אביב ג׳)
     if (b.kind === 'txn') return out(await notify(app, { title: String(b.title || '').slice(0, 80), body: String(b.body || '').slice(0, 240) }, false));
     return out({ error: 'bad_request' }, 400);
