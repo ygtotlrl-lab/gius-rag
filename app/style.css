@@ -388,7 +388,8 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .plan-sub .cnt{font-size:var(--fs-1);background:var(--brand-soft);color:var(--brand-ink);border-radius:var(--r-6);padding:0 var(--sp-4)}
 .tools-row{display:flex;flex-wrap:wrap;gap:var(--sp-4);align-items:center}
 .tools-row select{flex:1 1 9rem;min-width:0}
-.seg{display:inline-flex;background:var(--border-2);border-radius:var(--r-6);padding:var(--sp-1);gap:var(--sp-1);flex:none}
+/* כל הבחירות ברוחב אחד — לא לפי אורך המילה */
+.seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--border-2);border-radius:var(--r-6);padding:var(--sp-1);gap:var(--sp-1);flex:none}
 .seg button{border:0;background:none;cursor:pointer;border-radius:var(--r-6);padding:var(--sp-3) var(--sp-5);
   font-size:var(--fs-3);font-weight:650;color:var(--text-2)}
 .seg button.on{background:var(--card);color:var(--brand-ink);box-shadow:var(--shadow)}
@@ -538,3 +539,6 @@ button.cp-av[aria-expanded="true"]{box-shadow:0 0 0 3px rgba(255,255,255,.35)}
 .ctotals{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-4);padding-top:var(--sp-5);border-top:1px solid var(--border)}
 .copen-ft{margin-top:var(--sp-5)}
 .tg-own{margin-top:var(--sp-6)}
+/* הכותרות — Frank Ruhl Libre (שם המסך, כותרות הכרטיסים והחלונות), והגוף — Heebo; כלל אחד, כמו בשאר האפליקציות */
+.brand-t,.card > h2,.sheet-hd h3,.sec-t,.cs-title{font-family:"Frank Ruhl Libre",serif}
+.brand-t small{font-family:Heebo,sans-serif}

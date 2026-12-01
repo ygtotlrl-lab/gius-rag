@@ -135,7 +135,7 @@ function viewCards() {
         selectHTML('cards-aff', affs, c.aff, 'אפשרויות סינון', 'cards-aff') +
         pledgeFilterHTML(c.pf) +
         '<div class="seg" role="group" aria-label="מיון">' +
-          [['abc', 'סדר'], ['sum', 'סכום'], ['amb', 'שגריר'], ['date', 'תאריכים']].map(function (o) {
+          [['abc', 'שם'], ['sum', 'סכום'], ['amb', 'שגריר'], ['date', 'תאריכים']].map(function (o) {
             return '<button class="' + (c.sort === o[0] ? 'on' : '') + '" data-act="cards-sort" data-v="' + o[0] + '">' + o[1] + '</button>';
           }).join('') +
         '</div>' +
