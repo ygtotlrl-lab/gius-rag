@@ -175,7 +175,7 @@ async function _blocked(session) {
 }
 function _ready() {
   _screen(false);
-  setTimeout(function () { pushRefresh(); pushPrompt(); }, 3000);
+  setTimeout(function () { pushRefresh().then(function () { pushPrompt(); }); }, 3000);
   return _user;
 }
 

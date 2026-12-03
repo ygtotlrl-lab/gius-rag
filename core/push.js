@@ -171,17 +171,19 @@ function _retryLater() {
   _retryN++;
   _retryT = setTimeout(function () { _retryT = null; pushRefresh(true); }, 60000);
 }
+// ההתראות קבועות: מכשיר שההרשאה בו כבר ניתנה נרשם מעצמו בכל כניסה, על שם מי שנכנס — בלי לחיצה ובלי תלות במה שהמכשיר זוכר;
+// רק «כיבוי ההתראות» במכשיר (on = '0') עוצר את הרישום בו. מכשיר שעוד לא נתן הרשאה — מקבל את ההזמנה בכל כניסה
 async function pushRefresh(again) {
   if (!again) { _retryN = 0; pushSeen(); }
-  if (!pushIsOn()) return false;
+  if (lsGet(_k('on')) === '0') return false;
   var ok = false;
   try {
     var t = await _token(false);
     if (t === 'denied') { _srvSet(false); return false; }
-    if (t) {
-      var r = await _post({ action: 'reg', device: pushDevice(), kind: t.kind, push: t.push });
-      ok = !!(r && r.ok);
-    }
+    if (!t) return false;
+    var r = await _post({ action: 'reg', device: pushDevice(), kind: t.kind, push: t.push });
+    ok = !!(r && r.ok);
+    if (ok) lsSet(_k('on'), '1');
   } catch (e) { ok = false; }
   _srvSet(ok);
   if (!ok) _retryLater();
@@ -277,11 +279,12 @@ async function _act(kind) {
   pushModal();
 }
 
-// ── הכרטיס שמזמין להפעיל — פעם אחת בכל מכשיר, למי שסומן ועוד לא הפעיל בו; «לא עכשיו» אינו חוזר ──
+// ── הכרטיס שמזמין להפעיל — בכל כניסה, למי שסומן והמכשיר שלו אינו רשום בשרת; «לא עכשיו» — עד הכניסה הבאה, ו«כיבוי» במכשיר — לצמיתות ──
+var _laterNow = false;
 function _promptHide() { var el = document.getElementById('push-prompt'); if (el) el.remove(); }
 function pushPrompt() {
   var me = _me();
-  if (!me || me.notify === false || !pushSupported() || pushIsOn() || pushBlocked() || lsGet(_k('asked')) === '1') return false;
+  if (!me || me.notify === false || !pushSupported() || (pushIsOn() && pushOnServer()) || lsGet(_k('on')) === '0' || pushBlocked() || _laterNow) return false;
   if (document.getElementById('push-prompt')) return true;
   var el = document.createElement('div');
   el.id = 'push-prompt';
@@ -302,7 +305,7 @@ var PUSH_ACTIONS = {
   'push-off': function () { return _act('off'); },
   'push-test': function () { return _act('test'); },
   'push-settings': function () { pushOpenSettings(); },
-  'push-later': function () { lsSet(_k('asked'), '1'); _promptHide(); }
+  'push-later': function () { _laterNow = true; _promptHide(); }
 };
 
 export { PUSH_ACTIONS, bellHTML, pushBlocked, pushDevice, pushDevices, pushDisable, pushEnable, pushIsOn, pushModal, pushOnServer, pushOpenSettings,
