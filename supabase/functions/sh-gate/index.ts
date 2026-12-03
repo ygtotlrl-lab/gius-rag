@@ -438,6 +438,13 @@ Deno.serve(async (req) => {
     const r = await db.from('sh_push').upsert({ app, device, kind, token, user_key: me.client_id, updated_at: new Date().toISOString() }, { onConflict: 'app,device' });
     return r.error ? out({ error: 'db' }, 500) : out({ ok: true });
   }
+  // המצב בשרת — האם המכשיר הזה רשום על שם המשתמש המחובר; המכשיר מציג «פועלות» רק לפי התשובה הזו
+  if (act === 'state') {
+    const device = String(b.device || '');
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(device)) return out({ error: 'bad_request' }, 400);
+    const r = await db.from('sh_push').select('id').eq('app', app).eq('device', device).eq('user_key', me.client_id).limit(1);
+    return r.error ? out({ error: 'db' }, 500) : out({ on: (r.data || []).length > 0 });
+  }
   if (act === 'unreg') {
     await db.from('sh_push').delete().eq('app', app).eq('device', String(b.device || '')).eq('user_key', me.client_id);
     return out({ ok: true });

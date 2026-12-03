@@ -13,7 +13,7 @@ import { shellIcon } from './icons.js';
 // המקור משותף לכל האפליקציות — המפתחות נושאים את מזהה האפליקציה
 function _k(name) { return 'push_' + name + '_' + self.APP.id; }
 // המפתחות נרשמים במרשם — מפתח שאינו במרשם נמחק בכל עלייה, וההתראות היו «כבויות» אחרי כל עדכון
-var PUSH_KEYS = ['on', 'asked', 'dev', 'blocked', 'vapid'];
+var PUSH_KEYS = ['on', 'asked', 'dev', 'blocked', 'vapid', 'srv'];
 lsSpace({ keys: function () { return PUSH_KEYS.map(_k); }, owns: function (k) { return PUSH_KEYS.map(_k).indexOf(k) >= 0; } });
 function _gateUrl() { return self.APP.supabase.url + '/functions/v1/sh-gate'; }
 function _cfg() { return app.NOTIFY_CFG || {}; }
@@ -58,6 +58,10 @@ function pushSupported() {
 }
 // on — הופעל במכשיר הזה ולא כובה; ההרשאה עצמה עשויה להשתנות בהגדרות המערכת
 function pushIsOn() { return lsGet(_k('on')) === '1'; }
+// srv — מה שהשער אישר על המכשיר הזה, ולא מה שהמכשיר זוכר: '1' רשום בשרת על שם המשתמש המחובר · '0' לא רשום · ריק — עוד לא נבדק.
+// «פועלות» מוצג רק כשהשער אישר; הופעל במכשיר ולא נרשם בשרת (כניסה בלי רשת, סשן שפג) — «לא רשום בשרת», והרישום חוזר מעצמו
+function _srvSet(ok) { lsSet(_k('srv'), ok ? '1' : '0'); }
+function pushOnServer() { return lsGet(_k('srv')) === '1'; }
 // חסום — המשתמש סירב בחלון של המערכת; רק הגדרות המכשיר מבטלות סירוב
 function pushBlocked() {
   if (_shell()) return lsGet(_k('blocked')) === '1';
@@ -127,12 +131,14 @@ async function pushEnable() {
   if (t === 'denied' || t === 'dismissed') return t;
   if (!t) return 'device';
   var r = await _post({ action: 'reg', device: pushDevice(), kind: t.kind, push: t.push });
+  _srvSet(!!(r && r.ok));
   if (!r || !r.ok) return 'fail';
   lsSet(_k('on'), '1');
   return 'ok';
 }
 async function pushDisable() {
   lsSet(_k('on'), '0');
+  _srvSet(false);
   try { await _post({ action: 'unreg', device: pushDevice() }); } catch (e) { /* */ }
   if (!_shell() && pushSupported()) {
     try { var reg = await navigator.serviceWorker.ready; var s = await reg.pushManager.getSubscription(); if (s) await s.unsubscribe(); }
@@ -158,15 +164,37 @@ async function pushSeen() {
   try { await _post({ action: 'seen', device: pushDevice(), devname: _devName() }); } catch (e) { /* */ }
 }
 // אחרי כל כניסה — הכניסה נרשמת, ואסימון שהתחלף נרשם מחדש בשקט, על שם המשתמש שנכנס; בלי שאלה למשתמש
-async function pushRefresh() {
-  pushSeen();
+// רישום שלא עבר (אין סשן עדיין, אין רשת) — ננסה שוב כל דקה, עד עשר פעמים, וגם כשהרשת חוזרת
+var _retryN = 0, _retryT = null;
+function _retryLater() {
+  if (_retryT || _retryN >= 10) return;
+  _retryN++;
+  _retryT = setTimeout(function () { _retryT = null; pushRefresh(true); }, 60000);
+}
+async function pushRefresh(again) {
+  if (!again) { _retryN = 0; pushSeen(); }
   if (!pushIsOn()) return false;
+  var ok = false;
   try {
     var t = await _token(false);
-    if (!t || t === 'denied') return false;
-    var r = await _post({ action: 'reg', device: pushDevice(), kind: t.kind, push: t.push });
-    return !!(r && r.ok);
-  } catch (e) { return false; }
+    if (t === 'denied') { _srvSet(false); return false; }
+    if (t) {
+      var r = await _post({ action: 'reg', device: pushDevice(), kind: t.kind, push: t.push });
+      ok = !!(r && r.ok);
+    }
+  } catch (e) { ok = false; }
+  _srvSet(ok);
+  if (!ok) _retryLater();
+  return ok;
+}
+self.addEventListener('online', function () { if (pushIsOn() && !pushOnServer()) pushRefresh(true); });
+// מה שבשרת על המכשיר הזה — בכל פתיחה של החלון «התראות»; לא רשום — רישום מחדש מיד
+async function pushVerify() {
+  var r = await _post({ action: 'state', device: pushDevice() });
+  if (!r || typeof r.on !== 'boolean') return pushOnServer();
+  _srvSet(r.on);
+  if (!r.on && pushIsOn()) return pushRefresh(true);
+  return r.on;
 }
 // ביציאה — המכשיר יורד מהרשימה, ומשתמש אחר שנכנס בו אינו מקבל את ההתראות של הקודם
 async function pushSignOut() {
@@ -207,9 +235,9 @@ function _row(act, ic, label, cls) {
     '<span class="ga-ri">' + _ic(ic) + '</span><span class="ga-rl">' + esc(label) + '</span><span class="ga-chev" aria-hidden="true"></span></button>';
 }
 function _stateHTML() {
-  var on = pushIsOn(), sup = pushSupported(), blocked = pushBlocked();
-  var state = !sup ? 'לא נתמך' : blocked ? 'חסומות' : on ? 'פועלות' : 'כבויות';
-  return '<span class="push-st-l' + (on && !blocked ? ' is-on' : blocked ? ' is-bad' : '') + '">' + esc(state) + '</span>';
+  var on = pushIsOn(), sup = pushSupported(), blocked = pushBlocked(), srv = pushOnServer();
+  var state = !sup ? 'לא נתמך' : blocked ? 'חסומות' : !on ? 'כבויות' : srv ? 'פועלות' : 'לא רשום בשרת';
+  return '<span id="push-st-l" class="push-st-l' + (on && srv && !blocked ? ' is-on' : (blocked || (on && !srv)) ? ' is-bad' : '') + '">' + esc(state) + '</span>';
 }
 function _bodyHTML() {
   var on = pushIsOn(), sup = pushSupported(), blocked = pushBlocked(), me = _me();
@@ -220,14 +248,19 @@ function _bodyHTML() {
     (_shell() ? '<div class="ga-rows">' + _row('push-settings', 'power', 'פתיחת הגדרות ההתראות', 'is-pri') + '</div>' : '') + '</div>';
   // בהנהלה — רק מי שסומן «מקבל התראות» מקבל; ההסבר — רק למי שלא סומן
   var why = (me && me.notify === false) ? '<p>לא סומנת «מקבל התראות» — המכשיר יירשם, וההתראות יגיעו כשהמנהל יסמן אותך.</p>' : '';
-  return '<div class="push-st">' + why + '<div class="ga-rows">' + (on
-    ? _row('push-test', 'bell', 'שליחת התראת בדיקה') + _row('push-off', 'power', 'כיבוי ההתראות', 'is-out')
+  var lost = on && !pushOnServer() ? '<p class="push-fix">המכשיר הזה אינו רשום בשרת, ולכן ההתראות לא מגיעות אליו. הרישום חוזר מעצמו כשיש חיבור; אפשר גם להפעיל מחדש עכשיו.</p>' : '';
+  return '<div class="push-st">' + why + lost + '<div class="ga-rows">' + (on
+    ? (pushOnServer() ? '' : _row('push-on', 'power', 'הפעלה מחדש', 'is-pri')) + _row('push-test', 'bell', 'שליחת התראת בדיקה') + _row('push-off', 'power', 'כיבוי ההתראות', 'is-out')
     : _row('push-on', 'power', 'הפעלת ההתראות', 'is-pri')) + '</div></div>';
 }
-function pushModal() {
+function pushModal(checked) {
   openModal('התראות', _bodyHTML(), '', _ic('bell'));
   var t = document.getElementById('modal-title');
   if (t) t.insertAdjacentHTML('beforeend', _stateHTML());
+  // המצב בשרת — נבדק ברקע, והחלון מתעדכן כשהתשובה שונה ממה שהוצג
+  if (checked || !pushIsOn()) return;
+  var was = pushOnServer();
+  pushVerify().then(function (now) { if (!!now !== was && document.getElementById('push-st-l')) pushModal(true); });
 }
 async function _act(kind) {
   if (kind === 'test') {
@@ -272,5 +305,5 @@ var PUSH_ACTIONS = {
   'push-later': function () { lsSet(_k('asked'), '1'); _promptHide(); }
 };
 
-export { PUSH_ACTIONS, bellHTML, pushBlocked, pushDevice, pushDevices, pushDisable, pushEnable, pushIsOn, pushModal, pushOpenSettings,
-         pushPrompt, pushRefresh, pushSignOut, pushSupported, pushTest };
+export { PUSH_ACTIONS, bellHTML, pushBlocked, pushDevice, pushDevices, pushDisable, pushEnable, pushIsOn, pushModal, pushOnServer, pushOpenSettings,
+         pushPrompt, pushRefresh, pushSignOut, pushSupported, pushTest, pushVerify };
