@@ -173,6 +173,23 @@ async function _blocked(session) {
       body: JSON.stringify({ action: 'blocked', app: _app().id }) });
   } catch (e) { /* */ }
 }
+async function _verifyLater(sb, s, email) {
+  if (!navigator.onLine) return;
+  try {
+    var got = await _row(sb, email);
+    if (got.jwt) {
+      var ok = false;
+      try { ok = !(await sb.auth.refreshSession()).error; } catch (e) { ok = false; }
+      if (ok) got = await _row(sb, email);
+      if (got.jwt) { console.warn('[gauth] session rejected — sign in again'); await gauthSignOut(true); location.reload(); return; }
+    }
+    if (got.net) return;
+    if (got.row) { _user = got.row; _cache(_user); lsSet(_k('seen'), String(Date.now())); return; }
+    await _blocked(s);
+    await gauthSignOut(true);
+    location.reload();
+  } catch (e) { /* רשת — נשארים בעותק */ }
+}
 function _ready() {
   _screen(false);
   setTimeout(function () { pushRefresh().then(function () { pushPrompt(); }); }, 3000);
@@ -192,8 +209,9 @@ async function gauthGate() {
     if (s && s.user) {
       var email = String(s.user.email || '').toLowerCase();
       var c = _cached();
-      // בלי רשת — העותק שבמכשיר, אם הוא של אותה כתובת
-      if (!navigator.onLine && c && c.login === email) { _user = c; _touch(); return _ready(); }
+      // העותק שבמכשיר, כשהוא של אותה כתובת — המסך עולה ממנו מיד, גם ברשת: הבדיקה מול הרשימה רצה ברקע,
+      // ומי שהוסר מהרשימה, או שהסשן שלו נדחה, יוצא אל מסך הכניסה כשהתשובה מגיעה
+      if (c && c.login === email) { _user = c; _touch(); _verifyLater(sb, s, email); return _ready(); }
       var got = await _row(sb, email);
       if (got.jwt) {
         var ok = false;
