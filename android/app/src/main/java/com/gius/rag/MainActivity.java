@@ -26,6 +26,8 @@ import java.util.Set;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import androidx.core.app.NotificationManagerCompat;
 import com.google.firebase.messaging.FirebaseMessaging;
 import androidx.core.content.ContextCompat;
@@ -112,10 +114,20 @@ public class MainActivity extends ShellActivity {
         final JavaScriptReplyProxy r = pushReply;
         if (r == null) return;
         if (!pushAllowed()) { pushPost(r, "denied", ""); return; }
+        pushChannel();
         FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
             String t = task.isSuccessful() ? task.getResult() : null;
             pushPost(r, "granted", t == null ? "" : t);
         });
+    }
+
+    // ערוץ ההתראות («alerts», בעדיפות גבוהה) — נוצר כאן, ברישום, כשהאפליקציה פתוחה: התראה שמגיעה כשהאפליקציה סגורה
+    // מוצגת בידי המערכת בערוץ שבשליחה, וערוץ שעוד לא נוצר — נופל לערוץ ברירת מחדל שקט, בלי קפיצה על המסך
+    private void pushChannel() {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (nm != null && nm.getNotificationChannel("alerts") == null)
+            nm.createNotificationChannel(new NotificationChannel("alerts", "התראות", NotificationManager.IMPORTANCE_HIGH));
     }
 
     private void pushPost(final JavaScriptReplyProxy r, final String perm, final String token) {
