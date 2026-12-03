@@ -15,8 +15,9 @@ async function wp() { if (!_wp) _wp = (await import('npm:web-push@3.6.7')).defau
 
 // האפליקציות של הפרויקט — הקידומת, הבעלים (המייל) ושם התצוגה; אפליקציה שאינה כאן — נדחית
 // picked — רק מי שסומן «מקבל התראות» מקבל (הנהלה); בשאר — כל המשתמשים הפעילים
-const APPS: Record<string, { prefix: string; owner: string; name: string; picked?: boolean }> = {
-  'hanhala-ruchanit': { prefix: 'hr_', owner: 'ygtotlrl@gmail.com', name: 'הנהלה רוחנית', picked: true },
+// ownerKey — מזהה הבעלים בטבלת המשתמשים, כשהכניסה אינה ב-Google: התראות האבטחה והמערכת — למכשירי הבעלים בלבד, ולא לכל המנהלים
+const APPS: Record<string, { prefix: string; owner: string; name: string; picked?: boolean; ownerKey?: string }> = {
+  'hanhala-ruchanit': { prefix: 'hr_', owner: 'ygtotlrl@gmail.com', name: 'הנהלה רוחנית', picked: true, ownerKey: '1' },
   'schar-limud': { prefix: 'sl_', owner: 'ygtotlrl@gmail.com', name: 'שכר לימוד' },
   'yoman-avoda': { prefix: 'ya_', owner: '770mmf770@gmail.com', name: 'יומן עבודה' },
   'ha-kupa': { prefix: 'k_', owner: '770mmf770@gmail.com', name: 'הקופה' },
@@ -189,8 +190,8 @@ async function notify(app: string, m: Msg, mail: boolean, only?: string | string
 // לבעלים בלבד — המכשירים של המשתמש שהמייל שלו הוא הבעלים (ובהנהלה, שאין בה מייל — המנהלים), והמייל
 async function notifyOwner(app: string, m: Msg) {
   const a = APPS[app];
-  let keys: string[] = [];
-  if (app !== 'hanhala-ruchanit') {
+  let keys: string[] = a.ownerKey ? [a.ownerKey] : [];
+  if (!keys.length && app !== 'hanhala-ruchanit') {
     const u = await db.from(a.prefix + 'users').select('client_id').eq('login', a.owner);
     keys = (u.data || []).map((x: any) => String(x.client_id));
   }
