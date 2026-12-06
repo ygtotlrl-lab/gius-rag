@@ -279,15 +279,19 @@ public abstract class ShellActivity extends Activity {
         dndPrev = -1;
     }
 
+    // ברקע הדף נעצר — הטיימרים והסנכרון אינם רצים, כדי שאנדרואיד לא יסמן את האפליקציה «מוגבלת» על שימוש ברקע;
+    // ההתראות אינן תלויות בדף (ShellPushService). בחזרה לחזית הדף ממשיך, וה-visibilitychange מסנכרן מיד.
     @Override
     protected void onResume() {
         super.onResume();
+        if (webView != null) { webView.resumeTimers(); webView.onResume(); }
         dndApply();
     }
 
     @Override
     protected void onPause() {
         dndRestore();
+        if (webView != null) { webView.onPause(); webView.pauseTimers(); }
         super.onPause();
     }
 
