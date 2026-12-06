@@ -65,6 +65,11 @@ ${A.android.push === true ? `    <!-- התראות — אנדרואיד 13 ומ�
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <!-- העדכון מתוך האפליקציה (ShellKit) — הטלפון שואל פעם אחת אם להתיר התקנה ממנה -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- מיקום — רק כשדף מבקש, ואנדרואיד שואל את המשתמש (ShellKit) -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- הורדה לתיקיית ההורדות — אנדרואיד 9 ומטה בלבד -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 ${share ? `
     <!-- מ-API 30 resolveActivity() של גשר השיתוף רואה רק מה שמוצהר כאן -->
     <queries>
@@ -91,18 +96,10 @@ ${launch.map(p => `        <package android:name="${p}" />`).join('\n')}
             android:name=".MainActivity"
             android:exported="true"
             android:theme="@style/Theme.Shell.Starting"
-            android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <!-- קישור לכתובת האפליקציה נפתח בה — מאומת מול assetlinks.json שבשורש האתר -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="${new URL(A.android.url).host}" android:pathPrefix="${new URL(A.android.url).pathname}" />
             </intent-filter>
         </activity>
 ${A.android.push === true ? `

@@ -112,6 +112,7 @@ public abstract class ShellActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         ShellKit.textZoom(this, s);
+        s.setGeolocationEnabled(true);
 
         webView.setWebViewClient(new ShellWebViewClient());
 
@@ -139,7 +140,25 @@ public abstract class ShellActivity extends Activity {
                 }
                 return true;
             }
+            // דף שמבקש מיקום — אנדרואיד שואל פעם אחת (ShellKit).
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, android.webkit.GeolocationPermissions.Callback cb) {
+                ShellKit.geoPrompt(ShellActivity.this, origin, cb);
+            }
+            // וידאו במסך מלא, עם סיבוב לרוחב (ShellKit).
+            @Override
+            public void onShowCustomView(android.view.View v, CustomViewCallback cb) { ShellKit.fullscreenShow(ShellActivity.this, webView, v, cb); }
+            @Override
+            public void onHideCustomView() { ShellKit.fullscreenHide(ShellActivity.this, webView); }
         });
+        // קישור הורדה בדף — לתיקיית ההורדות (ShellKit).
+        webView.setDownloadListener(new android.webkit.DownloadListener() {
+            @Override
+            public void onDownloadStart(String url, String ua, String cd, String mime, long len) {
+                ShellKit.download(ShellActivity.this, webView, url, ua, cd, mime, "@@FILEPREFIX@@");
+            }
+        });
+        ShellKit.keepApply(this, false);
 
         installBridge();
         installPush();
@@ -147,21 +166,7 @@ public abstract class ShellActivity extends Activity {
 
         // תמיד טוענים את האתר — גם כשהמערכת סגרה את האפליקציה ברקע ובנתה אותה מחדש: restoreState אינו משחזר
         // את התצוגה, והחזרה מהרקע הייתה נפתחת על מסך לבן. האתר עצמו זוכר את המסך ואת הבחירה.
-        webView.loadUrl(startUrl(getIntent()));
-    }
-
-    // קישור לאפליקציה (מוואטסאפ, ממייל) נפתח בה ולא בדפדפן — רק כתובת שבתוך האפליקציה; כל השאר — דף הבית.
-    private String startUrl(Intent i) {
-        Uri d = i != null ? i.getData() : null;
-        String u = d != null ? d.toString() : null;
-        return u != null && u.startsWith(appUrl()) ? u : appUrl();
-    }
-
-    @Override
-    protected void onNewIntent(Intent i) {
-        super.onNewIntent(i);
-        setIntent(i);
-        if (webView != null && i != null && i.getData() != null) webView.loadUrl(startUrl(i));
+        webView.loadUrl(appUrl());
     }
 
     private class ShellWebViewClient extends WebViewClient {
@@ -186,6 +191,8 @@ public abstract class ShellActivity extends Activity {
 //@@launch
             if (scheme.equals("intent")) return launchApp(uri);
 //@@end
+            // «מסך דולק» — הדף מדליק ומכבה; חל כל עוד האפליקציה בחזית.
+            if (scheme.equals("app-keep")) { ShellKit.keepSet(ShellActivity.this, "on".equals(uri.getSchemeSpecificPart())); return true; }
 //@@dnd
             // «השתקה בזמן לימוד» — הדף מדליק ומכבה; ההשתקה חלה רק כשהאפליקציה בחזית.
             if (scheme.equals("app-dnd")) { dndSet("on".equals(uri.getSchemeSpecificPart())); return true; }
@@ -278,6 +285,8 @@ public abstract class ShellActivity extends Activity {
     // השתקת התראות בזמן לימוד — «נא לא להפריע» בעדיפות בלבד, כל עוד האפליקציה בחזית; ביציאה חוזר המצב שהיה.
     // ההרשאה ניתנת פעם אחת בהגדרות הטלפון, והבחירה נשמרת במכשיר.
     private int dndPrev = -1;
+    // מדיניות «נא לא להפריע» שהייתה — בהשתקה גם ההתראות הקופצות מוסתרות, וביציאה חוזרת המדיניות שהייתה.
+    private NotificationManager.Policy dndPolicyPrev = null;
 
     private boolean dndWanted() { return getSharedPreferences("shell", MODE_PRIVATE).getBoolean("dnd", false); }
 
@@ -303,6 +312,16 @@ public abstract class ShellActivity extends Activity {
         NotificationManager nm = dndNm();
         if (nm == null || !dndWanted()) return;
         if (dndPrev == -1) dndPrev = nm.getCurrentInterruptionFilter();
+        // אנדרואיד 9 ומעלה — גם בלי חלון קופץ ובלי מסך מלא להתראה (SUPPRESSED_EFFECT_PEEK · FULL_SCREEN_INTENT).
+        if (Build.VERSION.SDK_INT >= 28 && dndPolicyPrev == null) {
+            try {
+                NotificationManager.Policy p = nm.getNotificationPolicy();
+                dndPolicyPrev = p;
+                int fx = p.suppressedVisualEffects | NotificationManager.Policy.SUPPRESSED_EFFECT_PEEK
+                    | NotificationManager.Policy.SUPPRESSED_EFFECT_FULL_SCREEN_INTENT;
+                nm.setNotificationPolicy(new NotificationManager.Policy(p.priorityCategories, p.priorityCallSenders, p.priorityMessageSenders, fx));
+            } catch (Exception e) { dndPolicyPrev = null; }
+        }
         nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY);
     }
 
@@ -311,6 +330,10 @@ public abstract class ShellActivity extends Activity {
         if (nm == null || dndPrev == -1) return;
         nm.setInterruptionFilter(dndPrev);
         dndPrev = -1;
+        if (dndPolicyPrev != null) {
+            try { nm.setNotificationPolicy(dndPolicyPrev); } catch (Exception e) { }
+            dndPolicyPrev = null;
+        }
     }
 
     // ברקע הדף נעצר — הטיימרים והסנכרון אינם רצים, כדי שאנדרואיד לא יסמן את האפליקציה «מוגבלת» על שימוש ברקע;
@@ -320,6 +343,7 @@ public abstract class ShellActivity extends Activity {
         super.onResume();
         if (webView != null) { webView.resumeTimers(); webView.onResume(); }
         dndApply();
+        ShellKit.keepApply(this, false);
         ShellKit.checkUpdate(this);
     }
 
@@ -404,7 +428,14 @@ public abstract class ShellActivity extends Activity {
     }
 
     @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        ShellKit.onPermission(requestCode, grantResults);
+    }
+
+    @Override
     public void onBackPressed() {
+        if (ShellKit.fullscreenHide(this, webView)) return;
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {

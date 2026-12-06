@@ -1,6 +1,6 @@
 package com.gius.rag;
 
-// tools/java/ShellKit.java.in — מה שכל המעטפות חולקות: גודל הטקסט, משיכה לרענון והעדכון מתוך האפליקציה.
+// tools/java/ShellKit.java.in — מה שכל המעטפות חולקות: גודל הטקסט, משיכה לרענון, הורדות, מיקום, וידאו במסך מלא והעדכון מתוך האפליקציה.
 // הקובץ זהה בשבע האפליקציות ובמעטפות האתרים (site-wrappers, src/com/mmf/wrap/ShellKit.java) — חוץ משורת החבילה.
 // נבנה גם מול android-23 של מעטפות האתרים: מה שנוסף אחרי 23 — בקבועים ובהשתקפות.
 
@@ -15,8 +15,26 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
+import android.Manifest;
+import android.app.DownloadManager;
+import android.content.ContentValues;
+import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
+import android.os.Environment;
+import android.util.Base64;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.CookieManager;
+import android.webkit.GeolocationPermissions;
+import android.webkit.MimeTypeMap;
+import android.webkit.URLUtil;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import java.io.ByteArrayOutputStream;
@@ -69,6 +87,151 @@ public final class ShellKit {
             + "ind.style.transition='transform .7s linear';ind.style.transform='translateY(18px) rotate(720deg)';"
             + "try{" + action + "}catch(x){}setTimeout(function(){busy=0;hide();},900);},{passive:true});"
             + "addEventListener('touchcancel',function(){y0=null;hide();},{passive:true});})();";
+    }
+
+    // ── הורדות ──
+    // קישור הורדה באתר נשמר בתיקיית ההורדות של הטלפון: קישור רגיל — במנהל ההורדות, עם העוגיות;
+    // blob: ו-data: — הדף קורא את הקובץ, והמעטפת אוספת אותו בלי גשר JS (evaluateJavascript, עד חצי דקה).
+    public static final int REQ_STORAGE = 7701, REQ_GEO = 7702;
+
+    public static void download(final Activity a, final WebView w, String url, String ua, String cd, String mime, final String prefix) {
+        final String name = URLUtil.guessFileName(url, cd, mime);
+        if (url.startsWith("data:")) { saveData(a, url, name, prefix); return; }
+        if (url.startsWith("blob:")) {
+            w.evaluateJavascript("(function(){window.__shellDl=null;var x=new XMLHttpRequest();x.open('GET'," + js(url) + ",true);"
+                + "x.responseType='blob';x.onload=function(){var r=new FileReader();r.onloadend=function(){window.__shellDl=r.result;};"
+                + "r.readAsDataURL(x.response);};x.onerror=function(){window.__shellDl='error';};x.send();})()", null);
+            pollBlob(a, w, name, prefix, 0);
+            return;
+        }
+        if (!canWrite(a)) return;
+        try {
+            DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url));
+            String cookies = CookieManager.getInstance().getCookie(url);
+            if (cookies != null) r.addRequestHeader("Cookie", cookies);
+            if (ua != null) r.addRequestHeader("User-Agent", ua);
+            if (mime != null && !mime.isEmpty()) r.setMimeType(mime);
+            r.setTitle(name);
+            r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
+            ((DownloadManager) a.getSystemService(Context.DOWNLOAD_SERVICE)).enqueue(r);
+            Toast.makeText(a, "מוריד: " + name, Toast.LENGTH_SHORT).show();
+        } catch (Exception e) { Toast.makeText(a, "ההורדה נכשלה", Toast.LENGTH_LONG).show(); }
+    }
+
+    private static void pollBlob(final Activity a, final WebView w, final String name, final String prefix, final int n) {
+        w.postDelayed(new Runnable() { @Override public void run() {
+            w.evaluateJavascript("(function(){var d=window.__shellDl;if(d)window.__shellDl=null;return d;})()", new ValueCallback<String>() {
+                @Override public void onReceiveValue(String v) {
+                    String d = null;
+                    try { if (v != null && !"null".equals(v)) d = new org.json.JSONArray("[" + v + "]").getString(0); } catch (Exception e) { }
+                    if (d == null) { if (n < 150) pollBlob(a, w, name, prefix, n + 1); else Toast.makeText(a, "ההורדה נכשלה", Toast.LENGTH_LONG).show(); return; }
+                    if ("error".equals(d)) { Toast.makeText(a, "ההורדה נכשלה", Toast.LENGTH_LONG).show(); return; }
+                    saveData(a, d, name, prefix);
+                }
+            });
+        } }, 200);
+    }
+
+    public static void saveData(Activity a, String dataUrl, String name, String prefix) {
+        try {
+            int comma = dataUrl.indexOf(',');
+            String head = dataUrl.substring(5, comma);
+            String mime = head.split(";")[0];
+            if (mime.isEmpty()) mime = "application/octet-stream";
+            byte[] bytes = head.contains(";base64")
+                ? Base64.decode(dataUrl.substring(comma + 1), Base64.DEFAULT)
+                : java.net.URLDecoder.decode(dataUrl.substring(comma + 1), "UTF-8").getBytes("UTF-8");
+            if (name == null || name.isEmpty() || name.endsWith(".bin")) {
+                String ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime);
+                name = prefix + "-" + System.currentTimeMillis() + (ext != null ? "." + ext : "");
+            }
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues v = new ContentValues();
+                v.put("_display_name", name);
+                v.put("mime_type", mime);
+                v.put("relative_path", Environment.DIRECTORY_DOWNLOADS);
+                Uri u = a.getContentResolver().insert(Uri.parse("content://media/external/downloads"), v);
+                OutputStream o = a.getContentResolver().openOutputStream(u);
+                o.write(bytes); o.close();
+            } else {
+                if (!canWrite(a)) return;
+                File d = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                d.mkdirs();
+                FileOutputStream o = new FileOutputStream(new File(d, name));
+                o.write(bytes); o.close();
+            }
+            Toast.makeText(a, "נשמר בהורדות: " + name, Toast.LENGTH_LONG).show();
+        } catch (Exception e) { Toast.makeText(a, "שמירת הקובץ נכשלה", Toast.LENGTH_LONG).show(); }
+    }
+
+    // אנדרואיד 6–9 — כתיבה לתיקיית ההורדות דורשת הרשאה; בלעדיה — בקשה, והפעולה נעשית שוב אחרי האישור.
+    private static boolean canWrite(Activity a) {
+        if (Build.VERSION.SDK_INT < 23 || Build.VERSION.SDK_INT >= 29) return true;
+        if (a.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) return true;
+        a.requestPermissions(new String[]{ Manifest.permission.WRITE_EXTERNAL_STORAGE }, REQ_STORAGE);
+        Toast.makeText(a, "אשר גישה לאחסון ונסה שוב", Toast.LENGTH_LONG).show();
+        return false;
+    }
+
+    static String js(String s) { return "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"; }
+
+    // ── מיקום ──
+    // דף שמבקש מיקום — אנדרואיד שואל את המשתמש, פעם אחת; בלי אישור — הדף מקבל סירוב.
+    private static String geoOrigin;
+    private static GeolocationPermissions.Callback geoCb;
+
+    public static void geoPrompt(Activity a, String origin, GeolocationPermissions.Callback cb) {
+        if (Build.VERSION.SDK_INT >= 23 && a.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            geoOrigin = origin; geoCb = cb;
+            a.requestPermissions(new String[]{ Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION }, REQ_GEO);
+        } else cb.invoke(origin, true, false);
+    }
+
+    // תשובת ההרשאה — true כשהייתה של ShellKit.
+    public static boolean onPermission(int req, int[] g) {
+        boolean ok = g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED;
+        if (req == REQ_GEO) { if (geoCb != null) geoCb.invoke(geoOrigin, ok, false); geoCb = null; geoOrigin = null; return true; }
+        return req == REQ_STORAGE;
+    }
+
+    // ── וידאו במסך מלא ──
+    // סרטון שנפתח למסך מלא — מעל הדף, בלי שורות המערכת, ומסתובב לרוחב; «חזור» יוצא ממנו.
+    private static View fsView;
+    private static WebChromeClient.CustomViewCallback fsCb;
+
+    public static void fullscreenShow(Activity a, View web, View v, WebChromeClient.CustomViewCallback cb) {
+        if (fsView != null) { cb.onCustomViewHidden(); return; }
+        fsView = v; fsCb = cb;
+        ((ViewGroup) a.getWindow().getDecorView()).addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        web.setVisibility(View.GONE);
+        a.getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+    }
+
+    // true — יצאנו ממסך מלא (ו«חזור» נבלע).
+    public static boolean fullscreenHide(Activity a, View web) {
+        if (fsView == null) return false;
+        ((ViewGroup) a.getWindow().getDecorView()).removeView(fsView); fsView = null;
+        if (web != null) web.setVisibility(View.VISIBLE);
+        a.getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+        a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        if (fsCb != null) { fsCb.onCustomViewHidden(); fsCb = null; }
+        return true;
+    }
+
+    // ── מסך דולק ──
+    // המסך אינו נכבה כל עוד האפליקציה בחזית — הדף מדליק ומכבה (app-keep:on / off), והבחירה נשמרת במכשיר.
+    public static void keepSet(Activity a, boolean on) {
+        a.getSharedPreferences("shell", Context.MODE_PRIVATE).edit().putBoolean("keep", on).apply();
+        keepApply(a, false);
+    }
+
+    public static void keepApply(Activity a, boolean always) {
+        boolean on = always || a.getSharedPreferences("shell", Context.MODE_PRIVATE).getBoolean("keep", false);
+        if (on) a.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else a.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
     // ── העדכון מתוך האפליקציה ──
