@@ -72,10 +72,10 @@ public final class ShellKit {
     }
 
     // ── העדכון מתוך האפליקציה ──
-    // כל APK מפורסם ב-<BASE><החבילה>.apk, ולצידו <החבילה>.json: {"vc": <versionCode>, "apk": "<החבילה>.apk"}.
+    // כל APK מפורסם בענף apk שבריפו yoman-avoda — <BASE><החבילה>.apk, ולצידו <החבילה>.json: {"vc": <versionCode>, "apk": "<החבילה>.apk"}.
     // בדיקה בחזרה לאפליקציה, לכל היותר פעם בשש שעות; «אחר כך» — אותה גרסה אינה מוצעת שוב יממה.
     // ההתקנה — PackageInstaller של אנדרואיד: הטלפון מאשר בחלון שלו, ומתקין מעל הקיימת רק כשהחתימה זהה.
-    public static final String BASE = "https://ygtotlrl-lab.github.io/apk/";
+    public static final String BASE = "https://raw.githubusercontent.com/ygtotlrl-lab/yoman-avoda/apk/";
     private static final long EVERY_MS = 6L * 3600 * 1000, SNOOZE_MS = 24L * 3600 * 1000;
     private static boolean busy = false;
 
