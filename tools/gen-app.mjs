@@ -63,6 +63,8 @@ ${A.android.push === true ? `    <!-- התראות — אנדרואיד 13 ומ�
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 ` : ''}    <!-- «השתקה בזמן לימוד» — היכולת בכל מעטפת; המתג מוצג רק באפליקציה שמצהירה android.dnd -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- העדכון מתוך האפליקציה (ShellKit) — הטלפון שואל פעם אחת אם להתיר התקנה ממנה -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 ${share ? `
     <!-- מ-API 30 resolveActivity() של גשר השיתוף רואה רק מה שמוצהר כאן -->
     <queries>
@@ -89,10 +91,18 @@ ${launch.map(p => `        <package android:name="${p}" />`).join('\n')}
             android:name=".MainActivity"
             android:exported="true"
             android:theme="@style/Theme.Shell.Starting"
+            android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- קישור לכתובת האפליקציה נפתח בה — מאומת מול assetlinks.json שבשורש האתר -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="${new URL(A.android.url).host}" android:pathPrefix="${new URL(A.android.url).pathname}" />
             </intent-filter>
         </activity>
 ${A.android.push === true ? `
@@ -295,6 +305,7 @@ function notifyColors(A) {
 export const TARGETS = {
   [`${JAVA}/ShellActivity.java`]: javaFile('ShellActivity'),
   [`${JAVA}/MainActivity.java`]: javaFile('MainActivity'),
+  [`${JAVA}/ShellKit.java`]: javaFile('ShellKit'),
   ...(APP.android.push === true ? { [`${JAVA}/ShellPushService.java`]: javaFile('ShellPushService') } : {}),
   ...(APP.android.share && APP.android.share.print ? { 'android/app/src/main/java/android/print/ShellPdfWriter.java': javaFile('ShellPdfWriter') } : {}),
   'manifest.json': manifest,

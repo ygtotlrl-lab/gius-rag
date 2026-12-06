@@ -111,6 +111,7 @@ public abstract class ShellActivity extends Activity {
         // אין צורך בגישת file:// או content:// — דבר אינו נטען מהדיסק.
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
+        ShellKit.textZoom(this, s);
 
         webView.setWebViewClient(new ShellWebViewClient());
 
@@ -146,7 +147,21 @@ public abstract class ShellActivity extends Activity {
 
         // תמיד טוענים את האתר — גם כשהמערכת סגרה את האפליקציה ברקע ובנתה אותה מחדש: restoreState אינו משחזר
         // את התצוגה, והחזרה מהרקע הייתה נפתחת על מסך לבן. האתר עצמו זוכר את המסך ואת הבחירה.
-        webView.loadUrl(appUrl());
+        webView.loadUrl(startUrl(getIntent()));
+    }
+
+    // קישור לאפליקציה (מוואטסאפ, ממייל) נפתח בה ולא בדפדפן — רק כתובת שבתוך האפליקציה; כל השאר — דף הבית.
+    private String startUrl(Intent i) {
+        Uri d = i != null ? i.getData() : null;
+        String u = d != null ? d.toString() : null;
+        return u != null && u.startsWith(appUrl()) ? u : appUrl();
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        if (webView != null && i != null && i.getData() != null) webView.loadUrl(startUrl(i));
     }
 
     private class ShellWebViewClient extends WebViewClient {
@@ -238,6 +253,8 @@ public abstract class ShellActivity extends Activity {
         public void onPageFinished(WebView wv, String url) {
             onShellNavigation(url);
             if (url != null && !url.startsWith("data:")) { loadedOnce = true; splashPoll(); }
+            // משיכה מטה — סנכרון מיידי, רק בדפים של האפליקציה עצמה.
+            if (url != null && url.startsWith(appUrl())) wv.evaluateJavascript(ShellKit.pullJs(ShellKit.PULL_SYNC, accentColor()), null);
             else shellReady = true;
         }
 
@@ -303,6 +320,7 @@ public abstract class ShellActivity extends Activity {
         super.onResume();
         if (webView != null) { webView.resumeTimers(); webView.onResume(); }
         dndApply();
+        ShellKit.checkUpdate(this);
     }
 
     @Override
