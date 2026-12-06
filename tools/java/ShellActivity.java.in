@@ -94,6 +94,8 @@ public abstract class ShellActivity extends Activity {
         webView = new WebView(this);
         // הרקע של מסך הפתיחה גם מתחת לדף — בלי הבהוב בין השניים.
         webView.setBackgroundColor(Color.WHITE);
+        // בלי רטט בלחיצה ארוכה — הרטט של בחירת טקסט ב-WebView אינו שייך לאפליקציה; הבחירה עצמה נשארת
+        webView.setHapticFeedbackEnabled(false);
         setContentView(webView);
         webView.postDelayed(new Runnable() { @Override public void run() { shellReady = true; } }, SPLASH_MAX_MS);
 
