@@ -66,7 +66,7 @@ const TOOLS = [
       order: { type: 'string', description: 'עמודה, ואחריה אופציונלית .desc' },
       limit: { type: 'number', description: 'עד 500, ברירת מחדל 100' },
       include_deleted: { type: 'boolean' } } } },
-  { name: 'insert', description: 'הוספת רשומות. client_id, updated_at ו-deleted מתמלאים מעצמם, וביומן — גם owner. לפני הוספה — להציג למשתמש מה ייכנס ולקבל אישור.',
+  { name: 'insert', description: 'הוספת רשומות. client_id, updated_at ו-deleted מתמלאים מעצמם, וביומן — גם owner; client_id שכבר נרשם — השורה הקיימת חוזרת (already) ואינה נוספת שוב. לפני הוספה — להציג למשתמש מה ייכנס ולקבל אישור.',
     inputSchema: { type: 'object', required: ['table', 'rows'], properties: {
       table: { type: 'string' }, rows: { type: 'array', items: { type: 'object' } } } } },
   { name: 'update', description: 'עדכון רשומה אחת לפי המזהה שלה (client_id, ובהגדרות — key). updated_at מתעדכן מעצמו. שינוי סכום — רק באישור מפורש של המשתמש.',
@@ -160,11 +160,25 @@ async function call(w: Who, name: string, a: Record<string, any>) {
       return o;
     });
     if (!rows.length) throw new Error('אין רשומות');
-    for (const o of rows) await check(w, t, o);
-    const r = await w.db.from(P + t).insert(rows).select();
-    if (r.error) throw new Error(r.error.message);
-    await touch(w, now);
-    return JSON.stringify({ inserted: r.data });
+    // שליחה חוזרת באותו מזהה — השורה שכבר נרשמה, ולא שורה שנייה
+    let had: Record<string, unknown>[] = [];
+    if (key === 'client_id') {
+      const ids = rows.map((o) => String(o.client_id));
+      const e = await w.db.from(P + t).select('*').in('client_id', ids);
+      if (e.error) throw new Error(e.error.message);
+      had = e.data || [];
+    }
+    const seen = new Set(had.map((x) => String(x.client_id)));
+    const fresh = rows.filter((o) => !seen.has(String(o.client_id)));
+    for (const o of fresh) await check(w, t, o);
+    let made: unknown[] = [];
+    if (fresh.length) {
+      const r = await w.db.from(P + t).insert(fresh).select();
+      if (r.error) throw new Error(r.error.message);
+      made = r.data || [];
+      await touch(w, now);
+    }
+    return JSON.stringify(had.length ? { inserted: made, already: had } : { inserted: made });
   }
   if (name === 'update') {
     const t = tbl(a.table, true), key = WRITE[t];
