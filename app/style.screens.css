@@ -505,3 +505,5 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 /* מה שהסתיים — התחייבות שנגבתה: הנותר (0) בירוק, והשורה שקופה מעט — אינה בפעילות */
 .pl.done{opacity:.6}
 .pl.done .pl-end > b{color:var(--ok)}
+/* כרטיסים — בטלפון שורת המיון על כל הרוחב, והכפתורים ברוחב שווה */
+@media not all and (min-width:640px){ .list-tools .tools-row .seg{display:grid;flex:1 1 100%;width:100%} }
