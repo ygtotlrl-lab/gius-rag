@@ -195,7 +195,7 @@ body:has(.card-win){overflow:hidden}
 .rc-who small{display:block;margin-top:var(--sp-3);color:var(--text-3);font-size:var(--fs-2);line-height:var(--lh-2)}
 .rc-who small .ico{width:14px;height:14px;vertical-align:-2px;margin-inline-end:4px;color:var(--brand-ink)}
 .rc-tag{display:inline-block;margin-inline-start:var(--sp-3);padding:0 5px;border:1px dashed var(--border);border-radius:6px;font-size:var(--fs-1);font-weight:700;color:var(--text-3)}
-.rc-amt{flex:none;min-width:5em;display:flex;align-items:baseline;justify-content:flex-end;gap:3px;font-size:1.35rem;font-weight:400;color:var(--ok);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rc-amt{flex:none;display:flex;align-items:baseline;justify-content:flex-end;gap:3px;font-size:1.35rem;font-weight:400;color:var(--ok);font-variant-numeric:tabular-nums;white-space:nowrap}
 .rc-amt s{text-decoration:none;font-size:.7em}
 .rc-amt i{font-style:normal;font-size:.7em}
 .rc-chev{flex:none;display:flex;color:var(--text-2)}
