@@ -832,7 +832,7 @@ function cardWinKey(e) {
 }
 
 // ── רשימת תשלומים — «קבלה» ──
-// כמו בפלט הבנק — שורה לכל תשלום, בלי קבוצות: בצד — התאריך (היום ומתחתיו החודש; בשנה אחרת — והשנה מתחתיו) ·
+// כמו בפלט הבנק — שורה לכל תשלום, בלי קבוצות: בצד — התאריך (היום ומתחתיו החודש, בלי השנה) ·
 // השם מודגש, ומתחתיו אייקון האמצעי ושמו והפרט המשני · ובקצה — הסכום בצבעו, ₪ אחריו ואגורות בקטן רק כשאינן אפס.
 // הרכיב מקבל פריטים מוכנים, והאפליקציה מחליטה מה נכנס — הסדר, הסינון והחיתוך שלה.
 // it: date (YYYY-MM-DD, או YYYY-MM לחודש בלבד) · dateText (בלי תאריך) · group (כותרת לפני השורה, כשמשתנה) · n (סכום) או amt (HTML) ·
@@ -842,9 +842,9 @@ var RC_MONTHS = ['ינו׳', 'פבר׳', 'מרץ', 'אפר׳', 'מאי', 'יונ
 function rcDateHTML(it) {
   var m = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(it.date || '');
   if (!m) return '<span class="rc-date rc-nodate"><small>' + esc(it.dateText || '—') + '</small></span>';
-  var mon = RC_MONTHS[+m[2] - 1] || '', yy = +m[1] !== new Date().getFullYear();
-  if (!m[3]) return '<span class="rc-date rc-month"><b>' + esc(mon) + '</b><small>' + m[1] + '</small></span>';
-  return '<span class="rc-date"><b>' + m[3] + '</b><small>' + esc(mon) + (yy ? '<br>' + m[1] : '') + '</small></span>';
+  var mon = RC_MONTHS[+m[2] - 1] || '';
+  if (!m[3]) return '<span class="rc-date rc-month"><b>' + esc(mon) + '</b></span>';
+  return '<span class="rc-date"><b>' + m[3] + '</b><small>' + esc(mon) + '</small></span>';
 }
 function rcAmtHTML(n) {
   n = Number(n) || 0;
