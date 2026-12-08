@@ -276,7 +276,7 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .sht-give .list-sub{display:flex;align-items:center;gap:var(--sp-3)}
 .sht-give .list-sub .cnt{font-weight:700;background:var(--border-2);color:var(--text-3);border-radius:var(--r-6);padding:var(--sp-1) var(--sp-4)}
 .sht-give .rc .btn{flex:none}
-.sht-noamt .rc-amt,.sht-noamt .rc-end{display:none}
+.sht-noamt .rc-amt{display:none}
 .sht-o.gold.on{background:var(--gold);border-color:var(--gold);color:#fff}
 /* בכרטיס — ההתחייבויות שהסתיימו, תחת כותרת משלהן. */
 .pl-sub{display:flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-2);font-weight:800;color:var(--text-3);padding:var(--sp-5) var(--sp-2) var(--sp-3)}
