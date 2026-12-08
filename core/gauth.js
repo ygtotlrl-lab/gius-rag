@@ -196,12 +196,39 @@ function _ready() {
   return _user;
 }
 
+// הסשן השמור, בקריאה ישירה מהאחסון ובלי רשת — getSession ממתינה לחידוש האסימון כשפג (שעה בלי שימוש),
+// וזה היה מעכב את המסך בשנייה ויותר, וברשת איטית בכמה שניות.
+function _storedEmail() {
+  try {
+    var o = JSON.parse(localStorage.getItem('sb-auth-' + _app().id) || 'null');
+    var u = o && (o.user || (o.currentSession && o.currentSession.user));
+    return u && u.email ? String(u.email).toLowerCase() : '';
+  } catch (e) { return ''; }
+}
+// ברקע, אחרי שהמסך עלה מהעותק: הסשן (וחידוש האסימון) והבדיקה מול הרשימה; סשן שנדחה בשרת — יציאה, ותקלת רשת — נשארים
+async function _sessionLater(sb, email) {
+  var r = null;
+  try { r = await sb.auth.getSession(); } catch (e) { return; }
+  var s = r && r.data && r.data.session;
+  if (s && s.user) { _verifyLater(sb, s, email); return; }
+  var err = r && r.error;
+  if (err && (err.status === 0 || /fetch|network/i.test(String(err.name) + ' ' + String(err.message)))) return;
+  if (!navigator.onLine) return;
+  await gauthSignOut(true);
+  location.reload();
+}
+
 // השער של העלייה — נפתר כשיש משתמש מורשה (או מיד, כשהכניסה אינה חובה). מסך הכניסה נשאר עד אז.
 async function gauthGate() {
   if (!gauthRequired()) return null;
   var sb = _sb();
   _wireTouch();
   if (_idleExpired()) await gauthSignOut(true);
+  // העותק שבמכשיר והסשן השמור של אותה כתובת — המסך עולה מיד, בלי להמתין לרשת; וחזרה מ-Google (?code=) — במסלול הרגיל
+  var c0 = _cached(), se = _storedEmail();
+  if (c0 && se && c0.login === se && !/[?&]code=/.test(location.search)) {
+    _user = c0; _touch(); _sessionLater(sb, se); return _ready();
+  }
   var renewed = false;
   for (;;) {
     var s = null;
