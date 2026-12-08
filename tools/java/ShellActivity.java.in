@@ -198,8 +198,8 @@ public abstract class ShellActivity extends Activity {
 //@@dnd
             // «השתקה בזמן לימוד» — הדף מדליק ומכבה; ההשתקה חלה רק כשהאפליקציה בחזית.
             if (scheme.equals("app-dnd")) { dndSet("on".equals(uri.getSchemeSpecificPart())); return true; }
-            // צליל מהדף — כצליל מערכת ולא כמדיה: נשמע גם כש«נא לא להפריע» חוסם מדיה (soundPlay).
-            if (scheme.equals("app-sound")) { soundPlay(uri.getSchemeSpecificPart()); return true; }
+            // צלילי הדף — כצליל מערכת ולא כמדיה: נשמעים גם כש«נא לא להפריע» חוסם מדיה (soundUri).
+            if (scheme.equals("app-sound")) { soundUri(uri.getSchemeSpecificPart()); return true; }
 //@@end
 //@@exit
             // «יציאה» סוגרת את האפליקציה רק מדף של האפליקציה עצמה — דף שנפרץ אינו סוגר אותה.
@@ -367,18 +367,37 @@ public abstract class ShellActivity extends Activity {
     }
 
 
-    // צליל מהדף — קובץ מתוך app/ שבאתר, שהדף מוסר בשמו (app-sound:<שם>), כצליל מערכת (USAGE_ASSISTANCE_SONIFICATION),
-    // כך שנשמע גם כש«נא לא להפריע» חוסם מדיה. המעטפת אינה יודעת איזה צליל ומתי — רק מנגנת: כל קובץ יורד פעם אחת ונשמר
-    // במטמון לפי שמו, וקובץ שהדף כבר אינו מבקש — נמחק מהמטמון; צליל אחר הוא שם אחר, בלי APK. עד שירד — שקט.
+    // צלילי הדף — קבצים מתוך app/ שבאתר, כצליל מערכת (USAGE_ASSISTANCE_SONIFICATION), כך שנשמעים גם כש«נא לא להפריע» חוסם מדיה.
+    // המעטפת אינה יודעת אילו צלילים ומתי: הדף מצהיר בעלייה על כל הצלילים שלו (app-sound:set=<א>,<ב>) — כל אחד יורד פעם אחת,
+    // נשמר במטמון לפי שמו ונטען מיד, כך שהצליל הראשון מוכן, ובלי רשת — מהמטמון; וקובץ שאינו ברשימה נמחק. צליל אחר — שם אחר, בלי APK.
+    // ובכל צליל — app-sound:<שם>: טעון — מתנגן מיד, ובטעינה — מתנגן בסופה.
+    private static final String SND_NAME = "[a-z0-9-]{1,40}\\.mp3";
     private SoundPool sndPool = null;
     private final java.util.HashMap<String, Integer> sndIds = new java.util.HashMap<String, Integer>();
-    private final java.util.HashSet<String> sndLoading = new java.util.HashSet<String>();
-    private void soundPlay(final String name) {
-        if (Build.VERSION.SDK_INT < 23) return;
-        // רק שם קובץ פשוט מתוך app/ — לא נתיב
-        if (name == null || !name.matches("[a-z0-9-]{1,40}\\.mp3")) return;
-        Integer id = sndIds.get(name);
+    private final java.util.HashMap<Integer, String> sndPending = new java.util.HashMap<Integer, String>();
+    private final java.util.HashSet<String> sndLoading = new java.util.HashSet<String>(), sndWant = new java.util.HashSet<String>();
+    private void soundUri(String part) {
+        if (Build.VERSION.SDK_INT < 23 || part == null) return;
+        if (part.startsWith("set=")) { soundSet(part.substring(4)); return; }
+        if (!part.matches(SND_NAME)) return;
+        Integer id = sndIds.get(part);
         if (id != null) { sndPool.play(id, 1f, 1f, 1, 0, 1f); return; }
+        sndWant.add(part);
+        soundLoad(part);
+    }
+    // הרשימה המלאה: כל צליל שבה נטען, ומה שבמטמון ואינו בה — נמחק.
+    private void soundSet(String list) {
+        final java.util.HashSet<String> keep = new java.util.HashSet<String>();
+        for (String n : list.split(",")) if (n.matches(SND_NAME)) keep.add(n);
+        if (keep.isEmpty()) return;
+        java.io.File[] old = getCacheDir().listFiles();
+        if (old != null) for (java.io.File o : old) {
+            String on = o.getName();
+            if (on.startsWith("snd-") && !on.endsWith(".part") && !keep.contains(on.substring(4))) o.delete();
+        }
+        for (String n : keep) if (!sndIds.containsKey(n)) soundLoad(n);
+    }
+    private void soundLoad(final String name) {
         if (!sndLoading.add(name)) return;
         final java.io.File dir = getCacheDir(), f = new java.io.File(dir, "snd-" + name);
         new Thread(new Runnable() { @Override public void run() {
@@ -393,12 +412,6 @@ public abstract class ShellActivity extends Activity {
                     while ((n = in.read(b)) > 0) out.write(b, 0, n);
                     out.close(); in.close(); c.disconnect();
                     if (!tmp.renameTo(f)) throw new Exception("rename");
-                    // צליל קודם (שם אחר) — אינו נדרש עוד
-                    java.io.File[] old = dir.listFiles();
-                    if (old != null) for (java.io.File o : old) {
-                        String on = o.getName();
-                        if (on.startsWith("snd-") && !on.equals(f.getName()) && !sndIds.containsKey(on.replaceFirst("^snd-", ""))) o.delete();
-                    }
                 }
                 runOnUiThread(new Runnable() { @Override public void run() {
                     if (sndPool == null) {
@@ -408,22 +421,20 @@ public abstract class ShellActivity extends Activity {
                                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
                         sndPool.setOnLoadCompleteListener(new SoundPool.OnLoadCompleteListener() {
                             @Override public void onLoadComplete(SoundPool sp, int sid, int st) {
-                                for (java.util.Map.Entry<String, Integer> e : sndPending.entrySet()) {
-                                    if (e.getValue() != sid) continue;
-                                    String nm = e.getKey();
-                                    sndPending.remove(nm); sndLoading.remove(nm);
-                                    if (st == 0) { sndIds.put(nm, sid); sp.play(sid, 1f, 1f, 1, 0, 1f); }
-                                    break;
-                                }
+                                String nm = sndPending.remove(sid);
+                                if (nm == null) return;
+                                sndLoading.remove(nm);
+                                if (st != 0) { sndWant.remove(nm); return; }
+                                sndIds.put(nm, sid);
+                                if (sndWant.remove(nm)) sp.play(sid, 1f, 1f, 1, 0, 1f);
                             }
                         });
                     }
-                    sndPending.put(name, sndPool.load(f.getPath(), 1));
+                    sndPending.put(sndPool.load(f.getPath(), 1), name);
                 } });
-            } catch (Exception e) { runOnUiThread(new Runnable() { @Override public void run() { sndLoading.remove(name); } }); }
+            } catch (Exception e) { runOnUiThread(new Runnable() { @Override public void run() { sndLoading.remove(name); sndWant.remove(name); } }); }
         } }).start();
     }
-    private final java.util.HashMap<String, Integer> sndPending = new java.util.HashMap<String, Integer>();
 //@@end
     protected void showOfflinePage() {
         shellReady = true;

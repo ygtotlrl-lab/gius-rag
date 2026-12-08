@@ -3,8 +3,7 @@ package com.gius.rag;
 import android.app.Activity;
 import android.app.NotificationManager;
 import android.media.AudioAttributes;
-import android.media.AudioFormat;
-import android.media.AudioTrack;
+import android.media.SoundPool;
 import android.provider.Settings;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -190,8 +189,8 @@ public abstract class ShellActivity extends Activity {
             if (scheme.equals("app-keep")) { ShellKit.keepSet(ShellActivity.this, "on".equals(uri.getSchemeSpecificPart())); return true; }
             // «השתקה בזמן לימוד» — הדף מדליק ומכבה; ההשתקה חלה רק כשהאפליקציה בחזית.
             if (scheme.equals("app-dnd")) { dndSet("on".equals(uri.getSchemeSpecificPart())); return true; }
-            // רחש הדפדוף — כצליל מערכת ולא כמדיה: נשמע גם כש«נא לא להפריע» חוסם מדיה (flipPlay).
-            if (scheme.equals("app-flip")) { flipPlay(); return true; }
+            // צלילי הדף — כצליל מערכת ולא כמדיה: נשמעים גם כש«נא לא להפריע» חוסם מדיה (soundUri).
+            if (scheme.equals("app-sound")) { soundUri(uri.getSchemeSpecificPart()); return true; }
             // «יציאה» סוגרת את האפליקציה רק מדף של האפליקציה עצמה — דף שנפרץ אינו סוגר אותה.
             if (scheme.equals("app-exit")) {
                 String cur = webView != null ? webView.getUrl() : null;
@@ -310,7 +309,7 @@ public abstract class ShellActivity extends Activity {
                 int fx = p.suppressedVisualEffects | NotificationManager.Policy.SUPPRESSED_EFFECT_PEEK
                     | NotificationManager.Policy.SUPPRESSED_EFFECT_FULL_SCREEN_INTENT;
                 // רק המועדפים (אנשי קשר בכוכב) עוברים — שיחות והודעות; כל השאר ממתין במגש עד היציאה.
-                // צלילי מערכת מותרים — כדי שרחש הדפדוף יישמע; המדיה — כמו שהמשתמש קבע.
+                // צלילי מערכת מותרים — כדי שצלילי האפליקציה (app-sound) יישמעו; המדיה — כמו שהמשתמש קבע.
                 int cats = p.priorityCategories | NotificationManager.Policy.PRIORITY_CATEGORY_CALLS
                     | NotificationManager.Policy.PRIORITY_CATEGORY_MESSAGES | NotificationManager.Policy.PRIORITY_CATEGORY_SYSTEM;
                 cats &= ~NotificationManager.Policy.PRIORITY_CATEGORY_REPEAT_CALLERS;
@@ -353,36 +352,73 @@ public abstract class ShellActivity extends Activity {
     }
 
 
-    // רחש דפדוף — רעש קצר ומסונן, שנוצר פעם אחת ונשמע כצליל מערכת (USAGE_ASSISTANCE_SONIFICATION).
-    private AudioTrack flipTrack = null;
-    private void flipPlay() {
-        if (Build.VERSION.SDK_INT < 23) return;
-        try {
-            if (flipTrack == null) {
-                int rate = 22050, n = (int) (rate * 0.32);
-                short[] pcm = new short[n];
-                java.util.Random r = new java.util.Random(7);
-                double lp = 0, hp = 0, prev = 0;
-                for (int i = 0; i < n; i++) {
-                    double x = (double) i / n, env = Math.sin(Math.PI * Math.min(1, x * 1.4)) * (1 - x * 0.6);
-                    double w = (r.nextDouble() * 2 - 1) * (r.nextDouble() < 0.02 ? 1.8 : 1);
-                    lp += 0.55 * (w - lp);
-                    hp = 0.85 * (hp + lp - prev); prev = lp;
-                    pcm[i] = (short) Math.max(-32767, Math.min(32767, hp * env * 9000));
+    // צלילי הדף — קבצים מתוך app/ שבאתר, כצליל מערכת (USAGE_ASSISTANCE_SONIFICATION), כך שנשמעים גם כש«נא לא להפריע» חוסם מדיה.
+    // המעטפת אינה יודעת אילו צלילים ומתי: הדף מצהיר בעלייה על כל הצלילים שלו (app-sound:set=<א>,<ב>) — כל אחד יורד פעם אחת,
+    // נשמר במטמון לפי שמו ונטען מיד, כך שהצליל הראשון מוכן, ובלי רשת — מהמטמון; וקובץ שאינו ברשימה נמחק. צליל אחר — שם אחר, בלי APK.
+    // ובכל צליל — app-sound:<שם>: טעון — מתנגן מיד, ובטעינה — מתנגן בסופה.
+    private static final String SND_NAME = "[a-z0-9-]{1,40}\\.mp3";
+    private SoundPool sndPool = null;
+    private final java.util.HashMap<String, Integer> sndIds = new java.util.HashMap<String, Integer>();
+    private final java.util.HashMap<Integer, String> sndPending = new java.util.HashMap<Integer, String>();
+    private final java.util.HashSet<String> sndLoading = new java.util.HashSet<String>(), sndWant = new java.util.HashSet<String>();
+    private void soundUri(String part) {
+        if (Build.VERSION.SDK_INT < 23 || part == null) return;
+        if (part.startsWith("set=")) { soundSet(part.substring(4)); return; }
+        if (!part.matches(SND_NAME)) return;
+        Integer id = sndIds.get(part);
+        if (id != null) { sndPool.play(id, 1f, 1f, 1, 0, 1f); return; }
+        sndWant.add(part);
+        soundLoad(part);
+    }
+    // הרשימה המלאה: כל צליל שבה נטען, ומה שבמטמון ואינו בה — נמחק.
+    private void soundSet(String list) {
+        final java.util.HashSet<String> keep = new java.util.HashSet<String>();
+        for (String n : list.split(",")) if (n.matches(SND_NAME)) keep.add(n);
+        if (keep.isEmpty()) return;
+        java.io.File[] old = getCacheDir().listFiles();
+        if (old != null) for (java.io.File o : old) {
+            String on = o.getName();
+            if (on.startsWith("snd-") && !on.endsWith(".part") && !keep.contains(on.substring(4))) o.delete();
+        }
+        for (String n : keep) if (!sndIds.containsKey(n)) soundLoad(n);
+    }
+    private void soundLoad(final String name) {
+        if (!sndLoading.add(name)) return;
+        final java.io.File dir = getCacheDir(), f = new java.io.File(dir, "snd-" + name);
+        new Thread(new Runnable() { @Override public void run() {
+            try {
+                if (!f.exists() || f.length() == 0) {
+                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(new java.net.URL(appUrl()), "app/" + name).openConnection();
+                    c.setConnectTimeout(15000); c.setReadTimeout(30000);
+                    if (c.getResponseCode() != 200) throw new Exception("http " + c.getResponseCode());
+                    java.io.File tmp = new java.io.File(dir, "snd-" + name + ".part");
+                    java.io.InputStream in = c.getInputStream(); java.io.FileOutputStream out = new java.io.FileOutputStream(tmp);
+                    byte[] b = new byte[16384]; int n;
+                    while ((n = in.read(b)) > 0) out.write(b, 0, n);
+                    out.close(); in.close(); c.disconnect();
+                    if (!tmp.renameTo(f)) throw new Exception("rename");
                 }
-                flipTrack = new AudioTrack.Builder()
-                    .setAudioAttributes(new AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-                    .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                        .setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-                    .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(n * 2).build();
-                flipTrack.write(pcm, 0, n);
-            }
-            flipTrack.stop();
-            flipTrack.reloadStaticData();
-            flipTrack.play();
-        } catch (Exception e) { flipTrack = null; }
+                runOnUiThread(new Runnable() { @Override public void run() {
+                    if (sndPool == null) {
+                        sndPool = new SoundPool.Builder().setMaxStreams(3)
+                            .setAudioAttributes(new AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
+                        sndPool.setOnLoadCompleteListener(new SoundPool.OnLoadCompleteListener() {
+                            @Override public void onLoadComplete(SoundPool sp, int sid, int st) {
+                                String nm = sndPending.remove(sid);
+                                if (nm == null) return;
+                                sndLoading.remove(nm);
+                                if (st != 0) { sndWant.remove(nm); return; }
+                                sndIds.put(nm, sid);
+                                if (sndWant.remove(nm)) sp.play(sid, 1f, 1f, 1, 0, 1f);
+                            }
+                        });
+                    }
+                    sndPending.put(sndPool.load(f.getPath(), 1), name);
+                } });
+            } catch (Exception e) { runOnUiThread(new Runnable() { @Override public void run() { sndLoading.remove(name); sndWant.remove(name); } }); }
+        } }).start();
     }
     protected void showOfflinePage() {
         shellReady = true;
