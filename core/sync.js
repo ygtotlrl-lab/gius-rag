@@ -182,31 +182,28 @@ function ctxStale(ep) { return ep !== _ctxEpoch; }
 // ── משיכה מסוננת בשרת ──
 // בעמודים ולא בבקשה אחת — db-max-rows של PostgREST חותך בשקט, ועמוד שנכשל מחזיר null ולא את מה שהספיק.
 // mkQuery היא פונקציה ולא בונה — בונה PostgREST נצרך בשליחה, וכל עמוד חייב אחד טרי.
-// העימוד לפי המפתח (order — עמודה ייחודית, מפתח המיזוג): כל עמוד ממשיך אחרי המפתח האחרון שהגיע (.gt ו-.limit),
-// ולא בדילוג (range) — דילוג סורק בשרת מחדש את כל מה שלפניו, והעמוד ה-30 עולה פי 30. בלי מפתח, או כשהמפתח
-// אינו בשורות שנבחרו — דילוג, כמו קודם.
+// העימוד לפי המפתח (order — עמודה ייחודית, מפתח המיזוג; חובה): כל עמוד ממשיך אחרי המפתח האחרון שהגיע (.gt ו-.limit),
+// ולא בדילוג (range) — דילוג סורק בשרת מחדש את כל מה שלפניו, והעמוד ה-30 עולה פי 30. בלי מפתח, או מפתח שאינו
+// בשורות שנבחרו — «אין ראיה» (null), ולא דילוג.
 var ROWS_PAGE = 1000;
 var ROWS_CAP = 500000;
 async function _rowsPaged(mkQuery, order, win) {
-  var out = [], from = 0, last = null, keyset = !!order;
+  if (!order) { console.error('[rows] משיכה בלי מפתח עימוד'); return null; }
+  var out = [], last = null;
   for (;;) {
     var q = mkQuery();
     if (win && win.col) {
       if (win.from) q = q.gte(win.col, win.from);
       if (win.to) q = q.lte(win.col, win.to);
     }
-    if (keyset && last !== null) q = q.gt(order, last);
-    if (order) q = q.order(order, { ascending: true });
-    var res = await netTimeout(keyset ? q.limit(ROWS_PAGE) : q.range(from, from + ROWS_PAGE - 1));
+    if (last !== null) q = q.gt(order, last);
+    var res = await netTimeout(q.order(order, { ascending: true }).limit(ROWS_PAGE));
     if (!res || res.error || !Array.isArray(res.data)) return null;
     out = out.concat(res.data);
     if (res.data.length < ROWS_PAGE) return out;
-    from += ROWS_PAGE;
-    if (from > ROWS_CAP) return out;
-    if (keyset) {
-      var k = res.data[res.data.length - 1][order];
-      if (k === null || k === undefined) { keyset = false; from = out.length; } else last = k;
-    }
+    if (out.length > ROWS_CAP) return out;
+    last = res.data[res.data.length - 1][order];
+    if (last === null || last === undefined) { console.error('[rows] מפתח העימוד אינו בשורות — ' + order); return null; }
   }
 }
 

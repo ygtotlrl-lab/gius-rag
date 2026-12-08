@@ -326,8 +326,10 @@ create or replace trigger sh_auth_signup_guard before insert on auth.users for e
 
 -- cron.schedule בשם קיים מעדכן את המשימה ואינו מוסיף שנייה
 select cron.schedule('bk_retention_daily', '0 3 * * *', 'select public.bk_retention_sweep(30);');
-select cron.schedule('sh_sync_log_retention', '20 3 * * *', 'delete from public.sh_sync_log where created_at < now() - interval ''30 days'';');
-select cron.schedule('cron_run_log_retention', '25 3 * * *', 'delete from cron.job_run_details where start_time < now() - interval ''30 days'' or jobid not in (select jobid from cron.job);');
+select cron.schedule('sh_sync_log_retention', '0 3 * * *', 'delete from public.sh_sync_log where created_at < now() - interval ''30 days'';');
+-- יומן השאילתות של המסד (pg_stat_statements) מתאפס עם פינוי היומנים — כל קריאה שלו כותבת לדיסק לפי גודלו
+select cron.schedule('pg_stat_statements_reset', '0 3 * * *', 'select extensions.pg_stat_statements_reset();');
+select cron.schedule('cron_run_log_retention', '0 3 * * *', 'delete from cron.job_run_details where start_time < now() - interval ''30 days'' or jobid not in (select jobid from cron.job);');
 select cron.schedule('tomb_retention_daily', '30 3 * * *', 'select public.tomb_retention_sweep(90);');
 select cron.schedule('sh_history_attach', '40 3 * * *', 'select public.sh_history_attach_missing();');
 select cron.schedule('sh_history_retention', '45 3 * * *', 'delete from public.sh_history where changed_at < now() - interval ''7 years'';');

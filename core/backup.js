@@ -185,7 +185,7 @@ async function _bkReadRows(c, s, win) {
     var q = c.from(s.name).select(sel);
     if (s.eq) q = q.eq(s.eq[0], s.eq[1]);
     return q;
-  }, s.order || null, win);
+  }, s.order, win);
   if (!rows) return null;
   try {
     var cq = c.from(s.name).select(sel, { count: 'exact', head: true });
