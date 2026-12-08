@@ -179,26 +179,27 @@ html .is-busy{opacity:var(--op-4);cursor:wait}
 .cw-in > .cw-card{max-height:calc(100dvh - 2 * var(--sp-6) - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
 .cw-card > .cw-band{position:sticky;top:0;z-index:var(--z-1)}
 body:has(.card-win){overflow:hidden}
-/* ── רשימת תשלומים — «קבלה» (receiptHTML) — כמו בפלט הבנק: שורה לכל תשלום, התאריך בצד, השם והפרטים, הסכום בקצה ── */
+/* ── רשימת תשלומים — «קבלה» (receiptHTML) — כמו בפלט הבנק, ובאותן פרופורציות (נמדד מול צילום המסך): שורה לכל תשלום, מרווחת ·
+   התאריך בצד — היום דק ובגובה הסכום, בקו אחד איתו, והחודש תלוי מתחתיו · השם במשקל רגיל · הסכום בגובה היום, ואגורות ו-₪ בשבעים אחוז ── */
 .rc-day{font-size:var(--fs-1);font-weight:800;color:var(--text-3);padding:var(--sp-5) var(--sp-2) var(--sp-2);border-bottom:1px solid var(--border)}
-.rc{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-4) var(--sp-2);border-bottom:1px solid var(--border)}
+.rc{display:flex;align-items:center;gap:var(--sp-5);padding:var(--sp-7) var(--sp-2) calc(var(--sp-7) + var(--sp-5));border-bottom:1px solid var(--border)}
 .rc:last-child{border-bottom:0}
 .rc[data-act]{cursor:pointer}
-.rc-date{flex:none;width:2.7em;display:flex;flex-direction:column;align-items:center;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
-.rc-date b{font-size:var(--fs-6);font-weight:700;color:var(--text);letter-spacing:-.02em}
-.rc-date small{margin-top:3px;font-size:var(--fs-1);color:var(--text-3);white-space:nowrap}
-.rc-month b{font-size:var(--fs-4);padding-top:.35em}
-.rc-nodate small{font-size:var(--fs-1);line-height:1.25;white-space:normal}
+.rc-date{position:relative;flex:none;width:2.4em;display:flex;flex-direction:column;align-items:center;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
+.rc-date b{font-size:1.35rem;font-weight:300;color:var(--text-2)}
+.rc-date small{position:absolute;top:100%;inset-inline:0;margin-top:var(--sp-2);font-size:var(--fs-3);line-height:1.15;color:var(--text-2);white-space:nowrap}
+.rc-month b{font-size:var(--fs-4)}
+.rc-nodate small{position:static;margin:0;font-size:var(--fs-1);line-height:1.25;white-space:normal}
 .rc-who{flex:1;min-width:0}
-.rc-who b{display:block;font-weight:700;line-height:var(--lh-2);overflow-wrap:anywhere}
-.rc-who small{display:block;margin-top:2px;color:var(--text-3);font-size:var(--fs-2);line-height:var(--lh-2)}
+.rc-who b{display:block;font-weight:400;line-height:1.05;color:var(--text);overflow-wrap:anywhere}
+.rc-who small{display:block;margin-top:var(--sp-3);color:var(--text-3);font-size:var(--fs-2);line-height:var(--lh-2)}
 .rc-who small .ico{width:14px;height:14px;vertical-align:-2px;margin-inline-end:4px;color:var(--brand-ink)}
 .rc-tag{display:inline-block;margin-inline-start:var(--sp-3);padding:0 5px;border:1px dashed var(--border);border-radius:6px;font-size:var(--fs-1);font-weight:700;color:var(--text-3)}
-.rc-amt{flex:none;min-width:5em;display:flex;align-items:baseline;justify-content:flex-end;gap:3px;font-size:var(--fs-5);font-weight:800;color:var(--ok);font-variant-numeric:tabular-nums;white-space:nowrap}
-.rc-amt s{text-decoration:none;font-size:.62em;font-weight:600;opacity:.8}
-.rc-amt i{font-style:normal;font-size:.68em;font-weight:700}
-.rc-chev{flex:none;display:flex;color:var(--text-3)}
-.rc-chev svg{width:14px;height:14px}
+.rc-amt{flex:none;min-width:5em;display:flex;align-items:baseline;justify-content:flex-end;gap:3px;font-size:1.35rem;font-weight:400;color:var(--ok);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rc-amt s{text-decoration:none;font-size:.7em}
+.rc-amt i{font-style:normal;font-size:.7em}
+.rc-chev{flex:none;display:flex;color:var(--text-2)}
+.rc-chev svg{width:22px;height:22px}
 .rc-dashed{border:1.5px dashed var(--rc-dash,var(--border));border-radius:var(--r-4);margin:var(--sp-2) 0}
 .rc-dashed:last-child{border-bottom:1.5px dashed var(--rc-dash,var(--border))}
 .rc-muted .rc-amt{color:var(--text-3)}
