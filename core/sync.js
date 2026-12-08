@@ -5,7 +5,7 @@ import { MSG_SAVED_LOCAL, MSG_SAVE_FAIL, MSG_STALE_CODE, app, errMsg, getDeviceI
 import { lsFlush, lsGet, lsKeys, lsLog, lsSet, lsWire } from './storage.js';
 import { alertHide, alertShow, closeModal, esc, pullRender, swShowUpdate, toast } from './ui.js';
 import { mirrorWipe } from './mirror.js';
-import { logAction } from './backup.js';
+import { logAction } from './log.js';
 import { stIcon } from './icons.js';
 
 // ── מזהי רשומות ──

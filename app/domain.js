@@ -6,7 +6,7 @@ import { PL_STAMP_KEY, _rowsPaged, ctxEpoch, ctxStale, errToast, idEq, mergeCore
          pushDirty, schedulePush, tombInherit, tombKill } from '../core/sync.js';
 import { MSG_LS_FULL } from '../core/storage.js';
 import { MIRROR, mirrorSave } from '../core/mirror.js';
-import { logAction } from '../core/backup.js';
+import { logAction } from '../core/log.js';
 import { comboDef, comboHTML, comboSet, esc, lookupList, pullRender, shellBare, toast } from '../core/ui.js';
 import { DONOR_NEW_LABEL, DONOR_NO_PHONE, EPS, KV_TABLE, LISTS,
          MSG_DONOR_CREATED, MSG_NEED_NAME, STAGES, TABLES } from './constants.js';

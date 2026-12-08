@@ -3,7 +3,7 @@
 import { CORE_REV, MSG_PASS_CHANGED_OUT, MSG_USER_DISABLED_OUT, app } from './util.js';
 import { MIRROR, mirrorSave } from './mirror.js';
 import { newClientId } from './sync.js';
-import { logAction, logFlush } from './backup.js';
+import { logAction, logFlush } from './log.js';
 import { bootWire } from './boot-run.js';
 import { shellIcon } from './icons.js';
 

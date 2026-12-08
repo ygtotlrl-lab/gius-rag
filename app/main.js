@@ -6,7 +6,7 @@ import { afterSave, eraKeys, errToast, idEq, newClientId, pendCount, pendRender,
 
 import { lsOpen } from '../core/storage.js';
 import { MIRROR, mirrorKey, mirrorTables } from '../core/mirror.js';
-import { logAwait } from '../core/backup.js';
+import { logAwait } from '../core/log.js';
 import { bootRun } from '../core/boot-run.js';
 import { GAUTH_ACTIONS, gauthClientOpts, gauthGate, gauthHeaders, gauthUser } from '../core/gauth.js';
 import { actWire, alertClose, ask, closeAsk, closeModal, comboFocus, comboInput, comboMake, comboMore, comboPick, dragCancel, dragDown,
@@ -34,7 +34,7 @@ import { formTarget, formTargetDefault, lookupForm, saveTarget, saveTargetDefaul
 // ── החיווט ──
 // החיווט נמסר בשומרי קריאה — ה-CFG מוגדרים בהמשך, והשומר קורא אותם בזמן הקריאה ולא בזמן המסירה.
 appConfigure({
-  get BK_CFG() { return BK_CFG; },
+  get LOG_CFG() { return LOG_CFG; },
   get DEV_CFG() { return DEV_CFG; },
   get DOM_ACTIONS() { return DOM_ACTIONS; },
   get GAUTH_CFG() { return GAUTH_CFG; },
@@ -90,26 +90,17 @@ var LS_CFG = {
   // מפתח שאינו במרשם נמחק בעלייה.
   keys: function () {
     return [LS_CFG.logKey, LS_CFG.dismissKey, DEV_CFG.key, PEND_CFG.key,
-            BK_CFG.flagKey, BK_CFG.logQueueKey]
+            LOG_CFG.logQueueKey]
       .concat(eraKeys(), mirrorTables().map(mirrorKey));
   }
 };
 
-// האפליקציה בפרויקט Supabase נפרד — ולכן sh_backup ו-sh_sync_log נוצרות בקובץ הסכימה שלה.
-var BK_CFG = {
+// האפליקציה בפרויקט Supabase נפרד — ולכן sh_sync_log נוצרת בקובץ הסכימה שלה.
+var LOG_CFG = {
   client: function () { return S.sb; },
-  flagKey: 'g_last_backup',
   logQueueKey: 'g_log_queue',
-  prefix: '',
   device: function () { try { return getDeviceId(); } catch (e) { return null; } },
-  // המשתמש המחובר — שמו ביומן הגיבוי
-  user: function () { var u = gauthUser(); return u ? (u.full_name || u.login) : null; },
-  // secrets ריק — אין היום סוד, והמנגנון נשאר דרוך לסוד עתידי.
-  secrets: [],
-  // המקורות — הטבלאות שהאפליקציה דוחפת (PUSH_TABLES), ולא רשימה שמוקלדת שנית: טבלה שנוספה לסנכרון נכנסת לגיבוי מעצמה.
-  sources: function () {
-    return PUSH_TABLES.map(function (t) { return { name: t, order: t === KV_TABLE ? 'key' : 'client_id', ts: 'updated_at' }; });
-  }
+  user: function () { var u = gauthUser(); return u ? (u.full_name || u.login) : null; }
 };
 
 // אין כאן תור ולכן אין extra — הסימונים הם מקור האמת היחיד.

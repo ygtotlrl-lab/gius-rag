@@ -139,6 +139,52 @@ end $function$;
 revoke all on function public.bk_retention_sweep(p_days integer) from public, anon, authenticated, service_role;
 grant execute on function public.bk_retention_sweep(p_days integer) to service_role;
 
+-- הגיבוי הלילי — בשרת, ולא במכשירים: עותק שאינו תלוי ברשת, בכניסה או במכשיר (`bk_nightly`, 02:30 UTC, לפני הפינוי).
+-- הטבלאות — כל טבלה ב-public שיש לה updated_at ואינה sh_, כמו יומן השינויים — טבלה חדשה מגובה מעצמה — חוץ מפרטי כניסה וגישה
+-- ומטיוטות: _users · _links · _locks · _drafts. עוגן מלא כשאין לטבלה עוגן מהשבוע האחרון (או p_anchor), ובשאר הלילות —
+-- דיפרנציאלי מיומן השינויים, לפי זמן השרת: שורה שנכתבה באיחור ממכשיר בלי רשת אינה נשמטת; שורה שנמחקה — old_row ו-"_deleted".
+CREATE OR REPLACE FUNCTION public.bk_nightly(p_anchor boolean DEFAULT false)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare t record; v_now timestamptz := now(); v_since timestamptz; v_val text; v_a int := 0; v_d int := 0;
+begin
+  for t in
+    select c.relname from pg_class c
+     where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname not like 'sh\_%'
+       and c.relname !~ '_(users|links|locks|drafts)$'
+       and exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'updated_at' and not a.attisdropped)
+     order by c.relname
+  loop
+    if p_anchor or not exists (select 1 from public.sh_backup
+                                where key = 'ANCHOR:' || t.relname and created_at > v_now - interval '7 days') then
+      execute format('select coalesce(json_agg(x)::text, ''[]'') from public.%I x', t.relname) into v_val;
+      insert into public.sh_backup (key, value) values ('ANCHOR:' || t.relname, v_val);
+      v_a := v_a + 1;
+    else
+      select max(created_at) into v_since from public.sh_backup
+       where key in ('ANCHOR:' || t.relname, 'DIFF:' || t.relname);
+      select json_agg(r.row_json)::text into v_val from (
+        select distinct on (h.row_key)
+               coalesce(h.new_row, h.old_row || '{"_deleted": true}'::jsonb) as row_json
+          from public.sh_history h
+         where h.table_name = t.relname and h.changed_at > v_since and h.changed_at <= v_now
+         order by h.row_key, h.changed_at desc) r;
+      if v_val is not null then
+        insert into public.sh_backup (key, value) values ('DIFF:' || t.relname, v_val);
+        v_d := v_d + 1;
+      end if;
+    end if;
+  end loop;
+  insert into public.sh_sync_log (device_id, user_name, action, key, record_count, details)
+  values ('pg_cron', null, 'backup', null, v_a + v_d, jsonb_build_object('anchors', v_a, 'diffs', v_d));
+  return v_a + v_d;
+end $function$;
+revoke all on function public.bk_nightly(boolean) from public, anon, authenticated, service_role;
+grant execute on function public.bk_nightly(boolean) to service_role;
+
 CREATE OR REPLACE FUNCTION public.sh_history_attach()
  RETURNS integer
  LANGUAGE plpgsql
@@ -271,10 +317,9 @@ grant all on table public.sh_auth_log to service_role;
 revoke all on sequence public.sh_auth_log_id_seq from anon, authenticated;
 grant usage, select, update on sequence public.sh_auth_log_id_seq to anon, authenticated, service_role;
 revoke all on table public.sh_backup from anon, authenticated;
-grant insert on table public.sh_backup to anon, authenticated;
 grant all on table public.sh_backup to service_role;
 revoke all on sequence public.sh_backup_id_seq from anon, authenticated;
-grant usage, select, update on sequence public.sh_backup_id_seq to anon, authenticated, service_role;
+grant usage, select, update on sequence public.sh_backup_id_seq to service_role;
 revoke all on table public.sh_history from anon, authenticated;
 grant all on table public.sh_history to service_role;
 revoke all on sequence public.sh_history_id_seq from anon, authenticated;
@@ -297,7 +342,7 @@ grant usage, select, update on sequence public.sh_sync_log_id_seq to anon, authe
 alter table public.sh_auth_log enable row level security;
 alter table public.sh_backup enable row level security;
 drop policy if exists sh_backup_insert on public.sh_backup;
-create policy sh_backup_insert on public.sh_backup as permissive for insert to authenticated with check (( SELECT sh_is_user() AS sh_is_user));
+-- המכשירים אינם כותבים לגיבוי — הכתיבה רק מהמשימה הלילית (bk_nightly), ולכן אין מדיניות כתיבה.
 alter table public.sh_history enable row level security;
 alter table public.sh_keys enable row level security;
 alter table public.sh_logins enable row level security;
@@ -325,6 +370,7 @@ revoke all on function public.sh_auth_signup_guard() from public, anon, authenti
 create or replace trigger sh_auth_signup_guard before insert on auth.users for each row execute function public.sh_auth_signup_guard();
 
 -- cron.schedule בשם קיים מעדכן את המשימה ואינו מוסיף שנייה
+select cron.schedule('bk_nightly', '30 2 * * *', 'select public.bk_nightly();');
 select cron.schedule('bk_retention_daily', '0 3 * * *', 'select public.bk_retention_sweep(30);');
 select cron.schedule('sh_sync_log_retention', '0 3 * * *', 'delete from public.sh_sync_log where created_at < now() - interval ''30 days'';');
 -- יומן השאילתות של המסד (pg_stat_statements) מתאפס עם פינוי היומנים — כל קריאה שלו כותבת לדיסק לפי גודלו
