@@ -4,8 +4,7 @@ import android.app.Activity;
 //@@dnd
 import android.app.NotificationManager;
 import android.media.AudioAttributes;
-import android.media.AudioFormat;
-import android.media.AudioTrack;
+import android.media.SoundPool;
 import android.provider.Settings;
 //@@end
 import android.content.ActivityNotFoundException;
@@ -368,36 +367,46 @@ public abstract class ShellActivity extends Activity {
     }
 
 
-    // רחש דפדוף — רעש קצר ומסונן, שנוצר פעם אחת ונשמע כצליל מערכת (USAGE_ASSISTANCE_SONIFICATION).
-    private AudioTrack flipTrack = null;
+    // רחש דפדוף — הקלטה של דפדוף בספר (app/flip.mp3 שבאתר — אותו קובץ שהדף מנגן בדפדפן), כצליל מערכת
+    // (USAGE_ASSISTANCE_SONIFICATION), כך שנשמע גם כש«נא לא להפריע» חוסם מדיה. הקובץ יורד פעם אחת ונשמר במטמון;
+    // עד שירד — הדפדוף שקט.
+    private SoundPool flipPool = null;
+    private int flipId = 0;
+    private boolean flipLoading = false;
     private void flipPlay() {
         if (Build.VERSION.SDK_INT < 23) return;
-        try {
-            if (flipTrack == null) {
-                int rate = 22050, n = (int) (rate * 0.32);
-                short[] pcm = new short[n];
-                java.util.Random r = new java.util.Random(7);
-                double lp = 0, hp = 0, prev = 0;
-                for (int i = 0; i < n; i++) {
-                    double x = (double) i / n, env = Math.sin(Math.PI * Math.min(1, x * 1.4)) * (1 - x * 0.6);
-                    double w = (r.nextDouble() * 2 - 1) * (r.nextDouble() < 0.02 ? 1.8 : 1);
-                    lp += 0.55 * (w - lp);
-                    hp = 0.85 * (hp + lp - prev); prev = lp;
-                    pcm[i] = (short) Math.max(-32767, Math.min(32767, hp * env * 9000));
+        if (flipId != 0) { flipPool.play(flipId, 1f, 1f, 1, 0, 1f); return; }
+        if (flipLoading) return;
+        flipLoading = true;
+        final java.io.File f = new java.io.File(getCacheDir(), "flip.mp3");
+        new Thread(new Runnable() { @Override public void run() {
+            try {
+                if (!f.exists() || f.length() == 0) {
+                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(new java.net.URL(appUrl()), "app/flip.mp3").openConnection();
+                    c.setConnectTimeout(15000); c.setReadTimeout(30000);
+                    if (c.getResponseCode() != 200) throw new Exception("http " + c.getResponseCode());
+                    java.io.File tmp = new java.io.File(getCacheDir(), "flip.part");
+                    java.io.InputStream in = c.getInputStream(); java.io.FileOutputStream out = new java.io.FileOutputStream(tmp);
+                    byte[] b = new byte[16384]; int n;
+                    while ((n = in.read(b)) > 0) out.write(b, 0, n);
+                    out.close(); in.close(); c.disconnect();
+                    if (!tmp.renameTo(f)) throw new Exception("rename");
                 }
-                flipTrack = new AudioTrack.Builder()
-                    .setAudioAttributes(new AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-                    .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                        .setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-                    .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(n * 2).build();
-                flipTrack.write(pcm, 0, n);
-            }
-            flipTrack.stop();
-            flipTrack.reloadStaticData();
-            flipTrack.play();
-        } catch (Exception e) { flipTrack = null; }
+                runOnUiThread(new Runnable() { @Override public void run() {
+                    flipPool = new SoundPool.Builder().setMaxStreams(2)
+                        .setAudioAttributes(new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
+                    flipPool.setOnLoadCompleteListener(new SoundPool.OnLoadCompleteListener() {
+                        @Override public void onLoadComplete(SoundPool sp, int id, int st) {
+                            flipLoading = false;
+                            if (st == 0) { flipId = id; sp.play(id, 1f, 1f, 1, 0, 1f); }
+                        }
+                    });
+                    flipPool.load(f.getPath(), 1);
+                } });
+            } catch (Exception e) { flipLoading = false; }
+        } }).start();
     }
 //@@end
     protected void showOfflinePage() {
