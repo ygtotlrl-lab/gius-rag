@@ -199,7 +199,7 @@ public abstract class ShellActivity extends Activity {
             // «השתקה בזמן לימוד» — הדף מדליק ומכבה; ההשתקה חלה רק כשהאפליקציה בחזית.
             if (scheme.equals("app-dnd")) { dndSet("on".equals(uri.getSchemeSpecificPart())); return true; }
             // רחש הדפדוף — כצליל מערכת ולא כמדיה: נשמע גם כש«נא לא להפריע» חוסם מדיה (flipPlay).
-            if (scheme.equals("app-flip")) { flipPlay(); return true; }
+            if (scheme.equals("app-flip")) { flipPlay(uri.getSchemeSpecificPart()); return true; }
 //@@end
 //@@exit
             // «יציאה» סוגרת את האפליקציה רק מדף של האפליקציה עצמה — דף שנפרץ אינו סוגר אותה.
@@ -367,25 +367,30 @@ public abstract class ShellActivity extends Activity {
     }
 
 
-    // רחש דפדוף — הקלטה של דפדוף בספר (app/flip.mp3 שבאתר — אותו קובץ שהדף מנגן בדפדפן), כצליל מערכת
-    // (USAGE_ASSISTANCE_SONIFICATION), כך שנשמע גם כש«נא לא להפריע» חוסם מדיה. הקובץ יורד פעם אחת ונשמר במטמון;
-    // עד שירד — הדפדוף שקט.
+    // רחש דפדוף — הקלטה של דפדוף בספר, בקובץ שהדף מוסר בשמו (app-flip:<שם>, מתוך app/ שבאתר — אותו קובץ שהדף מנגן בדפדפן),
+    // כצליל מערכת (USAGE_ASSISTANCE_SONIFICATION), כך שנשמע גם כש«נא לא להפריע» חוסם מדיה. הקובץ יורד פעם אחת ונשמר במטמון
+    // לפי שמו — צליל אחר הוא שם אחר, בלי APK; עד שירד — הדפדוף שקט.
     private SoundPool flipPool = null;
     private int flipId = 0;
+    private String flipName = "";
     private boolean flipLoading = false;
-    private void flipPlay() {
+    private void flipPlay(String name) {
         if (Build.VERSION.SDK_INT < 23) return;
-        if (flipId != 0) { flipPool.play(flipId, 1f, 1f, 1, 0, 1f); return; }
+        // רק שם קובץ פשוט מתוך app/ — לא נתיב
+        if (name == null || !name.matches("[a-z0-9-]{1,40}\\.mp3")) return;
+        if (flipId != 0 && name.equals(flipName)) { flipPool.play(flipId, 1f, 1f, 1, 0, 1f); return; }
         if (flipLoading) return;
         flipLoading = true;
-        final java.io.File f = new java.io.File(getCacheDir(), "flip.mp3");
+        if (flipPool != null) { flipPool.release(); flipPool = null; flipId = 0; }
+        flipName = name;
+        final java.io.File f = new java.io.File(getCacheDir(), "snd-" + name);
         new Thread(new Runnable() { @Override public void run() {
             try {
                 if (!f.exists() || f.length() == 0) {
-                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(new java.net.URL(appUrl()), "app/flip.mp3").openConnection();
+                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(new java.net.URL(appUrl()), "app/" + flipName).openConnection();
                     c.setConnectTimeout(15000); c.setReadTimeout(30000);
                     if (c.getResponseCode() != 200) throw new Exception("http " + c.getResponseCode());
-                    java.io.File tmp = new java.io.File(getCacheDir(), "flip.part");
+                    java.io.File tmp = new java.io.File(getCacheDir(), "snd.part");
                     java.io.InputStream in = c.getInputStream(); java.io.FileOutputStream out = new java.io.FileOutputStream(tmp);
                     byte[] b = new byte[16384]; int n;
                     while ((n = in.read(b)) > 0) out.write(b, 0, n);
