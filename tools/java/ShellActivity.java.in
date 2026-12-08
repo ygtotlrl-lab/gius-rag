@@ -3,6 +3,9 @@ package @@PACKAGE@@;
 import android.app.Activity;
 //@@dnd
 import android.app.NotificationManager;
+import android.media.AudioAttributes;
+import android.media.AudioFormat;
+import android.media.AudioTrack;
 import android.provider.Settings;
 //@@end
 import android.content.ActivityNotFoundException;
@@ -196,6 +199,8 @@ public abstract class ShellActivity extends Activity {
 //@@dnd
             // «השתקה בזמן לימוד» — הדף מדליק ומכבה; ההשתקה חלה רק כשהאפליקציה בחזית.
             if (scheme.equals("app-dnd")) { dndSet("on".equals(uri.getSchemeSpecificPart())); return true; }
+            // רחש הדפדוף — כצליל מערכת ולא כמדיה: נשמע גם כש«נא לא להפריע» חוסם מדיה (flipPlay).
+            if (scheme.equals("app-flip")) { flipPlay(); return true; }
 //@@end
 //@@exit
             // «יציאה» סוגרת את האפליקציה רק מדף של האפליקציה עצמה — דף שנפרץ אינו סוגר אותה.
@@ -319,7 +324,15 @@ public abstract class ShellActivity extends Activity {
                 dndPolicyPrev = p;
                 int fx = p.suppressedVisualEffects | NotificationManager.Policy.SUPPRESSED_EFFECT_PEEK
                     | NotificationManager.Policy.SUPPRESSED_EFFECT_FULL_SCREEN_INTENT;
-                nm.setNotificationPolicy(new NotificationManager.Policy(p.priorityCategories, p.priorityCallSenders, p.priorityMessageSenders, fx));
+                // רק המועדפים (אנשי קשר בכוכב) עוברים — שיחות והודעות; כל השאר ממתין במגש עד היציאה.
+                // צלילי מערכת מותרים — כדי שרחש הדפדוף יישמע; המדיה — כמו שהמשתמש קבע.
+                int cats = p.priorityCategories | NotificationManager.Policy.PRIORITY_CATEGORY_CALLS
+                    | NotificationManager.Policy.PRIORITY_CATEGORY_MESSAGES | NotificationManager.Policy.PRIORITY_CATEGORY_SYSTEM;
+                cats &= ~NotificationManager.Policy.PRIORITY_CATEGORY_REPEAT_CALLERS;
+                int star = NotificationManager.Policy.PRIORITY_SENDERS_STARRED;
+                nm.setNotificationPolicy(Build.VERSION.SDK_INT >= 30
+                    ? new NotificationManager.Policy(cats, star, star, fx, NotificationManager.Policy.CONVERSATION_SENDERS_NONE)
+                    : new NotificationManager.Policy(cats, star, star, fx));
             } catch (Exception e) { dndPolicyPrev = null; }
         }
         nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY);
@@ -354,6 +367,38 @@ public abstract class ShellActivity extends Activity {
         super.onPause();
     }
 
+
+    // רחש דפדוף — רעש קצר ומסונן, שנוצר פעם אחת ונשמע כצליל מערכת (USAGE_ASSISTANCE_SONIFICATION).
+    private AudioTrack flipTrack = null;
+    private void flipPlay() {
+        if (Build.VERSION.SDK_INT < 23) return;
+        try {
+            if (flipTrack == null) {
+                int rate = 22050, n = (int) (rate * 0.32);
+                short[] pcm = new short[n];
+                java.util.Random r = new java.util.Random(7);
+                double lp = 0, hp = 0, prev = 0;
+                for (int i = 0; i < n; i++) {
+                    double x = (double) i / n, env = Math.sin(Math.PI * Math.min(1, x * 1.4)) * (1 - x * 0.6);
+                    double w = (r.nextDouble() * 2 - 1) * (r.nextDouble() < 0.02 ? 1.8 : 1);
+                    lp += 0.55 * (w - lp);
+                    hp = 0.85 * (hp + lp - prev); prev = lp;
+                    pcm[i] = (short) Math.max(-32767, Math.min(32767, hp * env * 9000));
+                }
+                flipTrack = new AudioTrack.Builder()
+                    .setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                    .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                    .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(n * 2).build();
+                flipTrack.write(pcm, 0, n);
+            }
+            flipTrack.stop();
+            flipTrack.reloadStaticData();
+            flipTrack.play();
+        } catch (Exception e) { flipTrack = null; }
+    }
 //@@end
     protected void showOfflinePage() {
         shellReady = true;
