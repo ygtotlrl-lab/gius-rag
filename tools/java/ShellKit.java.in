@@ -254,7 +254,7 @@ public final class ShellKit {
                 final String apk = BASE + o.getString("apk");
                 if (vc <= ownVc(a)) return;
                 if (p.getInt("upd_skip_vc", 0) == vc && now - p.getLong("upd_skip_at", 0) < SNOOZE_MS) return;
-                a.runOnUiThread(new Runnable() { @Override public void run() { offer(a, vc, apk); } });
+                a.runOnUiThread(new Runnable() { @Override public void run() { offerWhenFree(a, vc, apk, 0); } });
             } catch (Throwable t) { }
         } }).start();
     }
@@ -264,10 +264,22 @@ public final class ShellKit {
         return pi.versionCode;
     }
 
+    // החלון עולה רק כשהמסך פנוי: אחרי מסך הפתיחה וכשאין מעליו חלון אחר (בחירת חשבון, הרשאה) — חלון שעלה מתחתיהם נעלם מהעין;
+    // בודקים כל שנייה, עד דקה, ואם לא התפנה — הבדיקה הבאה בחזרה לאפליקציה.
+    private static void offerWhenFree(final Activity a, final int vc, final String apk, final int tries) {
+        if (a.isFinishing() || tries > 60) return;
+        if (tries < 3 || !a.hasWindowFocus()) {
+            a.getWindow().getDecorView().postDelayed(new Runnable() { @Override public void run() { offerWhenFree(a, vc, apk, tries + 1); } }, 1000);
+            return;
+        }
+        offer(a, vc, apk);
+    }
+
+    private static AlertDialog shown = null;
     private static void offer(final Activity a, final int vc, final String apk) {
-        if (a.isFinishing()) return;
+        if (a.isFinishing() || (shown != null && shown.isShowing())) return;
         String label = String.valueOf(a.getApplicationInfo().loadLabel(a.getPackageManager()));
-        new AlertDialog.Builder(a)
+        shown = new AlertDialog.Builder(a)
             .setTitle("גרסה חדשה")
             .setMessage("יש גרסה חדשה של «" + label + "». להתקין עכשיו?\nהנתונים והכניסה נשארים.")
             .setPositiveButton("התקנה", new DialogInterface.OnClickListener() {
@@ -279,6 +291,8 @@ public final class ShellKit {
                         .putInt("upd_skip_vc", vc).putLong("upd_skip_at", System.currentTimeMillis()).apply();
                 }
             })
+            // רק «התקנה» או «אחר כך» סוגרים — נגיעה מחוץ לחלון או «חזור» אינן מעלימות אותו
+            .setCancelable(false)
             .show();
     }
 
