@@ -237,14 +237,14 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .fab:active{transform:scale(.93)}
 .veil{align-items:flex-end;backdrop-filter:blur(2px)}
 .sheet{
-  width:100%;max-width:560px;max-height:92dvh;overflow:auto;background:var(--card);
+  width:100%;max-width:560px;background:var(--card);
   border-radius:var(--r-6) var(--r-6) 0 0;box-shadow:var(--shadow-lg);
   animation:up var(--dur-3) var(--ease);
   padding-bottom:env(safe-area-inset-bottom)
 }
 @keyframes up{from{transform:translateY(24px);opacity:var(--op-3)}}
 @keyframes pop{from{transform:scale(.97);opacity:0}}
-.sheet-hd{padding:var(--sp-6) var(--sp-6);border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--card);z-index:var(--z-1);border-radius:var(--r-6) var(--r-6) 0 0}
+.sheet-hd{padding:var(--sp-6) var(--sp-6);border-bottom:1px solid var(--border)}
 .sheet-hd h3{font-size:var(--fs-4);flex:1}
 .sheet-hd .x{color:var(--text-3);border-radius:var(--r-3)}
 .sheet-bd{padding:var(--sp-6) var(--sp-6)}

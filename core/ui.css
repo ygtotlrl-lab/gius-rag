@@ -44,6 +44,12 @@ body.locked{overflow:hidden}
   .sheet-hd .x:hover{background:var(--card-2)}
 }
 .sheet-ft{display:flex}
+/* חלון דו-שיח בגובה המסך לכל היותר — בטלפון ובמחשב: הכותרת והכפתורים נשארים במקומם, והתוכן נגלל ביניהם, בתוך החלון.
+   גובה משלו — אפליקציה שקובעת (גיליון הבחירה בשיעורים); הקובע הוא המסך, לא התוכן. */
+.veil-modal .sheet{display:flex;flex-direction:column;overflow:hidden;
+  max-height:calc(100dvh - 2 * var(--sp-6) - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.veil-modal .sheet-hd,.veil-modal .sheet-ft{flex:none}
+.veil-modal .sheet-bd{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 /* חלון השאלה — צורה אחת בכל האפליקציות, כמו באנר העדכון, ורק הצבעים לפי האפליקציה: כרטיס ממורכז, הכותרת בצבע האפליקציה,
    האישור מלא בצבע האפליקציה והביטול במסגרת; ובשאלת מחיקה (danger ב-ask) — האישור באדום הרך. הבורר כפול, כדי לגבור על גיליון האפליקציה. */
 .veil.veil-ask{align-items:center;padding:var(--sp-6)}
