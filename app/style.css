@@ -499,42 +499,39 @@ button.cp-av[aria-expanded="true"]{box-shadow:0 0 0 3px rgba(255,255,255,.35)}
   border:1px solid var(--border);background:var(--card);border-radius:var(--r-6);padding:var(--sp-2) var(--sp-5)}
 .chip input{accent-color:var(--brand-fill);margin:0}
 .chip.on{background:var(--brand-soft);border-color:var(--brand-ink);color:var(--brand-ink);font-weight:650}
-/* התחייבות — שורה אחת נפרשת: סעיף (תגית) · סוג (מודגש) · פירוט (טקסט חופשי, נטוי ואפור) · הנותר */
-.pl{background:var(--card);border:1px solid var(--border);border-radius:var(--r-5);margin-bottom:var(--sp-3);overflow:hidden}
+/* התחייבות — הפירוט הוא העיקר: הסעיף והסוג בתגיות קטנות, והסטטוס בצד השני · הפירוט גדול ומודגש ·
+   פס נגבה מתוך הסכום, ומתחתיו הנגבה והנותר · לחיצה פורשת את התשלומים — «קבלה» של הליבה, תחת כותרת «תשלומים». */
+.pl{background:var(--card);border:1px solid var(--border);border-radius:var(--r-5);margin-bottom:var(--sp-4);overflow:hidden}
 .pl.open{border-color:var(--brand-fill)}
-.pl-hd{display:flex;align-items:center;gap:var(--sp-4);width:100%;background:none;border:0;font:inherit;color:inherit;text-align:start;cursor:pointer;padding:var(--sp-4) var(--sp-5)}
-.pl-what{flex:1;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2) var(--sp-3)}
-.pl-what > b{font-size:var(--fs-3);font-weight:750}
-.pl-detail{font-size:var(--fs-2);color:var(--text-3);font-style:italic}
-.pl-end{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none;font-variant-numeric:tabular-nums}
-.pl-end b{font-size:var(--fs-4);font-weight:800}
-.pl-end small{font-size:var(--fs-1);color:var(--text-3);white-space:nowrap}
-.pl-end .badge{font-size:var(--fs-1);padding:0 var(--sp-3)}
-.pl-chev{color:var(--text-3);flex:none}
-/* בטלפון — שתי קומות: הסעיף, הסוג והפירוט על כל הרוחב, ומתחתם הנותר והנגבה בשורה אחת; כך השם אינו נדחס לעמודה צרה. */
+.pl-hd{display:flex;flex-direction:column;align-items:stretch;gap:var(--sp-3);width:100%;background:none;border:0;font:inherit;color:inherit;
+  text-align:start;cursor:pointer;padding:var(--sp-5) var(--sp-6)}
+.pl-top{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2)}
+.pl-chip{font-size:var(--fs-1);font-weight:650;color:var(--brand-ink);background:var(--brand-soft);border-radius:var(--r-7);padding:1px var(--sp-4)}
+.pl-top .badge{margin-inline-start:auto;font-size:var(--fs-1);padding:0 var(--sp-3)}
+.pl-chev{color:var(--text-3);flex:none;display:flex}
+.pl-title{font-size:var(--fs-5);font-weight:800;line-height:var(--lh-1);color:var(--text);overflow-wrap:anywhere}
+.pl-prog .btrack{background:var(--brand-soft)}
+.pl-prog .btrack.ok i{background:var(--ok)}
+.pl-nums{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-4);font-variant-numeric:tabular-nums}
+.pl-nums small{font-size:var(--fs-2);color:var(--text-3)}
+.pl-left{display:flex;align-items:baseline;gap:var(--sp-2);white-space:nowrap}
+.pl-left b{font-size:var(--fs-4);font-weight:800;color:var(--bad)}
+.pl-left.ok b{font-size:var(--fs-2);color:var(--ok)}
+.pl.done .pl-title{color:var(--text-2)}
 @media not all and (min-width:640px){
-  .pl-hd{flex-wrap:wrap;row-gap:var(--sp-3)}
-  .pl-what{flex:1 1 calc(100% - 40px)}
-  .pl-chev{order:2}
-  .pl-end{order:3;flex:1 1 100%;flex-direction:row-reverse;justify-content:space-between;align-items:baseline}
-  .pl-end small{white-space:normal}
   .cp-bar{flex-wrap:wrap}
   .cp-bar h4{flex:1 1 100%}
   .cp-bar .btn{flex:1;justify-content:center}
 }
-.pl-body{border-top:1px solid var(--border-2);background:var(--card-2);padding:var(--sp-4) var(--sp-5)}
-.pl-body .pays{margin-top:0}
-.pl-acts{margin-top:var(--sp-3)}
-.pays{margin-top:var(--sp-4);display:grid;gap:var(--sp-2)}
-.pay{display:flex;align-items:center;gap:var(--sp-4);width:100%;text-align:start;cursor:pointer;font-size:var(--fs-2);
-  background:var(--card);border:1px solid var(--border-2);border-radius:var(--r-3);padding:var(--sp-3) var(--sp-4);color:var(--text)}
-.pay b{margin-inline-start:auto;font-variant-numeric:tabular-nums}
-.pay-note{color:var(--text-3);font-weight:400;font-style:italic;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* מוסלק — מודגש; טרם נסלק — חיוור */
-.pay.cleared{font-weight:700}
-.pay.cleared b{font-weight:800}
-.pay.uncleared{opacity:var(--op-5);font-weight:400}
-.pay.uncleared b{font-weight:600}
+.pl-body{border-top:1px solid var(--border-2);background:var(--card-2);padding:var(--sp-4) var(--sp-6) var(--sp-5)}
+.pl-pays-h{display:flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-2);font-weight:800;color:var(--brand-ink)}
+.pl-pays-h .cnt{font-size:var(--fs-1);font-weight:700;background:var(--border-2);color:var(--text-3);border-radius:var(--r-6);padding:0 var(--sp-3)}
+.pl-pays{background:var(--card);border:1px solid var(--border-2);border-radius:var(--r-4);padding:0 var(--sp-4);margin-top:var(--sp-3)}
+.pl-pays .rc{padding:var(--sp-5) var(--sp-2) calc(var(--sp-5) + var(--sp-4))}
+.pl-pays .rc-who b .ico{width:16px;height:16px;vertical-align:-2px;margin-inline-end:var(--sp-2);color:var(--brand-ink)}
+.pl-pays .rc-amt{font-size:var(--fs-5)}
+.pl-acts{margin-top:var(--sp-4)}
+.pl-acts .ico{width:15px;height:15px}
 .ctotals{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-4);padding-top:var(--sp-5);border-top:1px solid var(--border)}
 .copen-ft{margin-top:var(--sp-5)}
 .tg-own{margin-top:var(--sp-6)}

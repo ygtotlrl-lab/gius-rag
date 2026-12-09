@@ -5,7 +5,7 @@ import { esc } from '../core/ui.js';
 import { icon } from './icons.js';
 
 // o: { av, avAct, star:{on,id}, name, sub (HTML), more (HTML, נפתח מהעיגול), acts:[{ic,l,act,id,href,blank}],
-//      close:{act, attrs}, sum:[[תווית, ערך, cls]], id }
+//      close:{act, attrs} (בלעדיו — בלי ✕, כמו בתמונה), sum:[[תווית, ערך, cls]], id }
 function contactBandHTML(o) {
   return '<div class="cp-band cw-band cb"' + (o.id ? ' id="' + o.id + '"' : '') + '>' + contactBandInner(o) + '</div>';
 }
@@ -17,7 +17,7 @@ function contactBandInner(o) {
   var star = o.star ? '<button class="cb-badge' + (o.star.on ? ' on' : '') + '" data-act="card-star" data-id="' + esc(o.star.id) +
     '" aria-pressed="' + !!o.star.on + '" aria-label="כוכב">' + icon('star') + '</button>' : '';
   var acts = o.acts || [], sum = o.sum || [];
-  return '<button class="cb-x" data-act="' + o.close.act + '"' + (o.close.attrs || '') + ' aria-label="סגירה">' + icon('close') + '</button>' +
+  return (o.close ? '<button class="cb-x" data-act="' + o.close.act + '"' + (o.close.attrs || '') + ' aria-label="סגירה">' + icon('close') + '</button>' : '') +
     '<div class="cb-avw">' + av + star + '</div>' +
     '<h3 class="cb-name">' + esc(o.name) + '</h3>' +
     (o.sub ? '<div class="cb-sub">' + o.sub + '</div>' : '') +

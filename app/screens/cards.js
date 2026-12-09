@@ -1,7 +1,7 @@
 // app/screens/cards.js — כרטיסים ותשלומים: הרשימה, הכרטיס הפתוח, ההתחייבויות והתשלומים
 import { dayToday, readNum } from '../../core/util.js';
 import { pendTag } from '../../core/sync.js';
-import { amtSet, cardWinHTML, esc, methodGridHTML, methodIcon, methodPick as coreMethodPick, openModal, toast } from '../../core/ui.js';
+import { amtSet, cardWinHTML, esc, methodGridHTML, methodIcon, methodPick as coreMethodPick, openModal, receiptHTML, toast } from '../../core/ui.js';
 import { MSG_NO_PHONE, MSG_PHONE_IL, MSG_PHONE_NUM, MSG_PHONE_PRE } from '../constants.js';
 import { LK_AFFIL, LK_AMBASSADOR, LK_METHOD, LK_PTYPE, LK_SECTION, METHOD_SO, MSG_AMOUNT_POSITIVE, MSG_PICK_AMB, MSG_PICK_SEC,
          MSG_PLEDGE_NO_AMB, MSG_NEED_NAME, MSG_PICK_DATE, MSG_PICK_TYPE, MSG_PICK_VALID_MONTH, MSG_SO_COUNT, MSG_SO_FIRST,
@@ -151,7 +151,6 @@ function viewCards() {
 function cardOpenHTML(d) {
   var id = esc(d.client_id);
   var pl = gSortPledges(pledgesOfDonor(d.client_id));
-  var total = donorTotal(d.client_id), paid = donorPaid(d.client_id), left = donorLeft(d.client_id);
   var chips = [d.ambassador ? 'שגריר: ' + d.ambassador : '', d.role].concat(d.affiliations || []).filter(Boolean);
   var h = '<div class="copen cw-card">' +
     // הפס — «כרטיס איש קשר» (app/band.js): לחיצה על העיגול פותחת את השגריר, התפקיד והשייכויות;
@@ -161,7 +160,7 @@ function cardOpenHTML(d) {
       acts: [{ ic: 'call', l: 'חיוג', act: 'card-call', id: d.client_id }, { ic: 'whatsapp', l: 'וואטסאפ', act: 'card-wa', id: d.client_id },
              { ic: 'share', l: 'שיתוף', act: 'card-share', id: d.client_id }, { ic: 'edit', l: 'עריכה', act: 'donor-edit', id: d.client_id }],
       close: { act: 'card-close' },
-      sum: [['התחייבויות', ils(total)], ['גבייה', ils(paid)], ['יתרה', ils(left), 'left ' + (left > 0 ? 'bad' : 'ok')]] }) +
+      sum: donorSum(d) }) +
     '<div class="cp-bar"><h4>התחייבויות<span class="cnt">' + pl.length + '</span></h4>' +
       '<button class="btn soft sm" data-act="pay-new" data-donor="' + id + '">' + icon('plus') + 'תשלום</button>' +
       '<button class="btn sm" data-act="pledge-new" data-donor="' + id + '">' + icon('plus') + 'התחייבות</button>' +
@@ -224,25 +223,24 @@ function cardNoteSave(el) {
 }
 
 // ── ייצוא הכרטיס ──
-// הפרטים · הסיכום · כל ההתחייבויות, כל אחת עם תשלומיה — פרושות, בלי כפתורים.
+// כמו הכרטיס הפתוח: אותו פס («כרטיס איש קשר», בלי ✕ ובלי פעולות) ואותו סיכום · וכל ההתחייבויות, כל אחת עם תשלומיה — פרושות, בלי כפתורים.
 function cardShare(id) {
   var d = donorById(id);
   if (!d) return;
   // התמונה נשלחת לתורם — בלי השגריר ובלי השייכויות, שהם פנימיים.
   var chips = [d.role, d.phone].filter(Boolean);
   var pl = gSortPledges(pledgesOfDonor(d.client_id));
-  var h = '<div class="cp-band snap-band"><span class="cp-av">' + esc(initials(d.name)) + '</span>' +
-      '<div class="cp-who"><h3>' + esc(d.name) + '</h3>' +
-        (chips.length ? '<div class="cp-chips">' + chips.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>' : '') +
-        (d.notes ? '<div class="cp-note">' + esc(d.notes) + '</div>' : '') +
-      '</div>' +
-      '<div class="cp-sum"><span><small>התחייב</small><b>' + ils(donorTotal(d.client_id)) + '</b></span>' +
-        '<span><small>נגבה</small><b>' + ils(donorPaid(d.client_id)) + '</b></span>' +
-        '<span class="left"><small>נותר</small><b>' + ils(donorLeft(d.client_id)) + '</b></span></div>' +
-    '</div>' +
+  var h = contactBandHTML({ av: esc(initials(d.name)), name: d.name,
+      sub: chips.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + (d.notes ? '<em class="cb-note">' + esc(d.notes) + '</em>' : ''),
+      sum: donorSum(d) }) +
     '<div class="cp-bar"><h4>התחייבויות<span class="cnt">' + pl.length + '</span></h4></div>' +
     '<div class="cp-body">' + pledgeGroupsHTML(pl, true) + '</div>';
   snapShare('<div class="copen snap-card">' + h + '</div>', 'כרטיס ' + d.name);
+}
+// הסיכום שבפס — אחד לכרטיס ולתמונה
+function donorSum(d) {
+  var left = donorLeft(d.client_id);
+  return [['התחייבויות', ils(donorTotal(d.client_id))], ['גבייה', ils(donorPaid(d.client_id))], ['יתרה', ils(left), 'left ' + (left > 0 ? 'bad' : 'ok')]];
 }
 
 // ההתחייבויות בשני חלקים — הפתוחות למעלה, ומתחת לכותרת «הסתיימו» אלה שנגבו במלואן («בוצע»); כך גם בתמונה.
@@ -253,38 +251,42 @@ function pledgeGroupsHTML(pl, img) {
     (done.length ? '<div class="pl-sub">הסתיימו<span class="cnt">' + done.length + '</span></div>' + rows(done) : '');
 }
 
-// תשלום — מוסלק מודגש, ושטרם נסלק חיוור; בלי מילה.
-function payRowHTML(t) {
-  return '<button class="pay' + (t.cleared ? ' cleared' : ' uncleared') + '" data-act="pay-edit" data-id="' + esc(t.client_id) + '"' +
-      ' title="' + (t.cleared ? 'נסלק' : 'טרם נסלק') + '">' +
-    '<span>' + esc(txnWhen(t)) + '</span><span>' + esc(t.method || '—') + (txnSoLabel(t) ? ' · ' + esc(txnSoLabel(t)) : '') + '</span>' +
-    (t.note ? '<span class="pay-note">' + esc(t.note) + '</span>' : '') +
-    (t.not_initiated ? '<span class="badge">לא בתכנית הגיוס</span>' : '') +
-    pendTag(pendRowKey('gr_txns', t.client_id)) +
-    '<b>' + ils(t.amount) + '</b></button>';
+// תשלומי ההתחייבות — «קבלה» של הליבה (receiptHTML), כמו תשלומי החודש בדשבורד: התאריך בצד · האמצעי, ומתחתיו ההערה והתגיות ·
+// והסכום שנרשם בקצה, ואייקון האמצעי לפני שמו; שטרם נסלק — תגית והסכום אפור. בתמונה — בלי לחיצה.
+function paysHTML(tx, img) {
+  return '<div class="rc-list pl-pays">' + receiptHTML(tx.map(function (t) {
+    var tags = (t.cleared ? '' : '<span class="rc-tag">טרם נסלק</span>') + (t.not_initiated ? '<span class="rc-tag">לא בתכנית הגיוס</span>' : '');
+    return { date: t.txn_date || t.txn_month, dateText: txnWhen(t), n: t.amount,
+      who: icon(methodIcon(t.method)) + esc(t.method || '—') + pendTag(pendRowKey('gr_txns', t.client_id)),
+      sub: [txnSoLabel(t), t.note].filter(Boolean).map(esc).join(' · '), tag: tags, muted: !t.cleared,
+      act: img ? '' : 'pay-edit', id: t.client_id };
+  })) + '</div>';
 }
 
-// התחייבות — שורה אחת: סעיף · סוג · פירוט, והנותר בולט; לחיצה פורשת את התשלומים.
+// התחייבות — הפירוט הוא העיקר: גדול ומודגש; מעליו הסעיף והסוג בתגיות, והסטטוס בצד השני ·
+// מתחתיו פס נגבה מתוך הסכום, והנותר בולט · לחיצה פורשת את התשלומים, תחת כותרת «תשלומים».
 function pledgeRowHTML(p, img) {
   var st = pledgeStatus(p), id = esc(p.client_id), open = img || state.cards.plOpen === p.client_id;
-  var tx = gSortTxns(txnsOfPledge(p.client_id));
+  var tx = gSortTxns(txnsOfPledge(p.client_id)), amt = +p.amount || 0, got = collectedForPledge(p.client_id), left = leftForPledge(p);
+  var pct = amt > 0 ? Math.min(100, Math.round(got / amt * 100)) : 0;
+  var tags = [p.section, p.pledge_type].filter(Boolean);
   var r = '<div class="pl' + (open ? ' open' : '') + (st === 'בוצע' ? ' done' : '') + '">' +
     '<button class="pl-hd" data-act="pledge-toggle" data-id="' + id + '" aria-expanded="' + open + '">' +
-      '<span class="pl-what">' +
-        (p.section ? '<span class="badge brand">' + esc(p.section) + '</span>' : '') +
-        '<b>' + esc(p.pledge_type || '—') + '</b>' +
-        (p.detail ? '<span class="pl-detail">' + esc(p.detail) + '</span>' : '') +
+      '<span class="pl-top">' + tags.map(function (t) { return '<span class="pl-chip">' + esc(t) + '</span>'; }).join('') +
         pendTag(pendRowKey('gr_pledges', p.client_id)) +
-      '</span>' +
-      '<span class="pl-end"><b title="נותר">' + ils(leftForPledge(p)) + '</b>' +
-        '<small>נגבה ' + ils(collectedForPledge(p.client_id)) + (+p.amount ? ' מתוך ' + ils(p.amount) : ' · ללא סכום') +
-        ' · <span class="badge ' + statusClass(st) + '">' + esc(st) + '</span></small></span>' +
-      (img ? '' : '<span class="pl-chev" aria-hidden="true">' + icon(open ? 'up' : 'down') + '</span>') +
+        '<span class="badge ' + statusClass(st) + '">' + esc(st) + '</span>' +
+        (img ? '' : '<span class="pl-chev" aria-hidden="true">' + icon(open ? 'up' : 'down') + '</span>') + '</span>' +
+      '<span class="pl-title">' + esc(p.detail || p.pledge_type || p.section || '—') + '</span>' +
+      (amt > 0
+        ? '<span class="pl-prog"><span class="btrack' + (st === 'בוצע' ? ' ok' : '') + '"><i style="--bar-w:' + pct + '%"></i></span></span>' +
+          '<span class="pl-nums"><small>נגבה ' + ils(got) + ' מתוך ' + ils(amt) + '</small>' +
+            (left > 0 ? '<span class="pl-left"><small>נותר</small><b>' + ils(left) + '</b></span>' : '<span class="pl-left ok"><b>שולם במלואו</b></span>') + '</span>'
+        : '<span class="pl-nums"><small>ללא סכום · נגבה ' + ils(got) + '</small></span>') +
     '</button>';
   if (open) {
-    r += '<div class="pl-body">' +
-      (tx.length ? '<div class="pays">' + tx.map(payRowHTML).join('') + '</div>' : emptyHint('אין עדיין תשלומים להתחייבות')) +
-      (img ? '' : '<div class="btnrow pl-acts"><button class="btn ghost xs" data-act="pledge-edit" data-id="' + id + '">עריכת ההתחייבות</button></div>') +
+    r += '<div class="pl-body"><div class="pl-pays-h">תשלומים<span class="cnt">' + tx.length + '</span></div>' +
+      (tx.length ? paysHTML(tx, img) : emptyHint('אין עדיין תשלומים להתחייבות')) +
+      (img ? '' : '<div class="btnrow pl-acts"><button class="btn ghost xs" data-act="pledge-edit" data-id="' + id + '">' + icon('edit') + 'עריכת ההתחייבות</button></div>') +
     '</div>';
   }
   return r + '</div>';
