@@ -354,7 +354,7 @@ public final class ShellKit {
             PendingIntent go = PendingIntent.getActivity(c, UPD_ID, ui, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             b.setSmallIcon(ico != 0 ? ico : c.getApplicationInfo().icon)
              .setContentTitle("גרסה חדשה של «" + label + "»")
-             .setContentText("הקש להתקנה — הנתונים והכניסה נשארים")
+             .setContentText("הקש להתקנת העדכון")
              .setAutoCancel(false)
              .setOngoing(true)
              .setContentIntent(go);
