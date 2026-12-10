@@ -196,13 +196,14 @@ public final class ShellKit {
     }
 
     // ── וידאו במסך מלא ──
-    // סרטון שנפתח למסך מלא — מעל הדף, בלי שורות המערכת, ומסתובב לרוחב; «חזור» יוצא ממנו.
+    // סרטון שנפתח למסך מלא — מעל הדף, בלי שורות המערכת, ומסתובב לרוחב; «חזור» יוצא ממנו, ושורות המערכת חוזרות כמו שהיו לפניו.
     private static View fsView;
+    private static int fsUi;
     private static WebChromeClient.CustomViewCallback fsCb;
 
     public static void fullscreenShow(Activity a, View web, View v, WebChromeClient.CustomViewCallback cb) {
         if (fsView != null) { cb.onCustomViewHidden(); return; }
-        fsView = v; fsCb = cb;
+        fsView = v; fsCb = cb; fsUi = a.getWindow().getDecorView().getSystemUiVisibility();
         ((ViewGroup) a.getWindow().getDecorView()).addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         web.setVisibility(View.GONE);
         a.getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
@@ -215,7 +216,7 @@ public final class ShellKit {
         if (fsView == null) return false;
         ((ViewGroup) a.getWindow().getDecorView()).removeView(fsView); fsView = null;
         if (web != null) web.setVisibility(View.VISIBLE);
-        a.getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+        a.getWindow().getDecorView().setSystemUiVisibility(fsUi);
         a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         if (fsCb != null) { fsCb.onCustomViewHidden(); fsCb = null; }
         return true;
