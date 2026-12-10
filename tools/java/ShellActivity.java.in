@@ -326,13 +326,13 @@ public abstract class ShellActivity extends Activity {
         NotificationManager nm = dndNm();
         if (nm == null || !dndWanted()) return;
         if (dndPrev == -1) dndPrev = nm.getCurrentInterruptionFilter();
-        // אנדרואיד 9 ומעלה — גם בלי חלון קופץ ובלי מסך מלא להתראה (SUPPRESSED_EFFECT_PEEK · FULL_SCREEN_INTENT).
+        // אנדרואיד 9 ומעלה — מדיניות משלנו, והקודמת חוזרת ביציאה · מה שעובר מופיע כרגיל, עם חלון קופץ:
+        // ההשפעות החזותיות — של המשתמש, כמו שהיו.
         if (Build.VERSION.SDK_INT >= 28 && dndPolicyPrev == null) {
             try {
                 NotificationManager.Policy p = nm.getNotificationPolicy();
                 dndPolicyPrev = p;
-                int fx = p.suppressedVisualEffects | NotificationManager.Policy.SUPPRESSED_EFFECT_PEEK
-                    | NotificationManager.Policy.SUPPRESSED_EFFECT_FULL_SCREEN_INTENT;
+                int fx = p.suppressedVisualEffects;
                 // רק המועדפים (אנשי קשר בכוכב) עוברים — שיחות והודעות; כל השאר ממתין במגש עד היציאה.
                 // צלילי מערכת מותרים — כדי שצלילי האפליקציה (app-sound) יישמעו; המדיה — כמו שהמשתמש קבע.
                 int cats = p.priorityCategories | NotificationManager.Policy.PRIORITY_CATEGORY_CALLS
