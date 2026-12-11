@@ -192,7 +192,7 @@ public abstract class ShellActivity extends Activity {
                 ShellKit.openOutside(ShellActivity.this, uri);
                 return true;
             }
-            if (scheme.equals("intent")) return launchApp(uri);
+            if (scheme.equals("intent")) { ShellKit.openIntent(ShellActivity.this, uri.toString()); return true; }
             // «מסך דולק» — הדף מדליק ומכבה; חל כל עוד האפליקציה בחזית.
             if (scheme.equals("app-keep")) { ShellKit.keepSet(ShellActivity.this, "on".equals(uri.getSchemeSpecificPart())); return true; }
             // «השתקה בזמן לימוד» — הדף מדליק ומכבה; ההשתקה חלה רק כשהאפליקציה בחזית.
@@ -214,28 +214,6 @@ public abstract class ShellActivity extends Activity {
             }
             return true;
         }
-
-        // רק חבילה שמוצהרת ב-android.launch נפתחת — דף שנפרץ אינו מפעיל כל אפליקציה שבמכשיר.
-        // אפליקציה שאינה מותקנת — הדף שלה בחנות.
-        private boolean launchApp(Uri uri) {
-            String pkg;
-            try {
-                pkg = Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME).getPackage();
-            } catch (java.net.URISyntaxException e) {
-                return true;
-            }
-            if (pkg == null || !java.util.Arrays.asList(LAUNCH).contains(pkg)) return true;
-            // כניסת ההפעלה של החבילה עצמה — והחבילה מוצהרת ב-<queries>, אחרת מותקנת נראית חסרה.
-            Intent go = getPackageManager().getLaunchIntentForPackage(pkg);
-            try {
-                startActivity(go != null ? go : new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg)));
-            } catch (ActivityNotFoundException e) {
-                Toast.makeText(ShellActivity.this, "אין אפליקציה שיודעת לפתוח את הקישור", Toast.LENGTH_SHORT).show();
-            }
-            return true;
-        }
-
-        private final String[] LAUNCH = {  };
 
         // המרנדר של ה-WebView נסגר (המערכת פינתה זיכרון כשהאפליקציה ברקע) — בלי זה החזרה נפתחת על מסך לבן;
         // בונים את המסך מחדש, והאתר נטען שוב.

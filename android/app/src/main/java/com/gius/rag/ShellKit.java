@@ -272,6 +272,17 @@ public final class ShellKit {
         catch (Exception e) { Toast.makeText(a, "אין אפליקציה שיודעת לפתוח את הקישור", Toast.LENGTH_SHORT).show(); }
     }
 
+    // קישור intent: — לאפליקציה שבו, ובלעדיה — הדף שלה בחנות. startActivity אינו צריך לראות את החבילה מראש (<queries>).
+    public static void openIntent(Activity a, String url) {
+        try {
+            Intent i = Intent.parseUri(url, Intent.URI_INTENT_SCHEME);
+            i.setComponent(null); i.setSelector(null); // דף אינו מכוון לרכיב פנימי של אפליקציה
+            try { a.startActivity(i); return; } catch (android.content.ActivityNotFoundException e) { }
+            if (i.getPackage() != null) { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + i.getPackage()))); return; }
+        } catch (Exception e) { }
+        Toast.makeText(a, "אין אפליקציה שיודעת לפתוח את הקישור", Toast.LENGTH_SHORT).show();
+    }
+
     // ── העדכון מתוך האפליקציה ──
     // כל APK מפורסם בענף apk שבריפו yoman-avoda — <BASE><החבילה>.apk, ולצידו <החבילה>.json: {"vc": <versionCode>, "apk": "<החבילה>.apk"}.
     // בדיקה בכל פתיחה ובכל חזרה לאפליקציה (לכל היותר פעם בדקה). גרסה חדשה — מורדת ברקע ונמסרת ל-PackageInstaller,

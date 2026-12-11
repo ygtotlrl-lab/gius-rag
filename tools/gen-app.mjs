@@ -52,7 +52,6 @@ function manifest(A) {
 
 function androidManifest(A) {
   const share = A.android.share;
-  const launch = Object.values(A.android.launch);
   return `<?xml version="1.0" encoding="utf-8"?>
 <!-- ${MARK} -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -85,11 +84,6 @@ ${share ? `
             <action android:name="android.intent.action.SEND" />
             <data android:mimeType="*/*" />
         </intent>
-    </queries>
-` : ''}${launch.length ? `
-    <!-- מ-API 30 המעטפת רואה רק אפליקציה שמוצהרת כאן — בלעדיה מותקנת נראית חסרה, והקישור נופל לחנות -->
-    <queries>
-${launch.map(p => `        <package android:name="${p}" />`).join('\n')}
     </queries>
 ` : ''}
     <application
@@ -250,28 +244,25 @@ ${body}
 `;
 }
 
-// גשר השיתוף נוצר רק כש-android.share מוצהר, וגשר ההדפסה — רק כש-android.share.print דולק; ופתיחת אפליקציה אחרת, היציאה וההשתקה — בכל מעטפת, וההצהרה (android.launch · android.exit · android.dnd) קובעת רק מה מוצג באפליקציה ואילו חבילות נפתחות; והמסך המלא — רק כש-android.immersive דולק.
+// גשר השיתוף נוצר רק כש-android.share מוצהר, וגשר ההדפסה — רק כש-android.share.print דולק; היציאה וההשתקה — בכל מעטפת, וההצהרה (android.exit · android.dnd) קובעת רק מה מוצג באפליקציה; והמסך המלא — רק כש-android.immersive דולק.
 function javaFile(name) {
   return A => {
     const share = A.android.share;
-    if (!A.android.launch) throw new Error('android.launch — לא מוצהר; ריק הוא {}');
-    const launch = Object.values(A.android.launch);
     const jstr = v => JSON.stringify(String(v)).slice(1, -1);
     const u = new URL(A.android.url);
     const vals = {
       PACKAGE: A.android.package, URL: jstr(A.android.url), OFFLINE: jstr(A.android.offlineLine),
       ACCENT: jstr(A.colors.theme), ORIGIN: jstr(u.origin), HOST: jstr(u.host),
       FILEPREFIX: jstr(A.prefix), CHOOSER: jstr(share ? share.chooser : ''),
-      LAUNCH: launch.map(p => '"' + jstr(p) + '"').join(', '),
       GOOGLE: jstr(A.android.google || ''), AUTH: jstr(new URL(A.supabase.url).host)
     };
     const tmpl = readFileSync(join(ROOT, 'tools', 'java', name + '.java.in'), 'utf8');
     if (typeof A.android.exit !== 'boolean') throw new Error('android.exit — לא מוצהר; true או false');
-    const on = { share: !!share, print: !!(share && share.print), launch: true, exit: true, dnd: true, push: A.android.push === true, google: !!A.android.google, immersive: A.android.immersive === true };
+    const on = { share: !!share, print: !!(share && share.print), exit: true, dnd: true, push: A.android.push === true, google: !!A.android.google, immersive: A.android.immersive === true };
     // גשר ההדפסה יושב בתוך קטע השיתוף — הקטעים הפנימיים נפתרים ראשונים.
     const block = k => new RegExp(`^\\/\\/@@(${k})\\n([\\s\\S]*?)^\\/\\/@@end\\n`, 'gm');
     const body = tmpl.replace(block('print'), (m, k, inner) => on[k] ? inner : '')
-      .replace(block('share|launch|exit|dnd|push|google|immersive'), (m, k, inner) => on[k] ? inner : '');
+      .replace(block('share|exit|dnd|push|google|immersive'), (m, k, inner) => on[k] ? inner : '');
     return body.replace(/@@([A-Z]+)@@/g, (m, k) => {
       if (!(k in vals)) throw new Error(`${name}.java.in — אין ערך ל-${k}`);
       return vals[k];
