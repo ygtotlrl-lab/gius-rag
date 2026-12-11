@@ -25,7 +25,6 @@ const APPS: Record<string, { prefix: string; owner: string; name: string; picked
   'gius': { prefix: 'g_', owner: '770mmf770@gmail.com', name: 'גיוס' },
   'gius-rag': { prefix: 'gr_', owner: '770mmf770@gmail.com', name: 'גיוס · רמת אביב ג׳' },
 };
-const FCM_PROJECT = 'ygtotlrl-apps';
 const ROLES = ['admin', 'manager', 'junior'];
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -96,13 +95,14 @@ async function vapid() {
   return _vapid!;
 }
 
-// ── FCM — אסימון גישה מחשבון השירות (הסוד FCM_SERVICE_ACCOUNT), לשעה ──
-let _fcm: { tok: string; exp: number } | null = null;
+// ── FCM — לכל אפליקציה פרויקט משלה ב-Google Cloud (ygtotlrl-<app>), ואסימון גישה מחשבון השירות שלו (הסוד FCM_<APP>), לשעה ──
+const _fcm: Record<string, { tok: string; exp: number }> = {};
 const b64uBytes = (u: Uint8Array) => btoa(String.fromCharCode(...u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const b64uStr = (s: string) => b64uBytes(enc.encode(s));
-async function fcmToken() {
-  if (_fcm && _fcm.exp > Date.now() + 60000) return _fcm.tok;
-  const raw = Deno.env.get('FCM_SERVICE_ACCOUNT');
+async function fcmToken(app: string) {
+  const c = _fcm[app];
+  if (c && c.exp > Date.now() + 60000) return c.tok;
+  const raw = Deno.env.get('FCM_' + app.toUpperCase().replace(/-/g, '_'));
   if (!raw) return null;
   const sa = JSON.parse(raw);
   const now = Math.floor(Date.now() / 1000);
@@ -118,20 +118,20 @@ async function fcmToken() {
     body: 'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=' + head + '.' + body + '.' + b64uBytes(sig) });
   const j = await r.json();
   if (!j.access_token) { console.error('[fcm token]', j); return null; }
-  _fcm = { tok: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
-  return _fcm.tok;
+  _fcm[app] = { tok: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
+  return j.access_token;
 }
 
 // ── שליחה ──
 type Msg = { title: string; body: string; url?: string; tag?: string };
-async function sendFcm(token: string, m: Msg) {
-  const t = await fcmToken();
+async function sendFcm(app: string, token: string, m: Msg) {
+  const t = await fcmToken(app);
   if (!t) return 'nokey';
   // התראה ונתונים, בעדיפות גבוהה: כשהאפליקציה ברקע או סגורה — המערכת מציגה את ההתראה בעצמה (בערוץ, בסמל ובתג של המעטפת);
   // הודעת נתונים בלבד נבלעת בטלפונים שעוצרים אפליקציה סגורה (חיסכון בסוללה). בחזית — המעטפת בונה אותה (onMessageReceived).
   const an: Record<string, string> = { title: m.title, body: m.body, channel_id: 'alerts', icon: 'ic_stat' };
   if (m.tag) an.tag = m.tag;
-  const r = await fetch('https://fcm.googleapis.com/v1/projects/' + FCM_PROJECT + '/messages:send', { method: 'POST',
+  const r = await fetch('https://fcm.googleapis.com/v1/projects/ygtotlrl-' + app + '/messages:send', { method: 'POST',
     headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
     body: JSON.stringify({ message: { token, android: { priority: 'high', notification: an },
       data: { title: m.title, body: m.body, url: m.url || '', tag: m.tag || '' } } }) });
@@ -179,7 +179,7 @@ async function notify(app: string, m: Msg, mail: boolean, only?: string | string
     const seenTok = new Set<string>();
     const rows = (p.data || []).filter((row: any) => !seenTok.has(row.token) && !!seenTok.add(row.token));
     await Promise.all(rows.map(async (row: any) => {
-      const r = row.kind === 'fcm' ? await sendFcm(row.token, m) : await sendWeb(row.token, m);
+      const r = row.kind === 'fcm' ? await sendFcm(app, row.token, m) : await sendWeb(row.token, m);
       res[r] = (res[r] || 0) + 1;
       if (r === 'gone') await db.from('sh_push').delete().eq('id', row.id);
     }));
@@ -207,7 +207,7 @@ async function notifyOwner(app: string, m: Msg) {
     const seenTok = new Set<string>();
     const rows = (p.data || []).filter((row: any) => !seenTok.has(row.token) && !!seenTok.add(row.token));
     await Promise.all(rows.map(async (row: any) => {
-      const r = row.kind === 'fcm' ? await sendFcm(row.token, m) : await sendWeb(row.token, m);
+      const r = row.kind === 'fcm' ? await sendFcm(app, row.token, m) : await sendWeb(row.token, m);
       res[r] = (res[r] || 0) + 1;
       if (r === 'gone') await db.from('sh_push').delete().eq('id', row.id);
     }));
