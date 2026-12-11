@@ -16,6 +16,7 @@ var AUTH_TOUCH_MS = 60 * 60 * 1000;     // חותמת השימוש נכתבת ל
 var MSG_NOT_LISTED = 'הכתובת {1} אינה ברשימת המשתמשים של האפליקציה.';
 var MSG_SESSION_RENEW = 'החיבור פג — יש להיכנס שוב.';
 var MSG_SIGNIN_FAIL = 'הכניסה לא הושלמה — נסו שוב';
+var MSG_GSI_FAIL = 'הכניסה עם Google לא נטענה — רעננו את הדף ונסו שוב';
 var MSG_NEEDS_NET = 'הכניסה הראשונה דורשת חיבור לרשת';
 
 function _app() { return self.APP || {}; }
@@ -29,10 +30,10 @@ function gauthRequired() { var a = _app().auth; return !!(a && a.required === tr
 function _usersTable() { return _app().prefix + 'users'; }
 function _gateUrl() { return _app().supabase.url + '/functions/v1/sh-gate'; }
 
-// אפשרויות הלקוח — הסשן במפתח של האפליקציה; ההפניה מ-Google נקלטת בעלייה (detectSessionInUrl)
+// אפשרויות הלקוח — הסשן במפתח של האפליקציה; אין הפניה ל-Google, ולכן אין מה לקלוט מהכתובת
 function gauthClientOpts() {
   return { auth: { storageKey: 'sb-auth-' + _app().id, persistSession: true, autoRefreshToken: true,
-                   detectSessionInUrl: true, flowType: 'pkce' } };
+                   detectSessionInUrl: false } };
 }
 
 // ── המשתמש המחובר — השורה מהטבלה, ועותק במכשיר לעלייה בלי רשת ──
@@ -111,15 +112,14 @@ async function _signIn(sb) {
     if (res.error) { console.warn('[gauth] idToken', res.error); _err(MSG_SIGNIN_FAIL); return false; }
     return true;
   }
-  // בדפדפן, כשאין כפתור Google (GIS לא נטען) — הדף עוזב ל-Google וחוזר; ההמשך בעלייה הבאה
-  var o = await sb.auth.signInWithOAuth({ provider: 'google',
-    options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } });
-  if (o.error) { _err(MSG_SIGNIN_FAIL); return false; }
+  // בדפדפן, כשכפתור Google לא נטען — אין הפניה ל-Google: הלקוח של כל אפליקציה הוא בפרויקט משלה, ובשרת יש מקום
+  // ללקוח הפניה אחד בלבד, שהיה מציג את שם האפליקציה הלא נכונה. נסיון נוסף לטעון את הכפתור.
+  _err(MSG_GSI_FAIL);
   return false;
 }
 
 // ── בדפדפן — כפתור Google עצמו (Google Identity Services): חלון הבחירה של Google נפתח מעל הדף, בשם האפליקציה
-// ולא בכתובת השרת, והאסימון שחוזר נכנס ל-Supabase (signInWithIdToken) — כמו במעטפת. בלי הספרייה — הכפתור שלנו והפניה.
+// ולא בכתובת השרת, והאסימון שחוזר נכנס ל-Supabase (signInWithIdToken) — כמו במעטפת. בלי הספרייה — הכפתור שלנו והודעה.
 var GSI_SRC = 'https://accounts.google.com/gsi/client';
 var _gsiP = null;
 function _gsiLoad() {
@@ -260,8 +260,7 @@ async function gauthGate() {
     }
     _screen(true);
     await new Promise(function (resolve) {
-      // בדפדפן — הכפתור של Google בלבד: עד שהספרייה נטענת — ספינר, ולא הכפתור שלנו; לחיצה עליו בזמן הטעינה
-      // הייתה עוזבת את הדף ל-Google בהפניה, ושם מוצגת כתובת השרת ולא כתובת האתר. הכפתור שלנו — רק כשהספרייה לא נטענה.
+      // בדפדפן — הכפתור של Google בלבד: עד שהספרייה נטענת — ספינר, ולא הכפתור שלנו. הכפתור שלנו — רק כשהספרייה לא נטענה.
       var b = document.getElementById('ga-go'), host = document.getElementById('ga-gsi');
       if (!_native() && _clientId()) {
         b.style.display = 'none';
