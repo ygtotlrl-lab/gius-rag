@@ -162,28 +162,36 @@ public abstract class ShellActivity extends Activity {
 
         // תמיד טוענים את האתר — גם כשהמערכת סגרה את האפליקציה ברקע ובנתה אותה מחדש: restoreState אינו משחזר
         // את התצוגה, והחזרה מהרקע הייתה נפתחת על מסך לבן. האתר עצמו זוכר את המסך ואת הבחירה.
-        webView.loadUrl(appUrl());
+        // קישור לכתובת האפליקציה מאפליקציה אחרת — נפתח בדף שלו.
+        Uri link = getIntent().getData();
+        webView.loadUrl(link != null && link.toString().startsWith(appUrl()) ? link.toString() : appUrl());
     }
 
     private class ShellWebViewClient extends WebViewClient {
 
-        // http/https נשארים תמיד ב-WebView — הדפדפן החיצוני הוא Chrome, שמסנני התוכן במכשירים חוסמים.
+        // האפליקציה עצמה נשארת ב-WebView, וגם הכניסה לחשבון — השרת שהיא עוברת בו ו-Google — כדי שתחזור לאפליקציה;
+        // הפניה (redirect) ומסגרת פנימית — בהמשך מה שכבר נטען. כל אתר אחר נמסר לטלפון (ShellKit.openOutside).
         // שאר הסכמות (tel:, mailto:, whatsapp:) אין להן מרנדר כאן, והן עוברות למערכת.
         @Override
         public boolean shouldOverrideUrlLoading(WebView wv, WebResourceRequest request) {
-            return handleUrl(request.getUrl());
+            return handleUrl(request.getUrl(), request.isForMainFrame() && !request.isRedirect());
         }
 
         @SuppressWarnings("deprecation")
         @Override
         public boolean shouldOverrideUrlLoading(WebView wv, String url) {
-            return handleUrl(Uri.parse(url));
+            return handleUrl(Uri.parse(url), true);
         }
 
-        private boolean handleUrl(Uri uri) {
+        private boolean handleUrl(Uri uri, boolean leave) {
             String scheme = uri.getScheme();
             if (scheme == null) return false;
-            if (scheme.equals("http") || scheme.equals("https")) return false;
+            if (scheme.equals("http") || scheme.equals("https")) {
+                String host = uri.getHost();
+                if (!leave || uri.toString().startsWith(appUrl()) || "bwlsogunthyqwklzkrrd.supabase.co".equals(host) || ShellKit.signIn(host)) return false;
+                ShellKit.openOutside(ShellActivity.this, uri);
+                return true;
+            }
             if (scheme.equals("intent")) return launchApp(uri);
             // «מסך דולק» — הדף מדליק ומכבה; חל כל עוד האפליקציה בחזית.
             if (scheme.equals("app-keep")) { ShellKit.keepSet(ShellActivity.this, "on".equals(uri.getSchemeSpecificPart())); return true; }

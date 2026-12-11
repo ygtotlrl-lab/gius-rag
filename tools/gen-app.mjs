@@ -70,6 +70,14 @@ ${A.android.push === true ? `    <!-- התראות — אנדרואיד 13 ומ�
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- הורדה לתיקיית ההורדות — אנדרואיד 9 ומטה בלבד -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <!-- קישור מחוץ לאתר — מ-API 30 המעטפת רואה רק את מי שמוצהר כאן: מי שפותח אתרים (ShellKit.openOutside) -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
 ${share ? `
     <!-- מ-API 30 resolveActivity() של גשר השיתוף רואה רק מה שמוצהר כאן -->
     <queries>
@@ -100,6 +108,13 @@ ${launch.map(p => `        <package android:name="${p}" />`).join('\n')}
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- קישור לכתובת האפליקציה, מאפליקציה אחרת — נפתח כאן (ShellKit.openOutside) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="${new URL(A.android.url).host}" android:pathPrefix="${new URL(A.android.url).pathname}" />
             </intent-filter>
         </activity>
 ${A.android.push === true ? `
@@ -248,7 +263,7 @@ function javaFile(name) {
       ACCENT: jstr(A.colors.theme), ORIGIN: jstr(u.origin), HOST: jstr(u.host),
       FILEPREFIX: jstr(A.prefix), CHOOSER: jstr(share ? share.chooser : ''),
       LAUNCH: launch.map(p => '"' + jstr(p) + '"').join(', '),
-      GOOGLE: jstr(A.android.google || '')
+      GOOGLE: jstr(A.android.google || ''), AUTH: jstr(new URL(A.supabase.url).host)
     };
     const tmpl = readFileSync(join(ROOT, 'tools', 'java', name + '.java.in'), 'utf8');
     if (typeof A.android.exit !== 'boolean') throw new Error('android.exit — לא מוצהר; true או false');

@@ -235,6 +235,43 @@ public final class ShellKit {
         else a.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
+    // ── קישור מחוץ לאתר ──
+    // האתר עצמו נשאר במעטפת, וגם הכניסה לחשבון — כדי שתחזור לאתר; כל קישור אחר נמסר לטלפון.
+    // הכניסה לחשבון: Google, וההזדהות הלאומית של אתרי הממשלה.
+    public static boolean signIn(String host) {
+        return "accounts.google.com".equals(host) || "login.gov.il".equals(host);
+    }
+
+    // האתר — הדומיין ותת-הדומיינים שלו.
+    public static boolean under(String host, String domain) {
+        return host != null && (host.equals(domain) || host.endsWith("." + domain));
+    }
+
+    // אתר — לאפליקציה שנרשמה לכתובת הזו (מעטפת אחרת, או אפליקציה של האתר), ובלעדיה — לדפדפן.
+    // מאנדרואיד 12 קישור נפתח באפליקציה רק כשהאתר מאשר אותה — ולכן הבחירה כאן, ולא אצל המערכת:
+    // מי שנרשם לכתובת עצמה (ולא הדפדפן, שנרשם לכל אתר), והנתיב הארוך ביותר שתואם גובר.
+    public static void openOutside(Activity a, Uri u) {
+        Intent i = new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE);
+        try {
+            int best = -1;
+            String path = u.getPath() == null ? "/" : u.getPath();
+            // 0x40 — GET_RESOLVED_FILTER · 0x20000 — MATCH_ALL (גם מי שהאתר לא אישר)
+            for (android.content.pm.ResolveInfo r : a.getPackageManager().queryIntentActivities(i, 0x40 | 0x20000)) {
+                IntentFilter f = r.filter;
+                if (f == null || f.countDataAuthorities() == 0 || a.getPackageName().equals(r.activityInfo.packageName)) continue;
+                int len = 0;
+                for (int k = 0; k < f.countDataPaths(); k++) {
+                    String p = f.getDataPath(k).getPath();
+                    if (path.startsWith(p)) len = Math.max(len, p.length());
+                }
+                if (f.countDataPaths() > 0 && len == 0) continue;
+                if (len > best) { best = len; i.setClassName(r.activityInfo.packageName, r.activityInfo.name); }
+            }
+        } catch (Exception e) { }
+        try { a.startActivity(i); }
+        catch (Exception e) { Toast.makeText(a, "אין אפליקציה שיודעת לפתוח את הקישור", Toast.LENGTH_SHORT).show(); }
+    }
+
     // ── העדכון מתוך האפליקציה ──
     // כל APK מפורסם בענף apk שבריפו yoman-avoda — <BASE><החבילה>.apk, ולצידו <החבילה>.json: {"vc": <versionCode>, "apk": "<החבילה>.apk"}.
     // בדיקה בכל פתיחה ובכל חזרה לאפליקציה (לכל היותר פעם בדקה). גרסה חדשה — מורדת ברקע ונמסרת ל-PackageInstaller,

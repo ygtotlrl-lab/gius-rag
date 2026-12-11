@@ -15,6 +15,14 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- הורדה לתיקיית ההורדות — אנדרואיד 9 ומטה בלבד -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <!-- קישור מחוץ לאתר — מ-API 30 המעטפת רואה רק את מי שמוצהר כאן: מי שפותח אתרים (ShellKit.openOutside) -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
 
     <!-- מ-API 30 resolveActivity() של גשר השיתוף רואה רק מה שמוצהר כאן -->
     <queries>
@@ -40,6 +48,13 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- קישור לכתובת האפליקציה, מאפליקציה אחרת — נפתח כאן (ShellKit.openOutside) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="ygtotlrl-lab.github.io" android:pathPrefix="/gius-rag/" />
             </intent-filter>
         </activity>
 
