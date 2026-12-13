@@ -7,7 +7,7 @@
 
 import { app } from './util.js';
 import { lsGet, lsSet, lsRemove, lsSpace } from './storage.js';
-import { closeModal, esc, openModal, toast } from './ui.js';
+import { appVersionHTML, closeModal, esc, openModal, toast } from './ui.js';
 import { shellIcon } from './icons.js';
 import { PUSH_ACTIONS, bellHTML, pushDevices, pushPrompt, pushRefresh, pushSignOut } from './push.js';
 
@@ -322,7 +322,7 @@ function _accountInner() {
 function gauthCardHTML() {
   if (!gauthRequired() || !_user) return '';
   var wrap = app.GAUTH_CFG && app.GAUTH_CFG.card;
-  return wrap ? wrap('החשבון', _accountInner()) : '<div class="card ga-card">' + _accountInner() + '</div>';
+  return (wrap ? wrap('החשבון', _accountInner()) : '<div class="card ga-card">' + _accountInner() + '</div>') + appVersionHTML();
 }
 
 // אותו תוכן בחלון — לאפליקציה שאין בה מסך הגדרות

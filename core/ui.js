@@ -1018,7 +1018,31 @@ function listAutoKey(e) {
 }
 if (typeof document !== 'undefined' && !self.__listAuto) { self.__listAuto = true; document.addEventListener('keydown', listAutoKey); }
 
-export { actRun, actWire, alertClose, alertHide, alertShow, amtFmt, amtSet, amtSync, ask, busy, cardWinHTML, closeAsk, closeModal, comboDef, comboFocus,
+// ── מספר הגרסה — בתחתית מסך ההגדרות, אחיד בכל האפליקציות ──
+// הגרסה — של ה-APK (android.versionName), ובסוגריים מספר העדכון של האתר — מספר המטמון של ה-service worker (CACHE_NAME)
+var _appBuild = '';
+function _appBuildLoad() {
+  try {
+    if (!self.caches || !self.APP) return;
+    var re = new RegExp('^' + self.APP.id.replace(/[-]/g, '\\-') + '-v(\\d+)$');
+    caches.keys().then(function (ks) {
+      var n = 0;
+      ks.forEach(function (k) { var m = re.exec(k); if (m && +m[1] > n) n = +m[1]; });
+      if (!n) return;
+      _appBuild = String(n);
+      document.querySelectorAll('.app-ver-b').forEach(function (e) { e.textContent = ' (' + _appBuild + ')'; });
+    }, function () {});
+  } catch (e) { /* */ }
+}
+function appVersionHTML() {
+  var a = self.APP || {}, v = (a.android || {}).versionName || '';
+  if (!_appBuild) _appBuildLoad();
+  // המספרים — בבידוד משמאל לימין, כדי שהסוגריים לא יתהפכו בשורה העברית
+  return '<p class="app-ver">' + esc(a.name || '') + ' · גרסה <bdi dir="ltr">' + esc(v) +
+    '<span class="app-ver-b">' + (_appBuild ? ' (' + _appBuild + ')' : '') + '</span></bdi></p>';
+}
+
+export { appVersionHTML, actRun, actWire, alertClose, alertHide, alertShow, amtFmt, amtSet, amtSync, ask, busy, cardWinHTML, closeAsk, closeModal, comboDef, comboFocus,
          comboHTML, comboInput, comboMake, comboMore, comboPick, comboSet, comboValue, dragCancel,
          dragDef, dragDown, dragMove, dragOrder, dragUp, esc, ksKey, lookupDragApply, lookupList,
          lookupSeed, lsToast, methodGridHTML, methodIcon, methodPick, modalDismiss, openModal, pullRender,
