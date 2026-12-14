@@ -36,14 +36,15 @@ function richShow(v) {
   return clean(d, []).join('');
 }
 
-// השדה. id · הערך השמור · opts: cls (מחלקות נוספות) · ph (טקסט ממלא) · label · attrs (מאפיינים נוספים כמחרוזת) · ro (לקריאה בלבד).
+// השדה. id · הערך השמור · opts: cls (מחלקות נוספות) · ph (טקסט ממלא) · label · attrs (מאפיינים נוספים כמחרוזת) · ro (לקריאה בלבד)
+// · bar:false — בלי B ו-U שמעל השדה, כשהמסך נותן להם מקום משלו (כפתור עם data-rich-cmd ו-data-rich-for של השדה).
 // מעל השדה, בפינה, כשהוא בפוקוס — B ו-U: לטלפון, שאין בו מקלדת לקיצורים, ולמי שמעדיף ללחוץ.
 var BAR = '<span class="rich-bar" aria-hidden="true">' +
   '<button type="button" tabindex="-1" class="rich-cmd" data-rich-cmd="bold" title="הדגשה (Ctrl+B)"><b>B</b></button>' +
   '<button type="button" tabindex="-1" class="rich-cmd" data-rich-cmd="underline" title="קו תחתון (Ctrl+U)"><u>U</u></button></span>';
 function richHTML(id, v, opts) {
   opts = opts || {};
-  return '<div class="rich-box">' + (opts.ro ? '' : BAR) + '<div class="rich' + (opts.cls ? ' ' + opts.cls : '') + '"' + (id ? ' id="' + esc(id) + '"' : '') +
+  return '<div class="rich-box">' + (opts.ro || opts.bar === false ? '' : BAR) + '<div class="rich' + (opts.cls ? ' ' + opts.cls : '') + '"' + (id ? ' id="' + esc(id) + '"' : '') +
     ' contenteditable="' + (opts.ro ? 'false" aria-readonly="true' : 'true') + '" role="textbox" aria-multiline="true" data-rich' +
     (opts.ph ? ' data-ph="' + esc(opts.ph) + '"' : '') + (opts.label ? ' aria-label="' + esc(opts.label) + '"' : '') +
     (opts.attrs ? ' ' + opts.attrs : '') + '>' + richShow(v) + '</div></div>';
@@ -73,7 +74,9 @@ function richPlain(v) {
 function richBarState() {
   var el = document.activeElement;
   if (!el || !el.hasAttribute || !el.hasAttribute('data-rich')) return;
-  el.parentNode.querySelectorAll('.rich-cmd').forEach(function (b) {
+  var bs = Array.prototype.slice.call(el.parentNode.querySelectorAll('.rich-cmd'));
+  if (el.id) bs = bs.concat(Array.prototype.slice.call(document.querySelectorAll('[data-rich-for="' + el.id + '"]')));
+  bs.forEach(function (b) {
     b.classList.toggle('on', document.queryCommandState(b.getAttribute('data-rich-cmd')));
   });
 }
@@ -109,7 +112,8 @@ function richWire(root) {
   root.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('.rich-cmd');
     if (!b) return;
-    var el = b.parentNode.parentNode.querySelector('[data-rich]');
+    var el = b.dataset.richFor ? document.getElementById(b.dataset.richFor) : b.parentNode.parentNode.querySelector('[data-rich]');
+    if (!el) return;
     if (document.activeElement !== el) el.focus();
     document.execCommand(b.getAttribute('data-rich-cmd'));
     el.dispatchEvent(new Event('input', { bubbles: true }));

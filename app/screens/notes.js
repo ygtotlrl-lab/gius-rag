@@ -45,18 +45,34 @@ function formNote(n) {
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-label', n ? 'עריכת פתק' : 'פתק חדש');
+  // כמו בגוגל קיפ: הכותרת והטקסט, ובתחתית סרגל אחד — עיצוב (B · U) · צבע · מחיקה · «סגירה»; לחיצה על עיצוב או צבע פותחת את השורה שלו מעל הסרגל
   el.innerHTML = '<div class="nf-in">' +
-    '<div class="nf-bar">' +
-      '<button class="nf-btn" data-act="note-close" aria-label="סגירה ושמירה">' + icon('close') + '</button>' +
-      '<span class="nf-grow"></span>' +
-      (n ? '<button class="nf-btn nf-del" data-act="note-del" data-id="' + esc(n.client_id) + '">מחיקה</button>' : '') +
-    '</div>' +
     '<input class="nf-title" id="n-title" placeholder="כותרת" aria-label="כותרת" value="' + esc(_nf.title) + '">' +
-    richHTML('n-body', _nf.body, { cls: 'nf-body', ph: 'פתק…', label: 'טקסט' }) +
-    '<div class="swatches nf-colors" role="radiogroup" aria-label="צבע">' + NOTE_COLORS.map(function (c) {
-      return '<label class="sw nc-' + c + '"><input type="radio" name="n-color" data-chg="note-color" value="' + c + '"' + (c === cur ? ' checked' : '') + ' aria-label="' + c + '"></label>';
-    }).join('') + '</div>' +
+    richHTML('n-body', _nf.body, { cls: 'nf-body', ph: 'פתק…', label: 'טקסט', bar: false }) +
+    '<div class="nf-foot">' +
+      '<div class="nf-pop" data-pop="fmt" hidden>' +
+        '<button type="button" tabindex="-1" class="rich-cmd nf-fmt" data-rich-cmd="bold" data-rich-for="n-body" title="הדגשה (Ctrl+B)"><b>B</b></button>' +
+        '<button type="button" tabindex="-1" class="rich-cmd nf-fmt" data-rich-cmd="underline" data-rich-for="n-body" title="קו תחתון (Ctrl+U)"><u>U</u></button></div>' +
+      '<div class="nf-pop swatches nf-colors" data-pop="pal" role="radiogroup" aria-label="צבע" hidden>' + NOTE_COLORS.map(function (c) {
+        return '<label class="sw nc-' + c + '"><input type="radio" name="n-color" data-chg="note-color" value="' + c + '"' + (c === cur ? ' checked' : '') + ' aria-label="' + c + '"></label>';
+      }).join('') + '</div>' +
+      '<div class="nf-tools">' +
+        '<button type="button" class="nf-ic" data-nf-pop="fmt" aria-label="עיצוב טקסט" title="עיצוב טקסט">' + icon('textfmt') + '</button>' +
+        '<button type="button" class="nf-ic" data-nf-pop="pal" aria-label="צבע" title="צבע">' + icon('palette') + '</button>' +
+        (n ? '<button type="button" class="nf-ic nf-del" data-act="note-del" data-id="' + esc(n.client_id) + '" aria-label="מחיקה" title="מחיקה">' + icon('trash') + '</button>' : '') +
+        '<span class="nf-grow"></span>' +
+        '<button type="button" class="nf-close" data-act="note-close">סגירה</button>' +
+      '</div></div>' +
   '</div>';
+  // עיצוב וצבע — כל לחיצה פותחת את השורה שלה וסוגרת את האחרת; לחיצה שנייה סוגרת. הלחיצה אינה לוקחת את הפוקוס מהטקסט.
+  el.addEventListener('pointerdown', function (e) { if (e.target.closest('[data-nf-pop]')) e.preventDefault(); });
+  el.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-nf-pop]');
+    if (!b) return;
+    var k = b.getAttribute('data-nf-pop');
+    el.querySelectorAll('.nf-pop').forEach(function (p) { p.hidden = p.getAttribute('data-pop') !== k || !p.hidden; });
+    el.querySelectorAll('[data-nf-pop]').forEach(function (x) { x.classList.toggle('on', !el.querySelector('.nf-pop[data-pop="' + x.getAttribute('data-nf-pop') + '"]').hidden); });
+  });
   document.body.appendChild(el);
   document.body.classList.add('locked');
   // «חזור» (של הטלפון ושל הדפדפן) — סוגר את הפתק ושומר, וחוזר ללוח הרשומות

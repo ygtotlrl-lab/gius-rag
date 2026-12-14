@@ -401,7 +401,17 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .cb > .cb-name:last-child,.cb > .cb-sub:last-child,.cb > .cb-acts:last-child{margin-bottom:var(--sp-6)}
 
 /* הערת הכרטיס — מתחת לציר התשלומים */
-.cp-notes{display:block;border-top:1px solid var(--border-2);padding:var(--sp-5) var(--sp-7) var(--sp-6)}
+/* הפרטים וההערות — שתי מסגרות מקבילות בתחתית הכרטיס: זו לצד זו מ-640px, וזו מעל זו בטלפון */
+.cp-pair{display:grid;gap:var(--sp-5);border-top:1px solid var(--border-2);padding:var(--sp-5) var(--sp-7) var(--sp-6)}
+@media (min-width:640px){ .cp-pair{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start} }
+.cp-info,.cp-notes{display:block;min-width:0;border:1px solid var(--border);border-radius:var(--r-5);padding:var(--sp-5);background:var(--card)}
+.cp-info>span{display:block;font-weight:800;color:var(--brand-ink);font-size:var(--fs-3);margin-bottom:var(--sp-3)}
+.cp-info dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--sp-2) var(--sp-5);margin:0;font-size:var(--fs-3)}
+.cp-info dt{color:var(--text-3);font-weight:600}
+.cp-info dd{margin:0;color:var(--text);overflow-wrap:anywhere}
+.cp-info dd small{color:var(--text-3)}
+.cp-info a{color:var(--brand-ink);text-decoration:none;unicode-bidi:isolate}
+.cp-notes .rich.inp{border:0;padding:0;background:none;box-shadow:none}
 .cp-notes>span{display:block;font-weight:800;color:var(--brand-ink);font-size:var(--fs-3);margin-bottom:var(--sp-3)}
 .cp-notes .rich{min-height:64px}
 .dx-list{list-style:none;margin:0 0 var(--sp-4);padding:0;display:flex;flex-direction:column;gap:var(--sp-3)}
@@ -465,11 +475,22 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 /* הפתק הפתוח — על כל המסך, בצבע הפתק; מעל הסרגל ומתחת לחלון האישור. */
 .note-full{position:fixed;inset:0;z-index:var(--z-3);display:flex;justify-content:center;align-items:flex-start;overflow-y:auto;
   padding:calc(var(--sp-6) + env(safe-area-inset-top)) var(--sp-6) calc(var(--sp-6) + env(safe-area-inset-bottom))}
-.nf-in{width:100%;max-width:760px;display:flex;flex-direction:column;gap:var(--sp-5);min-height:100%}
+.nf-in{width:100%;max-width:760px;display:flex;flex-direction:column;gap:var(--sp-5);min-height:100%;background:inherit}
 .nf-in > .rich-box{flex:1;display:flex;flex-direction:column}
-.nf-in .rich-bar{position:sticky;top:0;bottom:auto;align-self:flex-end;margin-bottom:var(--sp-2)}
-.nf-bar{display:flex;align-items:center;gap:var(--sp-4)}
 .nf-grow{flex:1}
+/* הסרגל שבתחתית הפתק — כמו בגוגל קיפ: צמוד לתחתית החלון גם בפתק ארוך, ברקע הפתק; השורה שנפתחת (עיצוב או צבע) — מעליו */
+.nf-foot{position:sticky;bottom:calc(-1 * (var(--sp-6) + env(safe-area-inset-bottom)));margin:0 calc(-1 * var(--sp-6)) calc(-1 * (var(--sp-6) + env(safe-area-inset-bottom)));
+  padding:var(--sp-3) var(--sp-6) calc(var(--sp-3) + env(safe-area-inset-bottom));background:inherit;border-top:1px solid rgba(0,0,0,.08);display:grid;gap:var(--sp-3)}
+.nf-pop{display:flex;gap:var(--sp-3);flex-wrap:wrap}
+.nf-pop[hidden]{display:none}
+.nf-tools{display:flex;align-items:center;gap:var(--sp-2)}
+.nf-ic{width:42px;height:42px;padding:0;border:0;border-radius:var(--r-7);display:grid;place-items:center;background:none;color:var(--text-2);cursor:pointer}
+.nf-ic .ico{width:22px;height:22px}
+.nf-ic.on{background:rgba(0,0,0,.08);color:var(--text)}
+.nf-ic.nf-del{color:var(--bad)}
+.nf-close{border:0;background:none;font:inherit;font-size:var(--fs-4);font-weight:700;color:var(--text);padding:var(--sp-3) var(--sp-5);border-radius:var(--r-6);cursor:pointer}
+.nf-fmt{width:40px;height:36px;border:1px solid rgba(0,0,0,.12);border-radius:var(--r-4);background:rgba(255,255,255,.6);color:var(--text);font:inherit;font-size:var(--fs-4);cursor:pointer}
+.nf-fmt.on{background:rgba(0,0,0,.12)}
 .nf-btn{height:42px;min-width:42px;padding:0 var(--sp-5);border:0;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r-6);background:rgba(0,0,0,.06);color:var(--text);
   font:inherit;font-size:var(--fs-4);font-weight:700;cursor:pointer}
 .nf-del{color:var(--bad);font-size:var(--fs-3)}
@@ -478,7 +499,6 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .nf-title{border:0;background:none;font:inherit;font-size:var(--fs-6);font-weight:800;color:var(--text);outline:none;padding:var(--sp-3) 0}
 .nf-body{flex:1;min-height:50vh;border:0;background:none;font:inherit;font-size:var(--fs-4);line-height:1.7;color:var(--text);outline:none;resize:none;padding:0}
 .nf-title::placeholder,.nf-body::placeholder{color:var(--text-3)}
-.nf-colors{padding-top:var(--sp-4);border-top:1px solid rgba(0,0,0,.08)}
 
 /* סיכום הכרטיסים — עיגולים, כמו מצב ההלוואות בגיוס */
 .ln-dots{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:var(--sp-5) var(--sp-3)}

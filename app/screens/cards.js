@@ -14,7 +14,7 @@ import { bar } from '../../core/chart.js';
 import { snapShare } from '../../core/snap.js';
 import { datePairHTML, dpSet, hebFull } from '../../core/datepair.js';
 import { phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa } from '../domain.js';
-import { $, checked, collectedForPledge, donorById, donorLeft, donorMatches, donorPaid,
+import { $, checked, collectedForPledge, dmyDate, donorById, donorLeft, donorMatches, donorPaid,
          donorTotal, emptyBox, emptyHint, gSortPledges, gSortTxns, ils, initials, insert, leftForPledge,
          lookupLabels, monthAmount, nullable, pendRowKey, pledgeById, pledgeStatus, pledgesOfDonor, selectHTML,
          donorNextDate, monthKeyOf, monthLabel, statusClass, txnSoLabel, txnWhen, txnsOfDonor, txnsOfPledge, update, val } from '../domain.js';
@@ -167,7 +167,7 @@ function cardOpenHTML(d) {
       '<button class="btn sm" data-act="pledge-new" data-donor="' + id + '">' + icon('plus') + 'התחייבות</button>' +
     '</div><div class="cp-body">' +
     (pl.length ? pledgeGroupsHTML(pl) : emptyHint('אין עדיין התחייבויות. תרומה ששולמה מיד — התחייבות חדשה עם «הוספת תשלום מיידי»')) +
-    '</div>' + timelineHTML(d) + cardNoteHTML(d);
+    '</div>' + timelineHTML(d) + '<div class="cp-pair">' + cardInfoHTML(d) + cardNoteHTML(d) + '</div>';
   return h + '</div>';
 }
 
@@ -216,6 +216,22 @@ function timelineHTML(d) {
 }
 
 // ── ההערה — מתחת לציר התשלומים, לקריאה ולעריכה במקום; נשמרת ביציאה מהשדה (`cardNoteSave`) ──
+// ── הפרטים — לצד ההערות, במסגרת מקבילה: טלפון · תפקיד · שגריר · יום הולדת · תאריכים נוספים · שייכויות; העריכה — בטופס הכרטיס ──
+function phoneShow(ph) { var x = phoneSplit(ph); return phoneIntl(x) ? '+' + x.pre + ' ' + x.num : x.pre + '-' + x.num; }
+function cardInfoHTML(d) {
+  var rows = [];
+  if (d.phone && phoneDigits(d.phone)) rows.push(['טלפון', '<a href="' + esc(phoneTel(d.phone)) + '" dir="ltr">' + esc(phoneShow(d.phone)) + '</a>']);
+  if (d.role) rows.push(['תפקיד', esc(d.role)]);
+  if (d.ambassador) rows.push(['שגריר', esc(d.ambassador)]);
+  if (d.birth_date) rows.push(['יום הולדת', esc(hebFull(d.birth_date)) + ' <small>' + esc(dmyDate(d.birth_date)) + '</small>']);
+  (Array.isArray(d.dates) ? d.dates : []).forEach(function (x) {
+    if (x && x.date) rows.push([dateKindLabel(x.kind) + (x.label ? ' — ' + x.label : ''), esc(hebFull(x.date)) + ' <small>' + esc(dmyDate(x.date)) + '</small>']);
+  });
+  if (Array.isArray(d.affiliations) && d.affiliations.length) rows.push(['שייכויות', d.affiliations.map(esc).join(' · ')]);
+  return '<div class="cp-info"><span>פרטים</span>' + (rows.length
+    ? '<dl>' + rows.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + x[1] + '</dd>'; }).join('') + '</dl>'
+    : emptyHint('אין עדיין פרטים — מוסיפים ב«עריכה»')) + '</div>';
+}
 function cardNoteHTML(d) {
   return '<label class="cp-notes"><span>הערות</span>' + richHTML('', d.notes, { cls: 'inp', ph: 'הערות על הכרטיס…', attrs: 'data-inp="card-note" data-id="' + esc(d.client_id) + '"' }) + '</label>';
 }
