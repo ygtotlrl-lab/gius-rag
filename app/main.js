@@ -26,7 +26,7 @@ import { DATEPAIR_ACTIONS } from '../core/datepair.js';
 import { cardDial, cardNoteSave, datesToggle, datesAdd, datesDel, cardRowsHTML, cardShare, formDonor, methodPick, payPledgePick, formPay, formPledge, pSoSync, saveDonor, savePay, savePledge, soSync,
          soUneqToggle, viewCards } from './screens/cards.js';
 import { formPlan, formSuggest, planShare, savePlan, saveSuggest, viewPlan } from './screens/plan.js';
-import { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep, taskSubToggle, tasksBodyHTML, tasksShare, viewTasks } from './screens/tasks.js';
+import { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep, taskSubToggle, tasksBodyHTML, tasksShare, tasksStarRefresh, tasksStarred, viewTasks } from './screens/tasks.js';
 import { closeNoteFull, formNote, noteColorPick, viewNotes } from './screens/notes.js';
 import { formCfg, formDed, formEv, formWed, saveWed, saveCfg, saveDed, saveEv, scrAllToggle, scrPause, scrLinkCopy, scrLiveMount, viewScreen } from './screens/screen.js';
 import { formTarget, formTargetDefault, lookupForm, saveTarget, saveTargetDefault,
@@ -219,6 +219,8 @@ function render() {
   $('#view').innerHTML = (VIEWS[state.screen] || viewDash)();
   scrollPut(scr);
   if (state.screen === 'screen') scrLiveMount();
+  // חלון «מועדפים» שפתוח מעל המשימות — מתעדכן עם המסך (סימון, השלמה, כוכב)
+  if (state.screen === 'tasks') tasksStarRefresh();
   // קופצים לראש רק במעבר מסך — render נקראת גם מהבדיקה המחזורית, וגלילה ללא תנאי הייתה מקפיצה את המסך באמצע עבודה.
   if (state.screen !== S.lastViewKey) { window.scrollTo(0, 0); S.lastViewKey = state.screen; }
 }
@@ -384,6 +386,7 @@ var DOM_ACTIONS = {
     state.tasks_ui.extra = state.tasks_ui.extra === el.dataset.stage ? '' : el.dataset.stage;
     render();
   },
+  'task-starred': function () { tasksStarred(); },
   'task-new': function () { formTask(null); },
   'task-open': function (el) { var t = findIn(state.tasks, el.dataset.id); if (t) formTask(t); },
   // העיגול שבשורת המשימה — שואל: בעבודה ⟵ הושלמה, ומהושלמה או מלא רלוונטית — חזרה לעבודה

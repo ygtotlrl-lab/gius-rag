@@ -9,7 +9,7 @@ import { LK_DOMAIN, MSG_NEED_TITLE, MSG_TASK_BACK_ACT, MSG_TASK_BACK_POST, MSG_T
 import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { snapShare } from '../../core/snap.js';
-import { assigneeList, assigneeNames, checked, dmyDate, emptyBox, gSortTasks, insert, lookupLabels, nextSort, nullable, pendRowKey,
+import { assigneeList, assigneeNames, checked, dmyDate, emptyBox, emptyHint, gSortTasks, insert, lookupLabels, nextSort, nullable, pendRowKey,
          selectHTML, update, val } from '../domain.js';
 
 var TBL = 'gr_tasks';
@@ -140,12 +140,14 @@ function tasksBodyHTML() {
   }).join('') + '</div>';
   if (!who) return h + emptyBox('tasks', 'אין עדיין אחראים למשימות');
 
-  // «הושלמו» ו«לא רלוונטי» — למעלה, מתחת ללשוניות: כפתור לכל אחד, ולחיצה פורשת אותן כאן באותה צורה; לחיצה נוספת סוגרת
-  h += '<div class="tk-more">' + [[DONE, 'הושלמו', 'done'], [OFF, 'לא רלוונטי', 'off']].map(function (x) {
-    var n = tasksOf(who, x[0]).length, on = ui.extra === x[0];
-    return '<button class="tk-more-btn ' + x[2] + (on ? ' on' : '') + '" data-act="task-extra" data-stage="' + esc(x[0]) + '" aria-expanded="' + on + '">' +
-      '<span class="stage-dot"></span>' + esc(x[1]) + '<span class="cnt">' + n + '</span>' + icon(on ? 'up' : 'down') + '</button>';
-  }).join('') + '</div>';
+  // «מועדפים» · «הושלמו» · «לא רלוונטי» — שורה של שבבים קטנים מתחת ללשוניות, שלא ייראו כמשימות:
+  // «מועדפים» פותח בחלון את המשימות בעבודה שבכוכב, והשניים פורשים כאן את המשימות באותה צורה; לחיצה נוספת סוגרת
+  h += '<div class="tk-more"><button class="tk-more-btn star" data-act="task-starred">' + icon('star') + 'מועדפים<span class="cnt">' + starredOf(who).length + '</span></button>' +
+    [[DONE, 'הושלמו', 'done'], [OFF, 'לא רלוונטי', 'off']].map(function (x) {
+      var n = tasksOf(who, x[0]).length, on = ui.extra === x[0];
+      return '<button class="tk-more-btn ' + x[2] + (on ? ' on' : '') + '" data-act="task-extra" data-stage="' + esc(x[0]) + '" aria-expanded="' + on + '">' +
+        '<span class="stage-dot"></span>' + esc(x[1]) + '<span class="cnt">' + n + '</span>' + icon(on ? 'up' : 'down') + '</button>';
+    }).join('') + '</div>';
   if (ui.extra) {
     var ex = tasksOf(who, ui.extra);
     h += '<section class="card tk-sec"><h2>' + esc(ui.extra === DONE ? 'הושלמו' : 'לא רלוונטי') + '<span class="cnt">' + ex.length + '</span></h2>' +
@@ -162,6 +164,15 @@ function tasksBodyHTML() {
   if (!any) h += '<section class="card">' + emptyBox('tasks', q ? 'אין משימה התואמת את החיפוש או הסינון' : 'אין עדיין משימות בעבודה') + '</section>';
   return h;
 }
+
+// «מועדפים» — המשימות בעבודה של האחראי שבכוכב, בחלון; בלי סינון החיפוש, ומתעדכן עם המסך (`tasksStarRefresh`).
+function starredOf(who) { return state.tasks.filter(function (t) { return t.assignee === who && t.stage === RUN && t.starred; }); }
+function starredBodyHTML() {
+  var list = starredOf(curWho());
+  return list.length ? groupsHTML(list) : emptyHint('אין עדיין משימות במועדפים');
+}
+function tasksStarred() { openModal('מועדפים — ' + curWho(), '<div id="tk-star-win" class="tk-star-win">' + starredBodyHTML() + '</div>', '<button class="btn ghost" data-act="modal-close">סגירה</button>', icon('star')); }
+function tasksStarRefresh() { var el = document.getElementById('tk-star-win'); if (el) el.innerHTML = starredBodyHTML(); }
 
 // ייצוא המשימות בעבודה של האחראי — בחלקים, כמו במסך, בלי סינון החיפוש.
 function tasksShare() {
@@ -425,5 +436,5 @@ function saveTask(id) {
   return insert(TBL, Object.assign(row, { sort: nextSort(state.tasks) }));
 }
 
-export { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep,
+export { tasksStarred, tasksStarRefresh, dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep,
          taskSubToggle, tasksBodyHTML, tasksShare, viewTasks };

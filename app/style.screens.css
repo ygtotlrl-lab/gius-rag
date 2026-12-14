@@ -169,13 +169,16 @@
 .star-pick .ico{width:28px;height:28px;color:var(--gold)}
 .star-pick input:checked + .ico{fill:currentColor}
 .star-pick input:focus-visible + .ico{outline:2px solid var(--brand-fill);outline-offset:2px;border-radius:6px}
-/* «הושלמו» · «לא רלוונטי» — שני כפתורים בחצאים */
-.tk-more{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4);margin-bottom:var(--sp-6)}
-.tk-more-btn{display:flex;align-items:center;gap:var(--sp-3);background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:var(--sp-4) var(--sp-5);
-  font:inherit;font-weight:700;color:var(--text);cursor:pointer;text-align:start;white-space:nowrap}
-.tk-more-btn .ico{width:16px;height:16px;margin-inline-start:auto;color:var(--text-3)}
+/* «מועדפים» · «הושלמו» · «לא רלוונטי» — שבבים קטנים ושקטים, בלי מסגרת של כרטיס, שלא ייראו כמשימות */
+.tk-more{display:flex;flex-wrap:wrap;gap:var(--sp-3);margin-bottom:var(--sp-6)}
+.tk-more-btn{display:inline-flex;align-items:center;gap:var(--sp-2);height:30px;padding:0 var(--sp-4);background:none;border:1px solid var(--border);border-radius:999px;
+  font:inherit;font-size:var(--fs-1);font-weight:600;color:var(--text-2);cursor:pointer;white-space:nowrap}
+.tk-more-btn .ico{width:14px;height:14px;color:var(--text-3)}
+.tk-more-btn.star .ico{color:var(--gold);fill:currentColor}
+.tk-more-btn .stage-dot{width:8px;height:8px}
 .tk-more-btn.on.done{background:var(--ok-soft);border-color:var(--ok)}
 .tk-more-btn.on.off{background:var(--bad-soft);border-color:var(--bad)}
+.tk-star-win .tk-dom:first-child h3{margin-top:0}
 /* בורר התאריך, השעה והחזרה — כמו בגוגל טאסקים */
 .dt-btn{display:flex;align-items:center;gap:var(--sp-3);text-align:start;cursor:pointer}
 .dt-btn .ico{width:18px;height:18px;color:var(--brand-ink);flex:none}
