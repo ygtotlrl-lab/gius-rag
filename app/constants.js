@@ -72,6 +72,7 @@ var TABS = [
 var MORE = [
   { id: 'journal', ic: 'journal', label: 'יומן', title: 'יומן עבודה' },
   { id: 'notes', ic: 'notes', label: 'פתקים' },
+  { id: 'screen', ic: 'screen', label: 'מסך', title: 'מסך התצוגה' },
   { id: 'settings', ic: 'settings', label: 'הגדרות' }
 ];
 
@@ -137,7 +138,7 @@ var KV_TABLE = 'gr_settings';
 // ── PUSH_CFG ──
 // הסדר שומר על המפתח הזר — כרטיסים לפני התחייבויות ושורות תכנית, התחייבויות לפני תשלומים, והלוואות לפני תנועותיהן;
 var PUSH_TABLES = ['gr_donors', 'gr_pledges', 'gr_txns', 'gr_plan_items', 'gr_tasks', 'gr_targets',
-                   'gr_notes', KV_TABLE, 'gr_lookups', 'gr_journal'];
+                   'gr_notes', KV_TABLE, 'gr_lookups', 'gr_journal', 'gr_screen'];
 
 // strip — עמודות שאינן נשמרות במראה; אין היום עמודה כזו, והמנגנון נשאר דרוך לסוד עתידי.
 // אין כאן סדר תצוגה — המיון של כל רשומה בפונקציה אחת בתחום.
@@ -151,7 +152,8 @@ var TABLES = [
   { t: 'gr_notes',        key: 'client_id', soft: true },
   { t: KV_TABLE,         key: 'key',       soft: false },
   { t: 'gr_lookups',      key: 'client_id', soft: true },
-  { t: 'gr_journal',      key: 'client_id', soft: true }
+  { t: 'gr_journal',      key: 'client_id', soft: true },
+  { t: 'gr_screen',       key: 'client_id', soft: true }
 ];
 
 var EPS = 0.005;

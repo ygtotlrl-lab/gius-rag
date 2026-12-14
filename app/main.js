@@ -28,6 +28,7 @@ import { cardDial, cardNoteSave, datesToggle, datesAdd, datesDel, cardRowsHTML, 
 import { formPlan, formSuggest, planShare, savePlan, saveSuggest, viewPlan } from './screens/plan.js';
 import { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep, taskSubToggle, tasksBodyHTML, tasksShare, viewTasks } from './screens/tasks.js';
 import { closeNoteFull, formNote, noteColorPick, viewNotes } from './screens/notes.js';
+import { formCfg, formDed, formEv, saveCfg, saveDed, saveEv, scrAllToggle, scrLinkCopy, viewScreen } from './screens/screen.js';
 import { formTarget, formTargetDefault, lookupForm, saveTarget, saveTargetDefault,
          viewSettings } from './screens/settings.js';
 
@@ -171,7 +172,7 @@ var VIEW_LOADING = '<div class="view-loading" role="status" aria-label="טוען
 var FAB_ACT = { cards: 'donor-new', plan: 'plan-new', tasks: 'task-new', notes: 'note-new' };
 
 var VIEWS = { dash: viewDash, cards: viewCards, plan: viewPlan, journal: viewJournal, tasks: viewTasks,
-              notes: viewNotes, settings: viewSettings };
+              notes: viewNotes, screen: viewScreen, settings: viewSettings };
 
 function tabOf(id) {
   var all = TABS.concat(MORE);
@@ -230,6 +231,7 @@ function go(screen) {
   if (screen === 'cards') state.cards = { q: '', aff: '', pf: '', sort: 'abc', open: null, plOpen: null, tlOpen: false };
   if (screen === 'tasks') { state.tasks_ui.extra = ''; state.tasks_ui.q = ''; }
   if (screen === 'journal') { state.jDay = dayToday(); state.jArc = false; state.jWho = ''; }
+  if (screen === 'screen') state.scrDay = dayToday();
   closeModal();
   render();
 }
@@ -410,6 +412,17 @@ var DOM_ACTIONS = {
   'j-arc': function () { state.jArc = !state.jArc; render(); },
   'j-share': function () { return journalShare(state.jDay); },
 
+  // ── מסך התצוגה ──
+  'scr-day': function (el) { state.scrDay = el.dataset.day; render(); },
+  'scr-ded': function (el) { formDed(el.dataset.id || ''); },
+  'scr-ded-save': saver(saveDed, MSG_SAVED_OK),
+  'scr-del': function (el) { return delAsk('למחוק את ההקדשה?', 'gr_screen', el.dataset.id); },
+  'scr-ev': function (el) { formEv(el.dataset.key); },
+  'scr-ev-save': function (el) { return runSave(function () { return saveEv(el.dataset.key); }, MSG_SAVED_OK); },
+  'scr-cfg': function () { formCfg(); },
+  'scr-cfg-save': function () { return runSave(saveCfg, MSG_SAVED_OK); },
+  'scr-link': function () { return scrLinkCopy(); },
+
   // ── שטרות ──
   'note-new': function () { formNote(null); },
   'note-edit': function (el) { var n = findIn(state.notes, el.dataset.id); if (n) formNote(n); },
@@ -505,6 +518,7 @@ document.addEventListener('change', function (e) {
   if (el.dataset.chg === 'note-color') { noteColorPick(el.value); return; }
   if (el.dataset.inp === 'dtp-rep' || el.dataset.inp === 'dtp-c') { dtInput(el); return; }
   if (el.dataset.inp === 'card-note') { var pn = cardNoteSave(el); if (pn) pn.then(function () { render(); }).catch(errToast); return; }
+  if (el.dataset.chg === 'scr-all') { scrAllToggle(); return; }
   if (el.dataset.chg === 'j-who') { state.jWho = el.value; state.jArc = false; render(); return; }
   if (el.dataset.chg === 'cards-aff') { state.cards.aff = el.value; cardsRefresh(); return; }
   if (el.dataset.chg === 'cards-pf') { state.cards.pf = el.value; cardsRefresh(); return; }

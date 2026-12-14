@@ -1,0 +1,110 @@
+// gr-gate — שער מסך התצוגה («יש קונה עולמו»): דף התצוגה (dapim/screen) קורא רק דרכו, במפתח השירות, ורק עם הקוד שבקישור.
+// הקוד נבדק בכל בקשה מול `screen_code` שבהגדרות. השער מחזיר את היום כולו — ולא את הכרטיסים: רק מה שמוצג במסך.
+// החישוב כמו במסך הניהול שבאפליקציה (app/screens/screen.js): ימי ההולדת והתאריכים שבכרטיסים לפי התאריך העברי,
+// ההתערבויות של היום (kind 'ev' — הסתרה או שעות) וההקדשות הידניות (kind 'ded', ו«כל שנה» — באותו תאריך עברי); ו«לזכות השותפים» — כרטיסי VIP.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const ORIGINS = ["https://ygtotlrl-lab.github.io"];
+const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const KINDS = ["family", "yahrzeit", "other"];
+const DEFAULT = {
+  layout: "land", secs: 10, board: "לזכות השותפים היקרים",
+  texts: { birth: "מזל טוב ליום הולדתו", family: "מזל טוב ליום ההולדת", yahrzeit: "לעילוי נשמת", other: "לזכות" } as Record<string, string>,
+};
+
+function cors(req: Request) {
+  const o = req.headers.get("origin") || "";
+  return {
+    "Access-Control-Allow-Origin": ORIGINS.includes(o) ? o : ORIGINS[0],
+    "Access-Control-Allow-Headers": "content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
+function out(req: Request, body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { ...cors(req), "Content-Type": "application/json" } });
+}
+
+async function setting(key: string) {
+  const { data } = await sb.from("gr_settings").select("value").eq("key", key).maybeSingle();
+  try { return data ? JSON.parse(String(data.value)) : null; } catch { return null; }
+}
+async function all(table: string, cols: string) {
+  const rows: Record<string, any>[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from(table).select(cols).eq("deleted", false).order("client_id").range(from, from + 999);
+    if (error) throw error;
+    rows.push(...(data as Record<string, any>[]));
+    if (!data || data.length < 1000) return rows;
+  }
+}
+
+// ── התאריך העברי — כמו hebNext שבליבה: אדר ⟵ אדר ב׳ בשנה מעוברת, אדר א׳/ב׳ ⟵ אדר בשנה רגילה, ול׳ בחודש חסר — כ״ט ──
+const HEB = new Intl.DateTimeFormat("en-u-ca-hebrew", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+function heb(iso: string) {
+  const p = HEB.formatToParts(new Date(iso.slice(0, 10) + "T12:00:00Z"));
+  const g = (t: string) => (p.find((x) => x.type === t) || { value: "" }).value;
+  return { day: Number(g("day")), month: g("month"), year: Number(g("year")) };
+}
+function leap(y: number) { return ((7 * y + 1) % 19) < 7; }
+function isoAdd(iso: string, n: number) { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function onDay(src: string | null, day: string) {
+  if (!src) return false;
+  const e = heb(src), t = heb(day);
+  let m = e.month;
+  if (leap(t.year) && m === "Adar") m = "Adar II";
+  if (!leap(t.year) && (m === "Adar I" || m === "Adar II")) m = "Adar";
+  if (m !== t.month) return false;
+  if (e.day === t.day) return true;
+  // ל׳ שאינו קיים השנה — יום ההולדת בכ״ט
+  return e.day === 30 && t.day === 29 && heb(isoAdd(day, 1)).day !== 30;
+}
+function jlmDay() { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date()); }
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: cors(req) });
+  if (req.method !== "POST") return out(req, { error: "method" }, 405);
+  let b: Record<string, unknown> = {};
+  try { b = await req.json(); } catch { return out(req, { error: "bad" }, 400); }
+  const code = typeof b.code === "string" && b.code.length >= 16 && b.code.length <= 64 ? b.code : "";
+  const own = await setting("screen_code");
+  if (!code || !own || code !== own) return out(req, { error: "code" }, 403);
+
+  const day = jlmDay();
+  const c = (await setting("screen_cfg")) || {};
+  const cfg = {
+    layout: c.layout === "port" ? "port" : "land",
+    secs: Math.min(60, Math.max(4, Number(c.secs) || DEFAULT.secs)),
+    board: c.board != null ? String(c.board) : DEFAULT.board,
+    texts: { ...DEFAULT.texts, ...(c.texts || {}) },
+  };
+  const donors = await all("gr_donors", "client_id,name,birth_date,dates,starred,is_general");
+  const rows = await all("gr_screen", "client_id,kind,sday,yearly,all_day,t_from,t_to,head,body,donor_client_id,ev_key,hidden");
+  const live: Record<string, boolean> = {};
+  for (const d of donors) live[d.client_id] = true;
+  const ev: Record<string, any> = {};
+  for (const r of rows) if (r.kind === "ev" && r.sday === day) ev[r.ev_key] = r;
+
+  const slides: Record<string, unknown>[] = [];
+  const push = (kind: string, head: string, name: string, r: any) => {
+    if (r && r.hidden) return;
+    slides.push({ kind, head, name, all_day: !r || r.all_day, from: r ? r.t_from : null, to: r ? r.t_to : null });
+  };
+  for (const d of donors) {
+    if (d.is_general) continue;
+    if (onDay(d.birth_date, day)) push("birth", cfg.texts.birth, d.name, ev[d.client_id + "|b"]);
+    for (const x of Array.isArray(d.dates) ? d.dates : []) {
+      if (!x || !onDay(x.date, day)) continue;
+      const k = KINDS.includes(x.kind) ? x.kind : "other";
+      push(k, cfg.texts[k], x.show || x.label || d.name, ev[d.client_id + "|" + x.id]);
+    }
+  }
+  for (const r of rows) {
+    if (r.kind !== "ded" || (r.donor_client_id && !live[r.donor_client_id])) continue;
+    if (r.sday !== day && !(r.yearly && r.sday < day && onDay(r.sday, day))) continue;
+    push("ded", r.head, r.body, r);
+  }
+  slides.sort((a: any, b: any) => (a.all_day ? "" : a.from) < (b.all_day ? "" : b.from) ? -1 : 1);
+  const vip = donors.filter((d) => d.starred && !d.is_general).map((d) => d.name).sort((a, b) => a.localeCompare(b, "he"));
+  return out(req, { day, cfg, slides, vip });
+});

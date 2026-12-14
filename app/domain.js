@@ -245,6 +245,7 @@ function applyMirrorToState() {
   state.targets = liveRows('gr_targets');
   state.journal = liveRows('gr_journal');
   state.notes   = liveRows('gr_notes');
+  state.scrRows = liveRows('gr_screen');
 }
 
 // ── כתיבה מקומית ──
@@ -675,6 +676,9 @@ comboDef('donor-plan', Object.assign({}, DONOR_COMBO, { pick: function (it) {
   var d = it ? donorById(it.value) : null, sel = $('#pl-amb');
   if (sel && d && d.ambassador) sel.value = d.ambassador;
 } }));
+
+// במסך התצוגה — הכרטיס של ההקדשה; בלעדיו ההקדשה חד-פעמית
+comboDef('donor-screen', Object.assign({}, DONOR_COMBO));
 
 function donorFieldHTML(id, kind, donorId) {
   var d = donorId ? donorById(donorId) : null;

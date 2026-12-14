@@ -13,6 +13,7 @@ var PATHS = {
   medal2:   '<path d="M8.2 2.5l2.4 6.3M15.8 2.5l-2.4 6.3"/><circle cx="12" cy="15" r="6"/><path d="M10.4 13.6a1.6 1.6 0 0 1 3.2.2c0 1.2-3.2 2.4-3.2 3.7h3.2"/>',
   medal1:   '<path d="M8.2 2.5l2.4 6.3M15.8 2.5l-2.4 6.3"/><circle cx="12" cy="15" r="6"/><path d="M11 13.4l1.4-1v5.6"/>',
   trophy:   '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8.5 20h7M10 17h4"/>',
+  screen:   '<rect x="3" y="4.5" width="18" height="12" rx="1.5"/><path d="M9 20h6M12 16.5V20"/>',
   target:   '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
   // אייקוני המצב — טוסט · כותרת · כפתור עסוק · סרגל הסנכרון (stIcon בליבה)
   good:     '<circle cx="12" cy="12" r="9"/><path d="M8 12.4l2.8 2.8L16.2 9.6"/>',

@@ -225,7 +225,7 @@ function cardInfoHTML(d) {
   if (d.ambassador) rows.push(['שגריר', esc(d.ambassador)]);
   if (d.birth_date) rows.push(['יום הולדת', esc(hebFull(d.birth_date)) + ' <small>' + esc(dmyDate(d.birth_date)) + '</small>']);
   (Array.isArray(d.dates) ? d.dates : []).forEach(function (x) {
-    if (x && x.date) rows.push([dateKindLabel(x.kind) + (x.label ? ' — ' + x.label : ''), esc(hebFull(x.date)) + ' <small>' + esc(dmyDate(x.date)) + '</small>']);
+    if (x && x.date) rows.push([dateKindLabel(x.kind) + (x.label ? ' — ' + x.label : ''), esc(hebFull(x.date)) + ' <small>' + esc(dmyDate(x.date)) + '</small>' + (x.show ? '<br><small>במסך: ' + esc(x.show) + '</small>' : '')]);
   });
   if (Array.isArray(d.affiliations) && d.affiliations.length) rows.push(['שייכויות', d.affiliations.map(esc).join(' · ')]);
   return '<div class="cp-info"><span>פרטים</span>' + (rows.length
@@ -333,6 +333,7 @@ function datesListHTML() {
   return '<ul class="dx-list">' + _dates.map(function (x, i) {
     return '<li><span class="dx-k">' + esc(dateKindLabel(x.kind)) + '</span><span class="dx-l">' + esc(x.label || '') + '</span>' +
       '<span class="dx-d">' + esc(hebFull(x.date)) + '</span>' +
+      (x.show ? '<span class="dx-s">' + icon('screen') + esc(x.show) + '</span>' : '') +
       '<button type="button" class="btn ghost sm ic" data-act="dx-del" data-i="' + i + '" aria-label="הסרה">' + icon('close') + '</button></li>';
   }).join('') + '</ul>';
 }
@@ -347,13 +348,13 @@ function datesToggle(btn) {
   btn.querySelector('.chev').innerHTML = icon(on ? 'up' : 'down');
 }
 function datesAdd() {
-  var iso = val('dx-date'), kl = val('dx-kind'), label = val('dx-label'), kind = 'other';
+  var iso = val('dx-date'), kl = val('dx-kind'), label = val('dx-label'), show = val('dx-show'), kind = 'other';
   // הסוג נשמר במזהה ולא בתווית — השם שבבורר יכול להשתנות
   DATE_KINDS.forEach(function (k) { if (k[1] === kl) kind = k[0]; });
   if (!iso) { toast(MSG_PICK_DATE, null, 'warn'); return; }
-  _dates.push({ id: String(Date.now()) + Math.random().toString(36).slice(2, 6), kind: kind, label: label, date: iso });
+  _dates.push({ id: String(Date.now()) + Math.random().toString(36).slice(2, 6), kind: kind, label: label, show: show, date: iso });
   datesRedraw();
-  var l = $('#dx-label'); if (l) l.value = '';
+  ['dx-label', 'dx-show'].forEach(function (id) { var l = $('#' + id); if (l) l.value = ''; });
   dpSet('dx', '');
 }
 function datesDel(i) { _dates.splice(+i, 1); datesRedraw(); }
@@ -377,7 +378,8 @@ function formDonor(d) {
       '<div class="dx-add"><div class="f2">' +
         '<label class="fld"><span>סוג</span>' + selectHTML('dx-kind', DATE_KINDS.map(function (k) { return k[1]; }), DATE_KINDS[0][1], '') + '</label>' +
         '<label class="fld"><span>של מי / פירוט</span><input class="inp" id="dx-label" placeholder="למשל: הבת רבקה"></label>' +
-      '</div><div class="f2 f2-tight dp-pair">' + datePairHTML('dx', '', { empty: true, start: '1980-01-01' }) + '</div>' +
+      '</div><label class="fld"><span>שם לתצוגה במסך</span><input class="inp" id="dx-show" placeholder="למשל: ר׳ משה בן ר׳ אברהם ז״ל"></label>' +
+      '<div class="f2 f2-tight dp-pair">' + datePairHTML('dx', '', { empty: true, start: '1980-01-01' }) + '</div>' +
       '<button type="button" class="btn ghost" data-act="dx-add">' + icon('plus') + 'הוספת תאריך</button></div></div></div>' +
     affChipsHTML(d) +
     '<label class="star-pick"><input type="checkbox" id="d-star"' + (d && d.starred ? ' checked' : '') + '>' + icon('star') + '<span>VIP</span></label>' +

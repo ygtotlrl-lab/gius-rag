@@ -741,3 +741,39 @@ create trigger gr_users_history AFTER INSERT OR DELETE OR UPDATE ON public.gr_us
 
 -- cron.schedule בשם קיים מעדכן את המשימה ואינו מוסיף שנייה
 select cron.schedule('gr-dates', '0,30 * * * *', 'select net.http_post(url:=''https://bwlsogunthyqwklzkrrd.supabase.co/functions/v1/sh-gate'', headers:=''{"Content-Type":"application/json"}''::jsonb, body:=jsonb_build_object(''action'',''hook'',''app'',''gius-rag'',''kind'',''dates'',''hook'',(select value #>> ''{}'' from public.sh_keys where key=''hook'')), timeout_milliseconds:=20000)');
+
+-- מסך התצוגה («יש קונה עולמו»): הקדשות ידניות (ded) והתערבות באירוע אוטומטי של יום (ev — הסתרה או שעות); השאר נגזר מהכרטיסים.
+create table if not exists public.gr_screen (
+  client_id text not null,
+  kind text not null,
+  sday date not null,
+  yearly boolean not null default false,
+  all_day boolean not null default true,
+  t_from text,
+  t_to text,
+  head text not null default ''::text,
+  body text not null default ''::text,
+  donor_client_id text,
+  ev_key text,
+  hidden boolean not null default false,
+  deleted boolean not null default false,
+  deleted_at timestamp with time zone,
+  deleted_by text,
+  created_at timestamp with time zone not null default now(),
+  updated_at bigint not null,
+  constraint gr_screen_pkey PRIMARY KEY (client_id),
+  constraint gr_screen_kind CHECK (kind in ('ded','ev')),
+  constraint gr_screen_yearly_donor CHECK (NOT yearly OR donor_client_id IS NOT NULL),
+  constraint gr_screen_ev_key CHECK (kind <> 'ev' OR ev_key IS NOT NULL),
+  constraint gr_screen_times CHECK (all_day OR (t_from ~ '^[0-2][0-9]:[0-5][0-9]$' AND t_to ~ '^[0-2][0-9]:[0-5][0-9]$' AND t_from < t_to)),
+  constraint gr_screen_donor_fk FOREIGN KEY (donor_client_id) REFERENCES public.gr_donors(client_id) ON DELETE RESTRICT
+);
+revoke all on table public.gr_screen from anon, authenticated;
+grant select, insert, update on table public.gr_screen to authenticated;
+grant all on table public.gr_screen to service_role;
+alter table public.gr_screen enable row level security;
+drop policy if exists gr_screen_users on public.gr_screen;
+create policy gr_screen_users on public.gr_screen as permissive for all to authenticated using ((select gr_is_user())) with check ((select gr_is_user()));
+drop trigger if exists gr_screen_history on public.gr_screen;
+create trigger gr_screen_history AFTER INSERT OR DELETE OR UPDATE ON public.gr_screen FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+create index if not exists gr_screen_sday on public.gr_screen (sday) where not deleted;
