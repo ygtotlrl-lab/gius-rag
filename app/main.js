@@ -133,9 +133,6 @@ var PL_CFG = {
   table:  function () { return KV_TABLE; },
 };
 
-// עמודות שירדו מהמסד — אין.
-var DROPPED_COLS = {};
-
 var PUSH_CFG = {
   tables: PUSH_TABLES,
   chunk:  500,
@@ -143,10 +140,7 @@ var PUSH_CFG = {
   rows:   function (t) { return MIRROR[t] || []; },
   key:    function (t, row) { return rowPendingKey(t, row); },
   send:   function (t, rows) {
-    var m = tableMeta(t), drop = DROPPED_COLS[t];
-    // עמודה שירדה מהמסד עדיין יושבת ברשומות שבמראה המקומית — נשמטת כאן, אחרת הדחיפה כולה נכשלת על «עמודה לא קיימת».
-    if (drop) rows = rows.map(function (r) { var o = Object.assign({}, r); drop.forEach(function (c) { delete o[c]; }); return o; });
-    return netTimeout(S.sb.from(t).upsert(rows, { onConflict: m.key }));
+    return netTimeout(S.sb.from(t).upsert(rows, { onConflict: tableMeta(t).key }));
   },
   run:    function () { syncNow(); },
 };
