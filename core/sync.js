@@ -792,6 +792,12 @@ function pushRow(t, rows) {
 // כשל רשת משאיר את הסימון וננסה שוב; כשל סמכותי (ולידציה, מפתח זר, הרשאה, סכימה) יחזור לנצח, ולכן הסימון יורד והסיבה נרשמת.
 // עותק שאינו תקף אינו נדחף — הוא נרשם ונזרק בעידן, ושורה ממנו הייתה מחזירה נתון שנמחק או נופלת על הסכימה.
 // עד שעידן הענן נקרא בעלייה הזו — אין ראיה שהקוד אינו ישן, והדחיפה ממתינה וקוראת שוב.
+// בקשה בלי סשן, או בסשן שפג — anon אינו נושא הרשאה בשום טבלה (42501 «permission denied»), ואסימון שפג נדחה ב-PGRST301/302.
+// זו אינה הכרעה על השורה, ולא «new row violates row-level security» — שם המשתמש המחובר אינו רשאי, וזו הכרעה.
+function noSession(e) {
+  var c = String((e && e.code) || ''), m = String((e && e.message) || '');
+  return (c === '42501' && /permission denied for/.test(m)) || c === 'PGRST301' || c === 'PGRST302';
+}
 function pushTable(t, ctx) {
   if (_eraCloud === undefined) { eraKick(); return Promise.resolve({ ok: false, still: [], n: 0 }); }
   if (!eraValid()) {
@@ -814,7 +820,8 @@ function pushTable(t, ctx) {
     function lost(row, e) {
       var k = app.PUSH_CFG.key(t, row);
       console.warn('[push] ' + t, e && (e.message || e));
-      if (isNetErr(e)) { if (k != null) { still.push(k); pendReveal(k); } }
+      // בלי סשן תקף — הכתיבה לא הוכרעה: השורה נשארת ממתינה ונדחפת אחרי הכניסה, כמו בכשל רשת.
+      if (isNetErr(e) || noSession(e)) { if (k != null) { still.push(k); pendReveal(k); } }
       else { bad++; if (k != null) { pendFailed(k); rejected.push(k); } if (!why) why = errMsg(e); }
     }
     // המנה נדחתה ואיננו יודעים איזו שורה פגומה — כל שורה נשלחת לבדה, והפגומה אינה חוסמת את התקינות.

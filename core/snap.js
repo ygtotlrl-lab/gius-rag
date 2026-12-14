@@ -17,12 +17,25 @@ function hebToday() {
   catch (e) { return ''; }
 }
 
+// html2canvas מזיז אייקון בעל שוליים בכתב מימין לשמאל, וחותך את קצהו — השוליים עוברים לעוטף, והאייקון בתוכו בלי שוליים.
+function iconMargins(root) {
+  root.querySelectorAll('svg').forEach(function (svg) {
+    var cs = getComputedStyle(svg);
+    if (cs.display.indexOf('inline') !== 0 || (!parseFloat(cs.marginLeft) && !parseFloat(cs.marginRight))) return;
+    var w = document.createElement('span');
+    w.style.cssText = 'display:inline-block;vertical-align:' + cs.verticalAlign + ';margin-left:' + cs.marginLeft + ';margin-right:' + cs.marginRight;
+    svg.style.margin = '0'; svg.style.display = 'block';
+    svg.parentNode.insertBefore(w, svg); w.appendChild(svg);
+  });
+}
+
 // עמוד אחד — שורש הפלט ברוחב קבוע, מחוץ לתצוגה; html2canvas משכפל רק את הרכיב, אבותיו וה-head — שכפול הדף כולו מאט כגודל הדף.
 function render(html) {
   var div = document.createElement('div');
   div.className = 'snap';
   div.innerHTML = html;
   document.body.appendChild(div);
+  iconMargins(div);
   return Promise.resolve().then(function () {
     return html2canvas(div, { scale: 2, useCORS: true, backgroundColor: getComputedStyle(div).backgroundColor, logging: false,
       ignoreElements: function (el) {

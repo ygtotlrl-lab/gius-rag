@@ -512,7 +512,7 @@ function pullFlush() {
 }
 
 // ── מיקום הגלילה ──
-// מיכל גלילה שנבנה מחדש חוזר להתחלה — הציור שאחרי משיכה מחזיר אותו למקומו, לפי מזהה, ובלעדיו לפי המחלקה ומקומו בין שותפיה.
+// מיכל גלילה שנבנה מחדש חוזר להתחלה — הציור שאחרי משיכה, וציור מלחיצה בתוך חלון, מחזירים אותו למקומו, לפי מזהה, ובלעדיו לפי המחלקה ומקומו בין שותפיה.
 // גלילת הדף עצמו אינה כאן — הציור אינו מחליף את המסמך, והיא נשארת.
 function scrollKey(el) {
   if (el.id) return '#' + el.id;
@@ -1046,4 +1046,4 @@ export { appVersionHTML, actRun, actWire, alertClose, alertHide, alertShow, amtF
          comboHTML, comboInput, comboMake, comboMore, comboPick, comboSet, comboValue, dragCancel,
          dragDef, dragDown, dragMove, dragOrder, dragUp, esc, ksKey, lookupDragApply, lookupList,
          lookupSeed, lsToast, methodGridHTML, methodIcon, methodPick, modalDismiss, openModal, pullRender,
-         receiptHTML, shellBare, swApply, swHideUpdate, swShowUpdate, toast, uiHold, uiNoDialog };
+         receiptHTML, scrollKeep, scrollPut, shellBare, swApply, swHideUpdate, swShowUpdate, toast, uiHold, uiNoDialog };
