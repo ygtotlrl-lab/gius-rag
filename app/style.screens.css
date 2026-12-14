@@ -557,3 +557,10 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .card > h2.scr-fold{cursor:pointer}
 .card > h2.scr-fold:has(+ *){margin-bottom:var(--sp-6)}
 .card > h2.scr-fold:last-child{margin-bottom:0}
+/* מסך התצוגה — ארבעה כפתורים שווים בראש, ובטלפון שתיים בשורה */
+.scr-acts{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--sp-3)}
+.scr-act{display:flex;align-items:center;justify-content:center;gap:var(--sp-2);min-width:0;height:40px;padding:0 var(--sp-3);border:1px solid var(--border);border-radius:var(--r-7);
+  background:none;color:var(--text-2);font:inherit;font-size:var(--fs-2);font-weight:700;cursor:pointer;white-space:nowrap}
+.scr-act .ico{width:16px;height:16px;flex:none}
+@media (hover:hover){.scr-act:hover{border-color:var(--brand-fill);color:var(--brand-ink)}}
+@media (max-width:639px){.scr-acts{grid-template-columns:1fr 1fr}}

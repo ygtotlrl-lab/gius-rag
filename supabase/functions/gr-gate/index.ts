@@ -8,7 +8,7 @@ const ORIGINS = ["https://ygtotlrl-lab.github.io"];
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const KINDS = ["family", "yahrzeit", "other"];
 const DEFAULT = {
-  layout: "land", secs: 10, board: "לזכות השותפים היקרים",
+  layout: "port", secs: 10, title: "הפעילות במרכז החסד", board: "לזכות השותפים היקרים",
   texts: { birth: "מזל טוב ליום הולדתו", family: "מזל טוב ליום ההולדת", yahrzeit: "לעילוי נשמת", other: "לזכות", wed: "מזל טוב ליום הנישואין" } as Record<string, string>,
 };
 
@@ -73,7 +73,8 @@ Deno.serve(async (req) => {
   const day = jlmDay();
   const c = (await setting("screen_cfg")) || {};
   const cfg = {
-    layout: c.layout === "port" ? "port" : "land",
+    layout: c.layout === "land" ? "land" : "port",
+    title: c.title != null ? String(c.title) : DEFAULT.title,
     secs: Math.min(60, Math.max(4, Number(c.secs) || DEFAULT.secs)),
     board: c.board != null ? String(c.board) : DEFAULT.board,
     texts: { ...DEFAULT.texts, ...(c.texts || {}) },
