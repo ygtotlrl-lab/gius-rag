@@ -28,7 +28,7 @@ import { cardDial, cardNoteSave, datesToggle, datesAdd, datesDel, cardRowsHTML, 
 import { formPlan, formSuggest, planShare, savePlan, saveSuggest, viewPlan } from './screens/plan.js';
 import { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep, taskSubToggle, tasksBodyHTML, tasksShare, viewTasks } from './screens/tasks.js';
 import { closeNoteFull, formNote, noteColorPick, viewNotes } from './screens/notes.js';
-import { formCfg, formDed, formEv, saveCfg, saveDed, saveEv, scrAllToggle, scrLinkCopy, viewScreen } from './screens/screen.js';
+import { formCfg, formDed, formEv, saveCfg, saveDed, saveEv, scrAllToggle, scrFreeze, scrLinkCopy, scrLiveMount, viewScreen } from './screens/screen.js';
 import { formTarget, formTargetDefault, lookupForm, saveTarget, saveTargetDefault,
          viewSettings } from './screens/settings.js';
 
@@ -218,6 +218,7 @@ function render() {
   var win = $('#view .card-win'), scr = win ? scrollKeep(win) : [];
   $('#view').innerHTML = (VIEWS[state.screen] || viewDash)();
   scrollPut(scr);
+  if (state.screen === 'screen') scrLiveMount();
   // קופצים לראש רק במעבר מסך — render נקראת גם מהבדיקה המחזורית, וגלילה ללא תנאי הייתה מקפיצה את המסך באמצע עבודה.
   if (state.screen !== S.lastViewKey) { window.scrollTo(0, 0); S.lastViewKey = state.screen; }
 }
@@ -418,6 +419,7 @@ var DOM_ACTIONS = {
   'scr-ded-save': saver(saveDed, MSG_SAVED_OK),
   'scr-del': function (el) { return delAsk('למחוק את ההקדשה?', 'gr_screen', el.dataset.id); },
   'scr-ev': function (el) { formEv(el.dataset.key); },
+  'scr-frz': function (el) { return scrFreeze(el.dataset.key).then(function () { render(); }).catch(errToast); },
   'scr-ev-save': function (el) { return runSave(function () { return saveEv(el.dataset.key); }, MSG_SAVED_OK); },
   'scr-cfg': function () { formCfg(); },
   'scr-cfg-save': function () { return runSave(saveCfg, MSG_SAVED_OK); },

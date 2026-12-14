@@ -1,7 +1,7 @@
 // gr-gate — שער מסך התצוגה («יש קונה עולמו»): דף התצוגה (dapim/screen) קורא רק דרכו, במפתח השירות, ורק עם הקוד שבקישור.
 // הקוד נבדק בכל בקשה מול `screen_code` שבהגדרות. השער מחזיר את היום כולו — ולא את הכרטיסים: רק מה שמוצג במסך.
 // החישוב כמו במסך הניהול שבאפליקציה (app/screens/screen.js): ימי ההולדת והתאריכים שבכרטיסים לפי התאריך העברי,
-// ההתערבויות של היום (kind 'ev' — הסתרה או שעות) וההקדשות הידניות (kind 'ded', ו«כל שנה» — באותו תאריך עברי); ו«לזכות השותפים» — כרטיסי VIP.
+// ההתערבויות של היום (kind 'ev' — הסתרה או שעות) וההקדשות הידניות של היום (kind 'ded'); תאריך בכרטיס בלי «שם לתצוגה במסך» — מוקפא; ו«לזכות השותפים» — כרטיסי VIP.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const ORIGINS = ["https://ygtotlrl-lab.github.io"];
@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
     texts: { ...DEFAULT.texts, ...(c.texts || {}) },
   };
   const donors = await all("gr_donors", "client_id,name,birth_date,dates,starred,is_general");
-  const rows = await all("gr_screen", "client_id,kind,sday,yearly,all_day,t_from,t_to,head,body,donor_client_id,ev_key,hidden");
+  const rows = await all("gr_screen", "client_id,kind,sday,all_day,t_from,t_to,head,body,donor_client_id,ev_key,hidden");
   const live: Record<string, boolean> = {};
   for (const d of donors) live[d.client_id] = true;
   const ev: Record<string, any> = {};
@@ -94,14 +94,15 @@ Deno.serve(async (req) => {
     if (d.is_general) continue;
     if (onDay(d.birth_date, day)) push("birth", cfg.texts.birth, d.name, ev[d.client_id + "|b"]);
     for (const x of Array.isArray(d.dates) ? d.dates : []) {
-      if (!x || !onDay(x.date, day)) continue;
+      // בלי «שם לתצוגה במסך» — מוקפא, עד שמשלימים אותו בכרטיס
+      if (!x || !onDay(x.date, day) || !String(x.show || "").trim()) continue;
       const k = KINDS.includes(x.kind) ? x.kind : "other";
-      push(k, cfg.texts[k], x.show || x.label || d.name, ev[d.client_id + "|" + x.id]);
+      push(k, cfg.texts[k], String(x.show).trim(), ev[d.client_id + "|" + x.id]);
     }
   }
   for (const r of rows) {
     if (r.kind !== "ded" || (r.donor_client_id && !live[r.donor_client_id])) continue;
-    if (r.sday !== day && !(r.yearly && r.sday < day && onDay(r.sday, day))) continue;
+    if (r.sday !== day) continue;
     push("ded", r.head, r.body, r);
   }
   slides.sort((a: any, b: any) => (a.all_day ? "" : a.from) < (b.all_day ? "" : b.from) ? -1 : 1);

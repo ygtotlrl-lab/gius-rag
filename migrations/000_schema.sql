@@ -747,7 +747,6 @@ create table if not exists public.gr_screen (
   client_id text not null,
   kind text not null,
   sday date not null,
-  yearly boolean not null default false,
   all_day boolean not null default true,
   t_from text,
   t_to text,
@@ -763,7 +762,6 @@ create table if not exists public.gr_screen (
   updated_at bigint not null,
   constraint gr_screen_pkey PRIMARY KEY (client_id),
   constraint gr_screen_kind CHECK (kind in ('ded','ev')),
-  constraint gr_screen_yearly_donor CHECK (NOT yearly OR donor_client_id IS NOT NULL),
   constraint gr_screen_ev_key CHECK (kind <> 'ev' OR ev_key IS NOT NULL),
   constraint gr_screen_times CHECK (all_day OR (t_from ~ '^[0-2][0-9]:[0-5][0-9]$' AND t_to ~ '^[0-2][0-9]:[0-5][0-9]$' AND t_from < t_to)),
   constraint gr_screen_donor_fk FOREIGN KEY (donor_client_id) REFERENCES public.gr_donors(client_id) ON DELETE RESTRICT
