@@ -1,7 +1,7 @@
 // app/screens/screen.js — מסך התצוגה («יש קונה עולמו»): מה מוצג במסך בכל יום, וההגדרות שלו
 // המסך רץ לבד: ימי ההולדת, ימי ההולדת במשפחה, היארצייטים והתאריכים האחרים מהכרטיסים — לפי התאריך העברי;
-// ומכאן מתערבים רק כשצריך: הקדשה ידנית (`gr_screen`, kind 'ded'), ובאירוע אוטומטי — הקפאה או שעות ליום אחד (kind 'ev').
-// תאריך בכרטיס בלי «שם לתצוגה במסך» — מוקפא, ובמקום השם «חסר פרטים», עד שמשלימים אותו בכרטיס.
+// ומכאן מתערבים רק כשצריך: הקדשה ידנית (`gr_screen`, kind 'ded'), ובאירוע אוטומטי — השהייה או שעות ליום אחד (kind 'ev').
+// תאריך בכרטיס בלי «שם לתצוגה במסך» — מושהה, ובמקום השם «חסר פרטים», עד שמשלימים אותו בכרטיס.
 // «לזכות השותפים» שבתחתית המסך — הכרטיסים שמסומנים VIP. דף התצוגה — בריפו הדפים, דרך השער gr-gate, באותו חישוב.
 import { comboValue, esc, openModal, toast } from '../../core/ui.js';
 import { dayAdd, dayNoon, dayToday } from '../../core/util.js';
@@ -10,7 +10,7 @@ import { datePairHTML } from '../../core/datepair.js';
 import { KV_TABLE } from '../constants.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
-import { $, checked, dmyDate, donorById, emptyHint, freezeBtnHTML, freezeTagHTML, gSortDonors, insert, settingJson, update, upsertBy, val } from '../domain.js';
+import { $, checked, dmyDate, donorById, emptyHint, pauseBtnHTML, pauseTagHTML, gSortDonors, insert, settingJson, update, upsertBy, val } from '../domain.js';
 import { comboDef, comboHTML } from '../../core/ui.js';
 
 var SCR_PAGE_URL = 'https://ygtotlrl-lab.github.io/dapim/screen/';
@@ -76,7 +76,7 @@ function scrSlides(day) {
     var d = r.donor_client_id ? donorById(r.donor_client_id) : null;
     if (r.donor_client_id && !d) return;
     if (r.sday !== day) return;
-    out.push({ row: r, kind: 'ded', head: r.head, name: r.body, donor: d, hidden: false, all_day: r.all_day, from: r.t_from, to: r.t_to });
+    out.push({ row: r, kind: 'ded', head: r.head, name: r.body, donor: d, hidden: !!r.hidden, all_day: r.all_day, from: r.t_from, to: r.t_to });
   });
   return out.sort(function (a, b) {
     var x = a.all_day ? '' : a.from, y = b.all_day ? '' : b.from;
@@ -127,13 +127,15 @@ function scrRowHTML(s) {
   var act = s.auto ? 'data-act="scr-ev" data-key="' + esc(s.auto.key) + '"' : 'data-act="scr-ded" data-id="' + esc(id) + '"';
   return '<div class="scr-row k-' + s.kind + (s.hidden ? ' off' : '') + '">' +
     '<button class="scr-main" ' + act + '>' +
-      '<span class="scr-k">' + esc(SCR_KINDS[s.kind]) + '</span>' +
-      '<span class="scr-t"><small>' + esc(s.head || '') + '</small><b' + (s.missing ? ' class="miss"' : '') + '>' + esc(s.missing ? SCR_MISSING : s.name) +
-        (s.hidden ? freezeTagHTML('מוקפא') : '') + '</b>' +
-        (s.donor && s.donor.name !== s.name ? '<em>' + esc(s.donor.name) + '</em>' : '') + '</span>' +
-      '<span class="scr-h" dir="ltr">' + esc(scrHours(s)) + '</span>' +
+      // התגיות בשורה משלהן מעל הטקסט — הסוג, השעות והמצב; והטקסט מתחתן, מיושר לאותו קו בכל השורות
+      '<span class="scr-top"><span class="scr-k">' + esc(SCR_KINDS[s.kind]) + '</span>' +
+        '<span class="scr-h" dir="ltr">' + esc(scrHours(s)) + '</span>' + (s.hidden ? pauseTagHTML('מושהה') : '') + '</span>' +
+      '<small>' + esc(s.head || '') + '</small><b' + (s.missing ? ' class="miss"' : '') + '>' + esc(s.missing ? SCR_MISSING : s.name) + '</b>' +
+      (s.donor && s.donor.name !== s.name ? '<em>' + esc(s.donor.name) + '</em>' : '') +
     '</button>' +
-    (s.auto && !s.missing ? freezeBtnHTML('scr-frz', 'data-key="' + esc(s.auto.key) + '"', s.hidden, 'הקפאה ליום הזה', 'הפשרה') : '') +
+    // בכל שורה — והשורה שחסרים בה פרטים מושהית עד שמשלימים בכרטיס, והכפתור שלה אינו פעיל
+    (s.missing ? pauseBtnHTML('scr-pause', 'disabled', true, '', MSG_SCR_MISSING + s.auto.donor.name)
+               : pauseBtnHTML('scr-pause', s.auto ? 'data-key="' + esc(s.auto.key) + '"' : 'data-id="' + esc(id) + '"', s.hidden, s.auto ? 'השהייה ליום הזה' : 'השהייה', 'חידוש')) +
   '</div>';
 }
 
@@ -165,8 +167,9 @@ function scrLiveMount() {
   if (window.ResizeObserver) { _liveRO = new ResizeObserver(fit); _liveRO.observe(box); }
 }
 
-// הקפאה ליום הזה — שורת התערבות לאירוע ולתאריך, ובלעדיה — חדשה
-function scrFreeze(key) {
+// השהייה — הקדשה: בשורה שלה; אירוע אוטומטי: ליום הזה, בשורת התערבות לאירוע ולתאריך, ובלעדיה — חדשה
+function scrPause(key, id) {
+  if (id) { var r = state.scrRows.filter(function (x) { return x.client_id === id; })[0]; return r ? update('gr_screen', id, { hidden: !r.hidden }) : Promise.resolve(); }
   var day = state.scrDay || dayToday(), cur = scrEvRow(day, key);
   return cur ? update('gr_screen', cur.client_id, { hidden: !cur.hidden })
              : insert('gr_screen', { kind: 'ev', sday: day, ev_key: key, hidden: true, all_day: true });
@@ -289,4 +292,4 @@ function scrLinkCopy() {
     .then(function () { toast(MSG_SCR_COPIED, null, 'good'); }, function () { toast(MSG_SCR_COPY_FAIL, null, 'warn'); });
 }
 
-export { formCfg, formDed, formEv, saveCfg, saveDed, saveEv, scrAllToggle, scrFreeze, scrLinkCopy, scrLiveMount, viewScreen };
+export { formCfg, formDed, formEv, saveCfg, saveDed, saveEv, scrAllToggle, scrPause, scrLinkCopy, scrLiveMount, viewScreen };

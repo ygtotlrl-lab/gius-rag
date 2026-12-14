@@ -11,7 +11,7 @@ import { bar } from '../../core/chart.js';
 import { sectionIcon } from './dash.js';
 import { $, dmyDate, donorById, donorFieldHTML, donorName, emptyBox, gSortPlan, ils, insert,
          lookupLabels, monthLabel, nextSort, nullable, pendRowKey, planActual, planGroup, planOfMonth, pledgesOfDonor,
-         freezeBtnHTML, freezeTagHTML, selectHTML, settingJson, sum, update, upsertBy, val, monthTxnsInit, monthAmount, pledgeById } from '../domain.js';
+         pauseBtnHTML, pauseTagHTML, selectHTML, settingJson, sum, update, upsertBy, val, monthTxnsInit, monthAmount, pledgeById } from '../domain.js';
 
 function viewPlan() {
   var m = state.planMonth, list = gSortPlan(planOfMonth(m));
@@ -111,12 +111,12 @@ function planRowHTML(r, img) {
   var pct = r.expected > 0 ? Math.min(100, Math.round(a / r.expected * 100)) : (a > 0 ? 100 : 0);
   return '<div class="pr' + (r.kind === 'התרמה' ? ' k-raise' : '') + (r.irrelevant ? ' irr' : '') + '">' +
     '<div class="pr-main"' + (img ? '' : ' data-act="plan-edit" data-id="' + id + '"') + '>' +
-      '<b>' + esc(donorName(r.donor_client_id)) + (img ? '' : pendTag(pendRowKey('gr_plan_items', r.client_id))) + (r.irrelevant ? freezeTagHTML('לא רלוונטי') : '') + '</b>' +
+      '<b>' + esc(donorName(r.donor_client_id)) + (img ? '' : pendTag(pendRowKey('gr_plan_items', r.client_id))) + (r.irrelevant ? pauseTagHTML('לא רלוונטי') : '') + '</b>' +
       '<small>' + esc([r.kind || '', r.ambassador || '', r.care_date ? 'טיפול ' + dmyDate(r.care_date) : '', r.note].filter(Boolean).join(' · ')) + '</small>' +
     '</div>' +
     '<span class="pr-fig"><b>' + ils(a) + '</b> / ' + ils(r.expected) + '</span>' +
     '<div class="pr-bar"><i class="' + (pct >= 100 ? 'full' : '') + '" style="width:' + pct + '%"></i></div>' +
-    (img ? '' : freezeBtnHTML('plan-irr', 'data-id="' + id + '"', r.irrelevant, 'סימון כלא רלוונטי', 'סימון כרלוונטי')) +
+    (img ? '' : pauseBtnHTML('plan-irr', 'data-id="' + id + '"', r.irrelevant, 'סימון כלא רלוונטי', 'סימון כרלוונטי')) +
   '</div>';
 }
 

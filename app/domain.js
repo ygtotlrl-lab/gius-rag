@@ -661,12 +661,12 @@ function emptyBox(ic, text) {
 // רשימה קטנה בתוך כרטיס — שורת טקסט קטנה, בלי אייקון, באותו נוסח.
 function emptyHint(text) { return '<div class="hint">' + esc(text) + '</div>'; }
 
-// ── הקפאה — כפתור אחד ותגית אחת, בכל מקום שמוציאים שורה מהחשבון בלי למחוק אותה (שורת תכנית «לא רלוונטי» · אירוע במסך התצוגה) ──
-function freezeBtnHTML(act, attrs, on, offLabel, onLabel) {
+// ── השהייה — כפתור אחד ותגית אחת, בכל מקום שמוציאים שורה מהחשבון בלי למחוק אותה (שורת תכנית «לא רלוונטי» · אירוע במסך התצוגה) ──
+function pauseBtnHTML(act, attrs, on, offLabel, onLabel) {
   var l = on ? onLabel : offLabel;
-  return '<button type="button" class="frz-btn' + (on ? ' on' : '') + '" data-act="' + act + '" ' + attrs + ' aria-pressed="' + !!on + '" title="' + esc(l) + '" aria-label="' + esc(l) + '">' + icon('freeze') + '</button>';
+  return '<button type="button" class="pause-btn' + (on ? ' on' : '') + '" data-act="' + act + '" ' + attrs + ' aria-pressed="' + !!on + '" title="' + esc(l) + '" aria-label="' + esc(l) + '">' + icon('pause') + '</button>';
 }
-function freezeTagHTML(label) { return '<span class="frz-tag">' + icon('freeze') + esc(label) + '</span>'; }
+function pauseTagHTML(label) { return '<span class="pause-tag">' + icon('pause') + esc(label) + '</span>'; }
 
 // ── בורר הכרטיס ──
 // רשימה שנבנית בכל הקלדה ולא select — בורר עם מאות אפשרויות אינו שמיש במובייל.
@@ -749,7 +749,7 @@ function donorMatches(q, aff, mode, pf) {
   return gSortDonors(list, mode);
 }
 
-export { freezeBtnHTML, freezeTagHTML, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, $, applyMirrorToState, checked, collectedForPledge, datalistHTML, dmyDate, donorById,
+export { pauseBtnHTML, pauseTagHTML, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, $, applyMirrorToState, checked, collectedForPledge, datalistHTML, dmyDate, donorById,
          donorFieldHTML, donorLeft, donorMatches, donorName, donorNewCancel, donorNewSave, donorPaid,
          donorTotal, emptyBox, emptyHint, gSortDonors, gSortGroups, gSortPlan, planGroup, gSortPledges,
          gSortNotes, gSortTasks, gSortTxns, ils, initials, insert, leftForPledge, listDef, lookupById, lookupLabels,
