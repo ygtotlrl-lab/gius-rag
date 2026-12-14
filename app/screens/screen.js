@@ -292,10 +292,10 @@ function formCfg() {
         return '<label class="chip' + (c.layout === o[0] ? ' on' : '') + '"><input type="radio" name="sc-layout" value="' + o[0] + '"' + (c.layout === o[0] ? ' checked' : '') + '>' + o[1] + '</label>';
       }).join('') + '</div></div>' +
     '<label class="fld"><span>שניות לכל שקופית</span><input class="inp" type="number" inputmode="numeric" min="4" max="60" id="sc-secs" value="' + c.secs + '"></label>' +
-    '<h3 class="scr-sub">בכל שקופית</h3><p class="scr-hint">שתי השורות הראשונות — קבועות, מעל כל אירוע. {תאריך} — היום העברי, למשל «ד׳ טבת».</p>' +
+    '<h3 class="scr-sub">בכל שקופית</h3>' +
     '<label class="fld"><span>שורה ראשונה</span><input class="inp" id="sc-title" value="' + esc(c.title) + '"></label>' +
     '<label class="fld"><span>שורה שנייה</span><input class="inp" id="sc-sub" value="' + esc(c.sub) + '"></label>' +
-    '<h3 class="scr-sub">לפי האירוע</h3><p class="scr-hint">השורה השלישית, מעל השם — משתנה לפי סוג האירוע. בהקדשה — הנוסח שנבחר בה.</p>' +
+    '<h3 class="scr-sub">לפי האירוע</h3>' +
     kinds.map(function (k) {
       return '<label class="fld"><span>' + esc(SCR_KINDS[k]) + '</span><input class="inp" id="sc-t-' + k + '" value="' + esc(c.texts[k]) + '"></label>';
     }).join('') +
