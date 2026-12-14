@@ -802,7 +802,7 @@ function pushTable(t, ctx) {
   return pushPending(t, ctx).then(function (rows) {
     if (!rows) return { ok: false, still: [], n: 0 };
     if (!rows.length) return { ok: true, still: [], n: 0 };
-    var still = [], n = 0, bad = 0, i = 0, later = false;
+    var still = [], n = 0, bad = 0, i = 0, later = false, rejected = [], why = '';
     // השורה עלתה — אבל אם נכתבה שוב מאז שנלקח המצב, הסימון נשאר, והדחיפה הבאה שולחת את החדש.
     function won(row) {
       var k = app.PUSH_CFG.key(t, row);
@@ -815,7 +815,7 @@ function pushTable(t, ctx) {
       var k = app.PUSH_CFG.key(t, row);
       console.warn('[push] ' + t, e && (e.message || e));
       if (isNetErr(e)) { if (k != null) { still.push(k); pendReveal(k); } }
-      else { bad++; if (k != null) pendFailed(k); }
+      else { bad++; if (k != null) { pendFailed(k); rejected.push(k); } if (!why) why = errMsg(e); }
     }
     // המנה נדחתה ואיננו יודעים איזו שורה פגומה — כל שורה נשלחת לבדה, והפגומה אינה חוסמת את התקינות.
     function solo(part, j) {
@@ -834,6 +834,8 @@ function pushTable(t, ctx) {
         .then(batch);
     }
     return batch().then(function () {
+      // כשל סמכותי מוריד את הסימון — והסיבה נרשמת ביומן, שורה אחת לטבלה: בלעדיה השורה נעלמת בשקט ואיש אינו יודע.
+      if (rejected.length) { try { logAction('push_reject', t, rejected.length, { keys: rejected.slice(0, 100), error: why }); } catch (e) { } }
       // בלי קידום החותמת הדחיפה נשארת בלתי-נראית למכשירים האחרים — הם מושכים רק כשהיא מתקדמת.
       if (n) plTouch();
       if (later) { try { setTimeout(schedulePush, 0); } catch (e) { } }
