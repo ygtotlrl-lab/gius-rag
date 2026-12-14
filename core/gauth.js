@@ -5,7 +5,7 @@
 // הכניסה חובה רק כשהתצורה אומרת (APP.auth.required); בלעדיה — האפליקציה פתוחה כמו תמיד, והמודול אינו עושה דבר.
 // הלקוח — app.GAUTH_CFG.sb(); האייקונים — מהסט של האפליקציה (shellIcon).
 
-import { app } from './util.js';
+import { app, fnUrl } from './util.js';
 import { lsGet, lsSet, lsRemove, lsSpace } from './storage.js';
 import { appVersionHTML, closeModal, esc, openModal, toast } from './ui.js';
 import { shellIcon } from './icons.js';
@@ -28,7 +28,7 @@ function _ic(n) { return shellIcon(n); }
 function _sb() { return app.GAUTH_CFG && app.GAUTH_CFG.sb ? app.GAUTH_CFG.sb() : null; }
 function gauthRequired() { var a = _app().auth; return !!(a && a.required === true); }
 function _usersTable() { return _app().prefix + 'users'; }
-function _gateUrl() { return _app().supabase.url + '/functions/v1/sh-gate'; }
+function _gateUrl() { return fnUrl('sh-gate'); }
 
 // אפשרויות הלקוח — הסשן במפתח של האפליקציה; אין הפניה ל-Google, ולכן אין מה לקלוט מהכתובת
 function gauthClientOpts() {

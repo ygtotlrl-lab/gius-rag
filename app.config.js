@@ -12,6 +12,8 @@ self.APP = Object.freeze({
   // מפתח anon ציבורי ולא מפתח שירות — ההרשאות נאכפות במסד.
   supabase: {
     url: 'https://bwlsogunthyqwklzkrrd.supabase.co',
+    // האזור של המסד — פונקציות Edge נקראות בו (fnUrl)
+    region: 'eu-west-2',
     key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ3bHNvZ3VudGh5cXdrbHprcnJkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2MDYwNDYsImV4cCI6MjExMTE4MjA0Nn0.x7eRXcz37r6XOJdBRc25iJNaQV0s6BAJrOXZAvzoOAY'
   },
   // הכניסה — חובה, בחשבון Google מתוך רשימת המשתמשים (core/gauth.js); דרכים: google · password

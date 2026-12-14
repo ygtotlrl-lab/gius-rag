@@ -5,7 +5,7 @@
 // ומי המשתמש ואם סומן — app.NOTIFY_CFG.user().
 // החלון «התראות» והכרטיס שמזמין להפעיל — כאן, אחידים בכל האפליקציות; האייקונים — מהסט של האפליקציה (shellIcon).
 
-import { app } from './util.js';
+import { app, fnUrl } from './util.js';
 import { lsGet, lsSet, lsSpace } from './storage.js';
 import { closeModal, esc, openModal, toast } from './ui.js';
 import { shellIcon } from './icons.js';
@@ -15,7 +15,7 @@ function _k(name) { return 'push_' + name + '_' + self.APP.id; }
 // המפתחות נרשמים במרשם — מפתח שאינו במרשם נמחק בכל עלייה, וההתראות היו «כבויות» אחרי כל עדכון
 var PUSH_KEYS = ['on', 'asked', 'dev', 'blocked', 'vapid', 'srv'];
 lsSpace({ keys: function () { return PUSH_KEYS.map(_k); }, owns: function (k) { return PUSH_KEYS.map(_k).indexOf(k) >= 0; } });
-function _gateUrl() { return self.APP.supabase.url + '/functions/v1/sh-gate'; }
+function _gateUrl() { return fnUrl('sh-gate'); }
 function _cfg() { return app.NOTIFY_CFG || {}; }
 function _me() { try { return _cfg().user ? _cfg().user() : null; } catch (e) { return null; } }
 
