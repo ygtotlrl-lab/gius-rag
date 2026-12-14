@@ -213,7 +213,10 @@ function render() {
   // הערת הכרטיס — שדה שמקלידים בו אינו נדרס; הציור הבא, אחרי היציאה ממנו
   var ae = document.activeElement;
   if (ae && ae.dataset && ae.dataset.inp === 'card-note' && $('#view').contains(ae)) return;
+  // חלון כרטיס שנבנה מחדש — הגלילה שבתוכו חוזרת למקומה
+  var win = $('#view .card-win'), scr = win ? scrollKeep(win) : [];
   $('#view').innerHTML = (VIEWS[state.screen] || viewDash)();
+  scrollPut(scr);
   // קופצים לראש רק במעבר מסך — render נקראת גם מהבדיקה המחזורית, וגלילה ללא תנאי הייתה מקפיצה את המסך באמצע עבודה.
   if (state.screen !== S.lastViewKey) { window.scrollTo(0, 0); S.lastViewKey = state.screen; }
 }
@@ -241,7 +244,7 @@ function tasksRefresh() {
 function cardsRefresh() {
   var box = $('#cards-list');
   if (!box) { render(); return; }
-  var scr = scrollKeep();
+  var win = box.querySelector('.card-win'), scr = win ? scrollKeep(win) : [];
   box.innerHTML = cardRowsHTML();
   scrollPut(scr);
 }

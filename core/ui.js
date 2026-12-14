@@ -522,9 +522,10 @@ function scrollKey(el) {
   var all; try { all = document.querySelectorAll(sel); } catch (e) { return ''; }
   return sel + '@' + Array.prototype.indexOf.call(all, el);
 }
-function scrollKeep() {
+// within — רק המיכלים שבתוכו (חלון הכרטיס), ובלעדיו — כל הדף.
+function scrollKeep(within) {
   var out = [], root = document.scrollingElement;
-  document.querySelectorAll('body *').forEach(function (el) {
+  (within ? [within].concat(Array.prototype.slice.call(within.querySelectorAll('*'))) : document.querySelectorAll('body *')).forEach(function (el) {
     if (el === root || (!el.scrollLeft && !el.scrollTop)) return;
     var k = scrollKey(el);
     if (k) out.push({ k: k, l: el.scrollLeft, t: el.scrollTop });
