@@ -12,7 +12,7 @@ import { GAUTH_ACTIONS, gauthClientOpts, gauthGate, gauthHeaders, gauthUser } fr
 import { actWire, alertClose, ask, closeAsk, closeModal, comboFocus, comboInput, comboMake, comboMore, comboPick, dragCancel, dragDown, dragMove,
          dragUp, esc, lookupSeed, modalDismiss, openModal, scrollKeep, scrollPut, shellBare, swApply, swHideUpdate, toast, uiNoDialog } from '../core/ui.js';
 import { KV_TABLE, MORE, MSG_DELETE_ACT, MSG_DEL_DONOR, MSG_DEL_LOOKUP,
-         MSG_DEL_NOTE, MSG_DEL_PAY, MSG_DEL_PLAN, MSG_DEL_PLEDGE, MSG_DEL_SOFT, MSG_DEL_TASK,
+         MSG_DEL_NOTE, MSG_DEL_PAY, MSG_DEL_PLAN, MSG_DEL_PLEDGE, MSG_DEL_TASK,
          MSG_NEED_VALUE, MSG_VALUE_EXISTS, PUSH_TABLES, SUPABASE_ANON_KEY, SUPABASE_URL, TABLES,
          TABS, APP_FIRST_MONTH, MSG_DELETED, MSG_GOAL_DEFAULT_SAVED, MSG_GOAL_RESET, MSG_GOAL_SAVED, MSG_REMOVED, MSG_SAVED_OK, MSG_TASK_SAVED, TTL_MORE } from './constants.js';
 import { S, shell, state } from './state.js';
@@ -272,7 +272,7 @@ function findIn(list, id) {
 
 // מחיקה רכה אחרי אישור — ומחיקת אב מפילה איתה את הבנים (PC_CHILDREN).
 function delAsk(msg, table, id, done) {
-  return ask(MSG_DELETE_ACT, msg + MSG_DEL_SOFT, MSG_DELETE_ACT, null, null, true).then(function (yes) {
+  return ask(MSG_DELETE_ACT, msg + MSG_DELETE_ACT, null, null, true).then(function (yes) {
     if (!yes) return;
     return softDelete(table, id).then(function () { if (done) done(); return afterSave(MSG_DELETED); }).catch(errToast);
   });
