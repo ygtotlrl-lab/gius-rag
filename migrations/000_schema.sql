@@ -76,6 +76,7 @@ create table if not exists public.sh_sync_log (
   key text,
   record_count integer,
   details jsonb,
+  client_at timestamp with time zone,
   constraint sh_sync_log_pkey PRIMARY KEY (id)
 );
 
@@ -315,7 +316,7 @@ grant execute on function public.tomb_retention_sweep(p_days integer) to service
 revoke all on table public.sh_auth_log from anon, authenticated;
 grant all on table public.sh_auth_log to service_role;
 revoke all on sequence public.sh_auth_log_id_seq from anon, authenticated;
-grant usage, select, update on sequence public.sh_auth_log_id_seq to anon, authenticated, service_role;
+grant usage, select, update on sequence public.sh_auth_log_id_seq to authenticated, service_role;
 revoke all on table public.sh_backup from anon, authenticated;
 grant all on table public.sh_backup to service_role;
 revoke all on sequence public.sh_backup_id_seq from anon, authenticated;
@@ -323,21 +324,21 @@ grant usage, select, update on sequence public.sh_backup_id_seq to service_role;
 revoke all on table public.sh_history from anon, authenticated;
 grant all on table public.sh_history to service_role;
 revoke all on sequence public.sh_history_id_seq from anon, authenticated;
-grant usage, select, update on sequence public.sh_history_id_seq to anon, authenticated, service_role;
+grant usage, select, update on sequence public.sh_history_id_seq to authenticated, service_role;
 revoke all on table public.sh_keys from anon, authenticated;
 grant all on table public.sh_keys to service_role;
 revoke all on table public.sh_logins from anon, authenticated;
-grant select, insert, update on table public.sh_logins to anon, authenticated;
+grant select, insert, update on table public.sh_logins to authenticated;
 grant all on table public.sh_logins to service_role;
 revoke all on table public.sh_push from anon, authenticated;
 grant all on table public.sh_push to service_role;
 revoke all on sequence public.sh_push_id_seq from anon, authenticated;
-grant usage, select, update on sequence public.sh_push_id_seq to anon, authenticated, service_role;
+grant usage, select, update on sequence public.sh_push_id_seq to authenticated, service_role;
 revoke all on table public.sh_sync_log from anon, authenticated;
-grant insert on table public.sh_sync_log to anon, authenticated;
+grant insert on table public.sh_sync_log to authenticated;
 grant all on table public.sh_sync_log to service_role;
 revoke all on sequence public.sh_sync_log_id_seq from anon, authenticated;
-grant usage, select, update on sequence public.sh_sync_log_id_seq to anon, authenticated, service_role;
+grant usage, select, update on sequence public.sh_sync_log_id_seq to authenticated, service_role;
 
 alter table public.sh_auth_log enable row level security;
 alter table public.sh_backup enable row level security;
@@ -636,34 +637,34 @@ grant execute on function public.gr_txns_notify() to service_role;
 
 -- revoke לפני grant — GRANT מוסיף ואינו מחליף, וטבלה חדשה ב-Supabase נולדת עם DELETE ו-TRUNCATE ל-anon.
 revoke all on table public.gr_donors from anon, authenticated;
-grant select, insert, update on table public.gr_donors to anon, authenticated;
+grant select, insert, update on table public.gr_donors to authenticated;
 grant all on table public.gr_donors to service_role;
 revoke all on table public.gr_journal from anon, authenticated;
-grant select, insert, update on table public.gr_journal to anon, authenticated;
+grant select, insert, update on table public.gr_journal to authenticated;
 grant all on table public.gr_journal to service_role;
 revoke all on table public.gr_lookups from anon, authenticated;
-grant select, insert, update on table public.gr_lookups to anon, authenticated;
+grant select, insert, update on table public.gr_lookups to authenticated;
 grant all on table public.gr_lookups to service_role;
 revoke all on table public.gr_notes from anon, authenticated;
-grant select, insert, update on table public.gr_notes to anon, authenticated;
+grant select, insert, update on table public.gr_notes to authenticated;
 grant all on table public.gr_notes to service_role;
 revoke all on table public.gr_plan_items from anon, authenticated;
-grant select, insert, update on table public.gr_plan_items to anon, authenticated;
+grant select, insert, update on table public.gr_plan_items to authenticated;
 grant all on table public.gr_plan_items to service_role;
 revoke all on table public.gr_pledges from anon, authenticated;
-grant select, insert, update on table public.gr_pledges to anon, authenticated;
+grant select, insert, update on table public.gr_pledges to authenticated;
 grant all on table public.gr_pledges to service_role;
 revoke all on table public.gr_settings from anon, authenticated;
-grant select, insert, update on table public.gr_settings to anon, authenticated;
+grant select, insert, update on table public.gr_settings to authenticated;
 grant all on table public.gr_settings to service_role;
 revoke all on table public.gr_targets from anon, authenticated;
-grant select, insert, update on table public.gr_targets to anon, authenticated;
+grant select, insert, update on table public.gr_targets to authenticated;
 grant all on table public.gr_targets to service_role;
 revoke all on table public.gr_tasks from anon, authenticated;
-grant select, insert, update on table public.gr_tasks to anon, authenticated;
+grant select, insert, update on table public.gr_tasks to authenticated;
 grant all on table public.gr_tasks to service_role;
 revoke all on table public.gr_txns from anon, authenticated;
-grant select, insert, update on table public.gr_txns to anon, authenticated;
+grant select, insert, update on table public.gr_txns to authenticated;
 grant all on table public.gr_txns to service_role;
 revoke all on table public.gr_users from anon, authenticated;
 grant select on table public.gr_users to authenticated;

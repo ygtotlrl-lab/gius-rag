@@ -24,7 +24,9 @@ function _logRow(action, key, count, details) {
     action: action,
     key: key || null,
     record_count: (count === undefined || count === null) ? null : count,
-    details: details || null
+    details: details || null,
+    // רגע האירוע במכשיר — שורה מהתור מגיעה לשרת מאוחר, ו-created_at הוא רגע ההגעה
+    client_at: new Date().toISOString()
   };
 }
 // הרישום אינו משנה את הזרימה — הכתיבה נכשלת כפי שנכשלה אך אינה שקטה; תיעוד שמפיל שמירה גרוע מהיעדרו.
