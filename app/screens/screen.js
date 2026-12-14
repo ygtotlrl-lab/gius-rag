@@ -20,7 +20,7 @@ var SCR_DOW = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי',
 var SCR_KINDS = { birth: 'יום הולדת', family: 'יום הולדת במשפחה', yahrzeit: 'יארצייט', other: 'תאריך', wed: 'יום נישואין', ded: 'הקדשה' };
 // ברירת המחדל — כמו ב«יש קונה עולמו», ונערכת בהגדרות המסך
 var SCR_DEFAULT = {
-  layout: 'port', secs: 10, title: 'הפעילות במרכז החסד', board: 'לזכות השותפים היקרים',
+  layout: 'port', secs: 10, title: 'הפעילות במרכז החסד', sub: 'מוקדשת היום, {תאריך},', board: 'לזכות השותפים היקרים',
   texts: { birth: 'מזל טוב ליום הולדתו', family: 'מזל טוב ליום ההולדת', yahrzeit: 'לעילוי נשמת', other: 'לזכות', wed: 'מזל טוב ליום הנישואין' },
   presets: ['לעילוי נשמת', 'לרפואה שלמה של', 'להצלחת', 'לזכות', 'מזל טוב ליום הולדתו', 'מזל טוב ליום הולדתה', 'לשמחת', 'הקידוש בשבת זו נתרם על ידי']
 };
@@ -38,6 +38,7 @@ function scrCfg() {
   return {
     layout: c.layout === 'land' ? 'land' : 'port',
     title: c.title != null ? String(c.title) : SCR_DEFAULT.title,
+    sub: c.sub != null ? String(c.sub) : SCR_DEFAULT.sub,
     secs: Math.min(60, Math.max(4, +c.secs || SCR_DEFAULT.secs)),
     board: c.board != null ? String(c.board) : SCR_DEFAULT.board,
     texts: Object.assign({}, SCR_DEFAULT.texts, c.texts || {}),
@@ -291,12 +292,14 @@ function formCfg() {
         return '<label class="chip' + (c.layout === o[0] ? ' on' : '') + '"><input type="radio" name="sc-layout" value="' + o[0] + '"' + (c.layout === o[0] ? ' checked' : '') + '>' + o[1] + '</label>';
       }).join('') + '</div></div>' +
     '<label class="fld"><span>שניות לכל שקופית</span><input class="inp" type="number" inputmode="numeric" min="4" max="60" id="sc-secs" value="' + c.secs + '"></label>' +
-    '<label class="fld"><span>הכותרת — «… מוקדשת היום»</span><input class="inp" id="sc-title" value="' + esc(c.title) + '"></label>' +
-    '<label class="fld"><span>הנוסח כשאין הקדשה — ושם מהשותפים מתחלף</span><input class="inp" id="sc-board" value="' + esc(c.board) + '"></label>' +
-    '<h3 class="scr-sub">הנוסח לכל סוג</h3>' +
+    '<h3 class="scr-sub">בכל שקופית</h3><p class="scr-hint">שתי השורות הראשונות — קבועות, מעל כל אירוע. {תאריך} — היום העברי, למשל «ד׳ טבת».</p>' +
+    '<label class="fld"><span>שורה ראשונה</span><input class="inp" id="sc-title" value="' + esc(c.title) + '"></label>' +
+    '<label class="fld"><span>שורה שנייה</span><input class="inp" id="sc-sub" value="' + esc(c.sub) + '"></label>' +
+    '<h3 class="scr-sub">לפי האירוע</h3><p class="scr-hint">השורה השלישית, מעל השם — משתנה לפי סוג האירוע. בהקדשה — הנוסח שנבחר בה.</p>' +
     kinds.map(function (k) {
       return '<label class="fld"><span>' + esc(SCR_KINDS[k]) + '</span><input class="inp" id="sc-t-' + k + '" value="' + esc(c.texts[k]) + '"></label>';
     }).join('') +
+    '<label class="fld"><span>כשאין אירוע — ושם מהשותפים מתחלף</span><input class="inp" id="sc-board" value="' + esc(c.board) + '"></label>' +
     '<label class="fld"><span>נוסחים מוכנים להקדשה — שורה לכל נוסח</span><textarea class="inp" id="sc-presets-txt" rows="5">' + esc(c.presets.join('\n')) + '</textarea></label>',
     '<button class="btn ghost" data-act="modal-close">ביטול</button>' +
     '<button class="btn" data-act="scr-cfg-save" data-ksave>' + icon('save') + 'שמירה</button>', 'settings');
@@ -307,6 +310,7 @@ function saveCfg() {
     layout: lay && lay.value === 'land' ? 'land' : 'port',
     secs: Math.min(60, Math.max(4, Math.round(+val('sc-secs') || SCR_DEFAULT.secs))),
     title: val('sc-title').trim(),
+    sub: val('sc-sub').trim(),
     board: val('sc-board').trim(),
     texts: {},
     presets: val('sc-presets-txt').split('\n').map(function (x) { return x.trim(); }).filter(Boolean)
