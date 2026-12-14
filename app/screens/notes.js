@@ -59,7 +59,7 @@ function formNote(n) {
       '<div class="nf-tools">' +
         '<button type="button" class="nf-ic" data-nf-pop="fmt" aria-label="עיצוב טקסט" title="עיצוב טקסט">' + icon('textfmt') + '</button>' +
         '<button type="button" class="nf-ic" data-nf-pop="pal" aria-label="צבע" title="צבע">' + icon('palette') + '</button>' +
-        (n ? '<button type="button" class="nf-ic nf-del" data-act="note-del" data-id="' + esc(n.client_id) + '" aria-label="מחיקה" title="מחיקה">' + icon('trash') + '</button>' : '') +
+        (n ? '<button type="button" class="nf-ic" data-act="note-del" data-id="' + esc(n.client_id) + '" aria-label="מחיקה" title="מחיקה">' + icon('trash') + '</button>' : '') +
         '<span class="nf-grow"></span>' +
         '<button type="button" class="nf-close" data-act="note-close">סגירה</button>' +
       '</div></div>' +

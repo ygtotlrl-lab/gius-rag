@@ -487,13 +487,11 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .nf-ic{width:42px;height:42px;padding:0;border:0;border-radius:var(--r-7);display:grid;place-items:center;background:none;color:var(--text-2);cursor:pointer}
 .nf-ic .ico{width:22px;height:22px}
 .nf-ic.on{background:rgba(0,0,0,.08);color:var(--text)}
-.nf-ic.nf-del{color:var(--bad)}
 .nf-close{border:0;background:none;font:inherit;font-size:var(--fs-4);font-weight:700;color:var(--text);padding:var(--sp-3) var(--sp-5);border-radius:var(--r-6);cursor:pointer}
 .nf-fmt{width:40px;height:36px;border:1px solid rgba(0,0,0,.12);border-radius:var(--r-4);background:rgba(255,255,255,.6);color:var(--text);font:inherit;font-size:var(--fs-4);cursor:pointer}
 .nf-fmt.on{background:rgba(0,0,0,.12)}
 .nf-btn{height:42px;min-width:42px;padding:0 var(--sp-5);border:0;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r-6);background:rgba(0,0,0,.06);color:var(--text);
   font:inherit;font-size:var(--fs-4);font-weight:700;cursor:pointer}
-.nf-del{color:var(--bad);font-size:var(--fs-3)}
 /* כפתור אייקון בלבד (✕) — עיגול מלא, האייקון במרכזו ולא על קו הבסיס של הטקסט */
 .nf-btn:has(> .ico:only-child){width:42px;padding:0}
 .nf-title{border:0;background:none;font:inherit;font-size:var(--fs-6);font-weight:800;color:var(--text);outline:none;padding:var(--sp-3) 0}
