@@ -528,7 +528,9 @@ button.cp-av[aria-expanded="true"]{box-shadow:0 0 0 3px rgba(255,255,255,.35)}
 .pl-pays-h .cnt{font-size:var(--fs-1);font-weight:700;background:var(--border-2);color:var(--text-3);border-radius:var(--r-6);padding:0 var(--sp-3)}
 .pl-pays{background:var(--card);border:1px solid var(--border-2);border-radius:var(--r-4);padding:0 var(--sp-4);margin-top:var(--sp-3)}
 .pl-pays .rc{padding:var(--sp-5) var(--sp-2) calc(var(--sp-5) + var(--sp-4))}
-.pl-pays .rc-who b .ico{width:16px;height:16px;vertical-align:-2px;margin-inline-end:var(--sp-2);color:var(--brand-ink)}
+/* האייקון והשם בשורה, והרווח ביניהם — gap ולא שוליים: html2canvas מזיז אייקון בעל שוליים בכתב מימין לשמאל וחותך אותו בתמונה */
+.pl-pays .rc-who b{display:flex;align-items:center;gap:var(--sp-2)}
+.pl-pays .rc-who b .ico{flex:none;width:16px;height:16px;color:var(--brand-ink)}
 .pl-pays .rc-amt{font-size:var(--fs-5)}
 .pl-acts{margin-top:var(--sp-4)}
 .pl-acts .ico{width:15px;height:15px}

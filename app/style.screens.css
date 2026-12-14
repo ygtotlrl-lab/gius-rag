@@ -203,17 +203,9 @@
 .tl-year.muted{color:var(--text-3);font-size:var(--fs-3)}
 .tl-sum{margin-inline-start:auto;font-variant-numeric:tabular-nums;color:var(--ok);font-weight:800}
 .tl-year.muted .tl-sum{color:var(--text-3)}
-.tl-month{position:relative;padding-inline-start:var(--sp-6);margin-bottom:var(--sp-4);border-inline-start:2px solid var(--border)}
-.tl-mh{display:flex;align-items:baseline;font-weight:700;color:var(--text-2);font-size:var(--fs-2);margin-bottom:var(--sp-2)}
-.tl-mh::before{content:"";position:absolute;inset-inline-start:-6px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--brand-fill)}
+.tl-month{margin-bottom:var(--sp-5)}
+.tl-mh{display:flex;align-items:baseline;font-weight:700;color:var(--text-2);font-size:var(--fs-2)}
 .tl-mh .tl-sum{font-size:var(--fs-2);color:var(--text-2)}
-.tl-row{display:grid;grid-template-columns:44px 1fr auto;gap:var(--sp-3);align-items:center;padding:var(--sp-3) 0;border-top:1px dashed var(--border-2)}
-.tl-day{color:var(--text-3);font-size:var(--fs-1);font-variant-numeric:tabular-nums}
-.tl-what{min-width:0}
-.tl-what b{display:block;font-size:var(--fs-2);font-weight:700}
-.tl-what small{display:block;color:var(--text-3);font-size:var(--fs-1)}
-.tl-amt{font-weight:800;font-variant-numeric:tabular-nums}
-.tl-row.uncleared{opacity:var(--op-5)}
 
 /* ── ייצוא תמונה — שורש הפלט מחוץ לתצוגה, ברוחב קבוע ── */
 .snap{position:fixed;top:0;left:-10000px;width:720px;padding:var(--sp-7);background:var(--bg);direction:rtl;color:var(--text)}
@@ -297,8 +289,6 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
   .sht-card .cp-who{min-height:64px}
   .sht-card .cp-who h3{padding-inline-end:164px}
 }
-/* בתמונה — ראשי התיבות במרכז העיגול: html2canvas מציב טקסט ברשת נמוך מהאמצע, ולכן שורה בגובה העיגול. */
-.snap .cp-av{display:block;box-sizing:border-box;line-height:48px;padding-bottom:8px;text-align:center}
 
 
 /* ── היעד השנתי — הדשבורד ── */

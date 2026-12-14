@@ -172,17 +172,20 @@ function cardOpenHTML(d) {
 
 // ── ציר התשלומים ──
 // כל תשלומי הכרטיס, מכל ההתחייבויות, לפי הזמן — החדש למעלה: כותרת לכל שנה ולכל חודש, וסכומם — מה שנספר בחודש
-// (`monthAmount`, בהו״ק — הפעימה הראשונה); בשורה — יום · התחייבות · אמצעי · הסכום שנרשם; «לפני המעבר» בסוף.
+// (`monthAmount`, בהו״ק — הפעימה הראשונה); ותשלומי החודש — «קבלה» של הליבה (receiptHTML), כמו תשלומי ההתחייבות:
+// התאריך בצד · ההתחייבות, ומתחתיה אייקון האמצעי ושמו · הסכום שנרשם בקצה; «לפני המעבר» בסוף.
 // סגור בכל פתיחת כרטיס (`cards.tlOpen`).
 var HEB_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
-function tlRowHTML(t) {
-  var p = pledgeById(t.pledge_client_id) || {}, d = t.txn_date;
-  var meth = [t.method, txnSoLabel(t)].filter(Boolean).join(' · ');
-  return '<div class="tl-row' + (t.cleared ? '' : ' uncleared') + '">' +
-    '<span class="tl-day">' + (d ? +d.slice(8) + '.' + +d.slice(5, 7) : '—') + '</span>' +
-    '<span class="tl-what"><b>' + esc([p.pledge_type || '—', p.detail].filter(Boolean).join(' · ')) + '</b>' +
-      (meth ? '<small>' + esc(meth) + '</small>' : '') + '</span>' +
-    '<span class="tl-amt">' + ils(t.amount) + '</span></div>';
+function tlRowsHTML(tx) {
+  return '<div class="rc-list pl-pays">' + receiptHTML(tx.map(function (t) {
+    var p = pledgeById(t.pledge_client_id) || {};
+    return { date: t.txn_date || t.txn_month, dateText: txnWhen(t), n: t.amount,
+      who: esc([p.pledge_type || '—', p.detail].filter(Boolean).join(' · ')) + pendTag(pendRowKey('gr_txns', t.client_id)),
+      ico: icon(methodIcon(t.method)), method: t.method || '—',
+      sub: [txnSoLabel(t), t.note].filter(Boolean).map(esc).join(' · '),
+      tag: (t.cleared ? '' : '<span class="rc-tag">טרם נסלק</span>') + (t.not_initiated ? '<span class="rc-tag">לא בתכנית הגיוס</span>' : ''),
+      muted: !t.cleared, act: 'pay-edit', id: t.client_id };
+  })) + '</div>';
 }
 function timelineBodyHTML(tx) {
   var dated = tx.filter(function (t) { return t.txn_month; }), pre = tx.filter(function (t) { return !t.txn_month; });
@@ -195,11 +198,11 @@ function timelineBodyHTML(tx) {
     months.forEach(function (m) {
       var ms = ys.filter(function (t) { return t.txn_month === m; });
       h += '<div class="tl-month"><div class="tl-mh"><span>' + HEB_MONTHS[+m.slice(5) - 1] + '</span><span class="tl-sum">' +
-        ils(ms.reduce(function (s, t) { return s + monthAmount(t); }, 0)) + '</span></div>' + ms.map(tlRowHTML).join('') + '</div>';
+        ils(ms.reduce(function (s, t) { return s + monthAmount(t); }, 0)) + '</span></div>' + tlRowsHTML(ms) + '</div>';
     });
   });
   if (pre.length) h += '<div class="tl-year muted"><span>לפני המעבר לאפליקציה</span><span class="tl-sum">' +
-    ils(pre.reduce(function (s, t) { return s + (+t.amount || 0); }, 0)) + '</span></div><div class="tl-month">' + pre.map(tlRowHTML).join('') + '</div>';
+    ils(pre.reduce(function (s, t) { return s + (+t.amount || 0); }, 0)) + '</span></div><div class="tl-month">' + tlRowsHTML(pre) + '</div>';
   return h;
 }
 function timelineHTML(d) {
