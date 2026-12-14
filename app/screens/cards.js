@@ -1,4 +1,5 @@
 // app/screens/cards.js — כרטיסים ותשלומים: הרשימה, הכרטיס הפתוח, ההתחייבויות והתשלומים
+import { richHTML, richShow } from '../../core/rich.js';
 import { dayToday, readNum } from '../../core/util.js';
 import { pendTag } from '../../core/sync.js';
 import { amtSet, cardWinHTML, esc, methodGridHTML, methodIcon, methodPick as coreMethodPick, openModal, receiptHTML, toast } from '../../core/ui.js';
@@ -216,8 +217,7 @@ function timelineHTML(d) {
 
 // ── ההערה — מתחת לציר התשלומים, לקריאה ולעריכה במקום; נשמרת ביציאה מהשדה (`cardNoteSave`) ──
 function cardNoteHTML(d) {
-  return '<label class="cp-notes"><span>הערות</span><textarea class="inp" data-inp="card-note" data-id="' + esc(d.client_id) +
-    '" rows="2" placeholder="הערות על הכרטיס…">' + esc(d.notes || '') + '</textarea></label>';
+  return '<label class="cp-notes"><span>הערות</span>' + richHTML('', d.notes, { cls: 'inp', ph: 'הערות על הכרטיס…', attrs: 'data-inp="card-note" data-id="' + esc(d.client_id) + '"' }) + '</label>';
 }
 function cardNoteSave(el) {
   var d = donorById(el.dataset.id), v = el.value.trim();
@@ -234,7 +234,7 @@ function cardShare(id) {
   var chips = [d.role, d.phone].filter(Boolean);
   var pl = gSortPledges(pledgesOfDonor(d.client_id));
   var h = contactBandHTML({ av: esc(initials(d.name)), name: d.name,
-      sub: chips.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + (d.notes ? '<em class="cb-note">' + esc(d.notes) + '</em>' : ''),
+      sub: chips.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + (d.notes ? '<em class="cb-note">' + richShow(d.notes) + '</em>' : ''),
       sum: donorSum(d) }) +
     '<div class="cp-bar"><h4>התחייבויות<span class="cnt">' + pl.length + '</span></h4></div>' +
     '<div class="cp-body">' + pledgeGroupsHTML(pl, true) + '</div>';
@@ -354,7 +354,7 @@ function formDonor(d) {
       phoneFieldHTML(d ? d.phone : '') +
       '<label class="fld"><span>תפקיד</span><input class="inp" id="d-role" value="' + esc(d ? d.role || '' : '') + '"></label>' +
     '</div>' +
-    '<label class="fld"><span>הערות</span><textarea class="inp" id="d-notes">' + esc(d ? d.notes || '' : '') + '</textarea></label>' +
+    '<label class="fld"><span>הערות</span>' + richHTML('d-notes', d ? d.notes : '', { cls: 'inp' }) + '</label>' +
     // תאריכים נוספים — סגור בפתיחה, ולחיצה על הכותרת פותחת
     '<div class="fld dx"><button type="button" class="dx-toggle" data-act="dx-toggle" aria-expanded="false">תאריכים נוספים<span class="cnt" id="dx-n">' + _dates.length + '</span>' +
       '<span class="chev">' + icon('down') + '</span></button><div class="dx-body" hidden><div id="dx-wrap">' + datesListHTML() + '</div>' +

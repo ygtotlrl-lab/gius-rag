@@ -179,6 +179,7 @@ tbody tr.click{cursor:pointer}
 }
 .inp:focus,.combo-q:focus{border-color:var(--brand-ink);box-shadow:0 0 0 3px var(--brand-soft)}
 textarea.inp{resize:vertical;min-height:78px;line-height:var(--lh-4)}
+.rich.inp{min-height:78px;line-height:var(--lh-4);height:auto}
 select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--text-3) 50%),
   linear-gradient(135deg,var(--text-3) 50%,transparent 50%);
   background-position:12px calc(50% - 2px),17px calc(50% - 2px);

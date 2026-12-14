@@ -2,6 +2,7 @@
 // רשומה לכל משתמש, יום וחלון (`gr_journal`: owner · jday · section · body); נשמרת בהפסקת הקלדה, וציור המסך אינו דורס שדה שמקלידים בו.
 // היומן אישי — כל משתמש רואה וכותב את שלו (`owner` = המייל שנכנס בו), והחלונות שלו — מ-`journal_sections` שבהגדרות, ובלעדיו הקטגוריות.
 // המנהל — בורר «היומן של»: היומן של כל משתמש, לקריאה בלבד (`state.jWho`); הכתיבה — רק ביומן של עצמו.
+import { richHTML, richShow } from '../../core/rich.js';
 import { esc } from '../../core/ui.js';
 import { gauthIsAdmin, gauthUser } from '../../core/gauth.js';
 import { dayAdd, dayNoon, dayToday } from '../../core/util.js';
@@ -95,9 +96,8 @@ function viewJournal() {
     var gen = sec === JN_GENERAL || sec.indexOf('משימות') === 0;
     return '<div class="jn-win' + (gen ? ' gen' : '') + (body.trim() ? ' has' : '') + '">' +
       '<h3>' + icon(gen ? 'tasks' : 'tag') + esc(sec) + '</h3>' +
-      '<textarea data-inp="j-body" data-day="' + esc(day) + '" data-sec="' + esc(sec) + '"' +
-        (jnMine() ? ' placeholder="טקסט חופשי…"' : ' readonly placeholder="לא נכתב"') + ' aria-label="' + esc(sec) + '">' +
-        esc(body) + '</textarea></div>';
+      richHTML('', body, { cls: 'jn-txt', ro: !jnMine(), ph: jnMine() ? 'טקסט חופשי…' : 'לא נכתב', label: sec,
+        attrs: 'data-inp="j-body" data-day="' + esc(day) + '" data-sec="' + esc(sec) + '"' }) + '</div>';
   }).join('') + '</section>';
   return h;
 }
@@ -124,7 +124,7 @@ function journalShare(day) {
   var order = jnWindows();
   rows.sort(function (a, b) { return order.indexOf(a.section) - order.indexOf(b.section); });
   var body = rows.length ? rows.map(function (r) {
-    return '<h3>' + esc(r.section) + '</h3><p>' + esc(String(r.body).trim()) + '</p>';
+    return '<h3>' + esc(r.section) + '</h3><p>' + richShow(String(r.body).trim()) + '</p>';
   }).join('') : '<p>לא נכתב היום ביומן</p>';
   var who = jnWhoName();
   snapShare('<div class="snap-hd"><small>יומן עבודה · ' + esc(self.APP.shortName || '') + (who ? ' · ' + esc(who) : '') + '</small><h2>' + esc(jnDayTitle(day)) + '</h2></div>' +

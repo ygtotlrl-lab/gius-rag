@@ -1,4 +1,5 @@
 // app/screens/tasks.js — המשימות: אחראי ⟵ «בעבודה» פרוסה בחלקים ⟵ «הושלמו» ו«לא רלוונטיות» בכפתורים
+import { richHTML, richShow } from '../../core/rich.js';
 import { pendTag } from '../../core/sync.js';
 import { ask, esc, openModal, toast } from '../../core/ui.js';
 import { dayAdd, dayToday } from '../../core/util.js';
@@ -122,7 +123,7 @@ function taskRowHTML(t) {
         (subs.length ? '<span class="tk-prog' + (nDone === subs.length ? ' all' : '') + '">' + icon('check') + nDone + '/' + subs.length + '</span>' : '') +
         (t.due_date ? '<span class="due' + (t.stage === RUN ? dueCls(t.due_date) : '') + '">' + icon('calendar') + esc(dueLabel(t)) + '</span>' : '') +
         (t.repeat ? '<span class="tk-rep" title="' + esc(repeatLabel(t.repeat)) + '">' + icon('repeat') + esc(repeatLabel(t.repeat)) + '</span>' : '') + '</div>' +
-      '<small class="tk-meta">' + esc([t.note, made ? 'נוצרה ' + made : ''].filter(Boolean).join(' · ')) + '</small>' +
+      '<small class="tk-meta">' + [t.note ? richShow(t.note) : '', made ? 'נוצרה ' + esc(made) : ''].filter(Boolean).join(' · ') + '</small>' +
       subsHTML(t) +
     '</div>' +
     '<button class="task-star' + (t.starred ? ' on' : '') + '" data-act="task-star" data-id="' + esc(t.client_id) +
@@ -371,7 +372,7 @@ function formTask(t) {
     '<div class="fld"><span>תאריך, שעה וחזרה</span>' +
       '<button type="button" class="inp dt-btn" data-act="dtp-open">' + icon('calendar') + '<span id="k-dt-sum">' + esc(dtSummary()) + '</span></button>' +
       '<div id="k-dtp" class="dtp" hidden></div></div>' +
-    '<label class="fld"><span>הערות</span><textarea class="inp" id="k-note">' + esc(t ? t.note || '' : '') + '</textarea></label>' +
+    '<label class="fld"><span>הערות</span>' + richHTML('k-note', t ? t.note : '', { cls: 'inp' }) + '</label>' +
     '<div class="fld"><span>תת-משימות</span><div id="k-subs" class="sub-eds">' + (t ? subsOf(t) : []).map(subEdHTML).join('') + '</div>' +
       '<button type="button" class="btn ghost sm sub-add" data-act="sub-add">' + icon('plus') + 'תת-משימה</button></div>',
     '<button class="btn ghost" data-act="modal-close">ביטול</button>' +

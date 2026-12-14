@@ -1,4 +1,5 @@
 // app/screens/notes.js — פתקים: לוח פתקים בצבעים, בסדר שנגרר
+import { richHTML, richRead, richShow } from '../../core/rich.js';
 import { pendTag } from '../../core/sync.js';
 import { dragDef, dragOrder, esc } from '../../core/ui.js';
 import { NOTE_COLORS } from '../constants.js';
@@ -15,7 +16,7 @@ function viewNotes() {
       '<span class="grip" data-grip aria-hidden="true">⣿</span>' +
       '<button class="note-open" data-act="note-edit" data-id="' + esc(n.client_id) + '">' +
         '<b>' + esc(n.title || 'ללא כותרת') + pendTag(pendRowKey('gr_notes', n.client_id)) + '</b>' +
-        '<span class="note-body">' + esc(n.body || '') + '</span></button>' +
+        '<span class="note-body">' + richShow(n.body) + '</span></button>' +
     '</article>';
   }).join('') + '</div>';
   return h + '</section>';
@@ -51,7 +52,7 @@ function formNote(n) {
       (n ? '<button class="nf-btn nf-del" data-act="note-del" data-id="' + esc(n.client_id) + '">מחיקה</button>' : '') +
     '</div>' +
     '<input class="nf-title" id="n-title" placeholder="כותרת" aria-label="כותרת" value="' + esc(_nf.title) + '">' +
-    '<textarea class="nf-body" id="n-body" placeholder="פתק…" aria-label="טקסט">' + esc(_nf.body) + '</textarea>' +
+    richHTML('n-body', _nf.body, { cls: 'nf-body', ph: 'פתק…', label: 'טקסט' }) +
     '<div class="swatches nf-colors" role="radiogroup" aria-label="צבע">' + NOTE_COLORS.map(function (c) {
       return '<label class="sw nc-' + c + '"><input type="radio" name="n-color" data-chg="note-color" value="' + c + '"' + (c === cur ? ' checked' : '') + ' aria-label="' + c + '"></label>';
     }).join('') + '</div>' +
@@ -72,7 +73,7 @@ function closeNoteFull(save) {
   var el = document.getElementById('note-full'), nf = _nf, row = null;
   if (el && nf && save) {
     var c = $('input[name="n-color"]:checked');
-    row = { title: val('n-title'), body: $('#n-body') ? $('#n-body').value : '', color: c ? c.value : nf.color };
+    row = { title: val('n-title'), body: richRead('n-body'), color: c ? c.value : nf.color };
   }
   if (el) el.remove();
   _nf = null;

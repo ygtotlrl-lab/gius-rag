@@ -411,7 +411,7 @@ var _gSnap = new WeakMap();
 var KSAVE = '[data-ksave]:not([data-noguard])';
 function _fState(box) {
   if (!box) return '';
-  return Array.prototype.map.call(box.querySelectorAll('input,select,textarea'), function (el) {
+  return Array.prototype.map.call(box.querySelectorAll('input,select,textarea,[data-rich]'), function (el) {
     return el.type === 'checkbox' || el.type === 'radio' ? (el.checked ? '1' : '0') : el.value;
   }).join('\u0001');
 }
@@ -999,7 +999,7 @@ function lookupDragApply(list, kind) {
 
 // ייצוא בשם ולא default — שם שנעלם נשבר בטעינה, ו-default היה נבלע בשקט.
 // ── מספור אוטומטי בשדה טקסט חופשי ──
-// בכל textarea: שורה שנפתחת ב«1. » (או «1) », «- », «• ») — Enter פותח את השורה הבאה במספר הבא (או באותו סימן);
+// בכל textarea (ובשדה העשיר — core/rich.js, באותו כלל): שורה שנפתחת ב«1. » (או «1) », «- », «• ») — Enter פותח את השורה הבאה במספר הבא (או באותו סימן);
 // Enter בשורה שיש בה רק המספר — מסיים את הרשימה ומוחק אותו. Shift+Enter — שורה רגילה. השינוי יורה input, כדי שהשמירה תתפוס אותו.
 function listAutoKey(e) {
   if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.defaultPrevented) return;
