@@ -364,7 +364,7 @@ function formDonor(d) {
       '</div><div class="f2 f2-tight dp-pair">' + datePairHTML('dx', '', { empty: true, start: '1980-01-01' }) + '</div>' +
       '<button type="button" class="btn ghost" data-act="dx-add">' + icon('plus') + 'הוספת תאריך</button></div></div></div>' +
     affChipsHTML(d) +
-    '<label class="fld chk star-chk"><input type="checkbox" id="d-star"' + (d && d.starred ? ' checked' : '') + '><span>' + icon('star') + 'כרטיס בכוכב — VIP</span></label>' +
+    '<label class="star-pick"><input type="checkbox" id="d-star"' + (d && d.starred ? ' checked' : '') + '>' + icon('star') + '<span>VIP</span></label>' +
     '<label class="fld chk"><input type="checkbox" id="d-general"' + (d && d.is_general ? ' checked' : '') + '><span>כרטיס כללי — מגבית, פרויקט וכדומה; מוצג בנפרד בתחתית הרשימה</span></label>',
     '<button class="btn ghost" data-act="modal-close">ביטול</button>' +
     (d ? '<button class="btn danger" data-act="donor-del" data-id="' + esc(d.client_id) + '">מחיקה</button>' : '') +

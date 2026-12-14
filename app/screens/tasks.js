@@ -358,7 +358,7 @@ function formTask(t) {
   if (who && names.indexOf(who) < 0) names = names.concat([who]);
   openModal(t ? TTL_TASK_EDIT : TTL_TASK_NEW,
     '<label class="fld"><span>משימה *</span><input class="inp" id="k-title" value="' + esc(t ? t.title : '') + '"></label>' +
-    '<label class="fld chk star-chk"><input type="checkbox" id="k-star"' + (t && t.starred ? ' checked' : '') + '><span>' + icon('star') + 'עדיפות</span></label>' +
+    '<label class="star-pick"><input type="checkbox" id="k-star"' + (t && t.starred ? ' checked' : '') + '>' + icon('star') + '<span>מועדפים</span></label>' +
     '<div class="f2">' +
       '<label class="fld"><span>אחראי</span><select class="inp" id="k-who">' + names.map(function (w) {
         return '<option' + (w === who ? ' selected' : '') + '>' + esc(w) + '</option>';

@@ -158,8 +158,11 @@
 /* החיפוש וכפתור הייצוא בשורה אחת */
 .tk-tools{display:flex;align-items:center;gap:var(--sp-6)}
 .tk-tools .search-box{flex:1;min-width:0}
-.star-chk > span{display:flex;align-items:center;gap:var(--sp-3)}
-.star-chk .ico{width:18px;height:18px;color:var(--gold);fill:currentColor}
+.star-pick{display:flex;align-items:center;gap:var(--sp-3);width:max-content;margin-bottom:var(--sp-5);cursor:pointer;font-weight:600;color:var(--text-2)}
+.star-pick input{position:absolute;opacity:0;width:1px;height:1px}
+.star-pick .ico{width:28px;height:28px;color:var(--gold)}
+.star-pick input:checked + .ico{fill:currentColor}
+.star-pick input:focus-visible + .ico{outline:2px solid var(--brand-fill);outline-offset:2px;border-radius:6px}
 /* «הושלמו» · «לא רלוונטי» — שני כפתורים בחצאים */
 .tk-more{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4);margin-bottom:var(--sp-6)}
 .tk-more-btn{display:flex;align-items:center;gap:var(--sp-3);background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:var(--sp-4) var(--sp-5);
