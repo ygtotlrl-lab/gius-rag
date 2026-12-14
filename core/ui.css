@@ -363,3 +363,8 @@ select:not([multiple]):not([size]){min-width:0;max-width:100%;-webkit-appearance
 .rich{display:block;min-height:4.8em;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text;text-align:start;outline:none}
 .rich:empty::before{content:attr(data-ph);color:var(--text-3);pointer-events:none}
 .rich b{font-weight:700}
+.rich-box{position:relative}
+.rich-bar{position:absolute;inset-inline-end:0;bottom:calc(100% + 4px);display:none;gap:4px;z-index:2}
+.rich-box:focus-within .rich-bar{display:flex}
+.rich-cmd{width:30px;height:28px;padding:0;border:1px solid var(--border,#d6dbe3);border-radius:8px;background:var(--card,#fff);color:var(--text,#1e2633);font:inherit;font-size:15px;line-height:1;cursor:pointer}
+.rich-cmd.on{background:var(--brand-soft,#e3eef0);border-color:var(--brand-fill,#1e6f78)}

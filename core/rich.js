@@ -37,12 +37,16 @@ function richShow(v) {
 }
 
 // השדה. id · הערך השמור · opts: cls (מחלקות נוספות) · ph (טקסט ממלא) · label · attrs (מאפיינים נוספים כמחרוזת) · ro (לקריאה בלבד).
+// מעל השדה, בפינה, כשהוא בפוקוס — B ו-U: לטלפון, שאין בו מקלדת לקיצורים, ולמי שמעדיף ללחוץ.
+var BAR = '<span class="rich-bar" aria-hidden="true">' +
+  '<button type="button" tabindex="-1" class="rich-cmd" data-rich-cmd="bold" title="הדגשה (Ctrl+B)"><b>B</b></button>' +
+  '<button type="button" tabindex="-1" class="rich-cmd" data-rich-cmd="underline" title="קו תחתון (Ctrl+U)"><u>U</u></button></span>';
 function richHTML(id, v, opts) {
   opts = opts || {};
-  return '<div class="rich' + (opts.cls ? ' ' + opts.cls : '') + '"' + (id ? ' id="' + esc(id) + '"' : '') +
+  return '<div class="rich-box">' + (opts.ro ? '' : BAR) + '<div class="rich' + (opts.cls ? ' ' + opts.cls : '') + '"' + (id ? ' id="' + esc(id) + '"' : '') +
     ' contenteditable="' + (opts.ro ? 'false" aria-readonly="true' : 'true') + '" role="textbox" aria-multiline="true" data-rich' +
     (opts.ph ? ' data-ph="' + esc(opts.ph) + '"' : '') + (opts.label ? ' aria-label="' + esc(opts.label) + '"' : '') +
-    (opts.attrs ? ' ' + opts.attrs : '') + '>' + richShow(v) + '</div>';
+    (opts.attrs ? ' ' + opts.attrs : '') + '>' + richShow(v) + '</div></div>';
 }
 
 // השדה ⟵ הערך לשמירה: בלי עיצוב — טקסט פשוט, שורה לכל שורה; עם עיצוב — b · u · br בלבד.
@@ -63,6 +67,15 @@ function richPlain(v) {
   var d = document.createElement('div');
   d.innerHTML = richShow(v).replace(/<br>/g, '\n');
   return d.textContent;
+}
+
+// הכפתור של מה שחל במקום הסמן — מסומן
+function richBarState() {
+  var el = document.activeElement;
+  if (!el || !el.hasAttribute || !el.hasAttribute('data-rich')) return;
+  el.parentNode.querySelectorAll('.rich-cmd').forEach(function (b) {
+    b.classList.toggle('on', document.queryCommandState(b.getAttribute('data-rich-cmd')));
+  });
 }
 
 // Enter — שורה חדשה, ובשורה שנפתחת ב«1. » (או «1) », «- », «• ») — הבאה במספר הבא, כמו ב-textarea (listAutoKey שבליבה);
@@ -91,6 +104,18 @@ function richEnter(el) {
 
 // הדבקה — טקסט בלבד, בלי העיצוב של המקור; ו-Enter — שורה חדשה, בלי div של הדפדפן.
 function richWire(root) {
+  // הכפתורים אינם לוקחים את הפוקוס — הבחירה שבשדה נשארת, והפקודה חלה עליה
+  root.addEventListener('pointerdown', function (e) { if (e.target.closest && e.target.closest('.rich-cmd')) e.preventDefault(); });
+  root.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.rich-cmd');
+    if (!b) return;
+    var el = b.parentNode.parentNode.querySelector('[data-rich]');
+    if (document.activeElement !== el) el.focus();
+    document.execCommand(b.getAttribute('data-rich-cmd'));
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    richBarState();
+  });
+  root.addEventListener('selectionchange', richBarState);
   root.addEventListener('paste', function (e) {
     var el = e.target.closest && e.target.closest('[data-rich]');
     if (!el) return;
@@ -103,7 +128,7 @@ function richWire(root) {
     if (!el) return;
     if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) { e.preventDefault(); richEnter(el); }
     var k = (e.ctrlKey || e.metaKey) && !e.altKey ? e.code : '';
-    if (k === 'KeyB' || k === 'KeyU') { e.preventDefault(); document.execCommand(k === 'KeyB' ? 'bold' : 'underline'); el.dispatchEvent(new Event('input', { bubbles: true })); }
+    if (k === 'KeyB' || k === 'KeyU') { e.preventDefault(); document.execCommand(k === 'KeyB' ? 'bold' : 'underline'); el.dispatchEvent(new Event('input', { bubbles: true })); richBarState(); }
   });
 }
 richWire(document);

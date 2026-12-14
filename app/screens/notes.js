@@ -59,6 +59,8 @@ function formNote(n) {
   '</div>';
   document.body.appendChild(el);
   document.body.classList.add('locked');
+  // «חזור» (של הטלפון ושל הדפדפן) — סוגר את הפתק ושומר, וחוזר ללוח הרשומות
+  history.pushState({ nf: 1 }, '');
   var f = n ? $('#n-body') : $('#n-title');
   if (f) f.focus();
 }
@@ -76,6 +78,7 @@ function closeNoteFull(save) {
     row = { title: val('n-title'), body: richRead('n-body'), color: c ? c.value : nf.color };
   }
   if (el) el.remove();
+  if (el && history.state && history.state.nf) history.back();
   _nf = null;
   document.body.classList.remove('locked');
   if (!row) return;
@@ -86,6 +89,11 @@ function closeNoteFull(save) {
   if (!row.title && !row.body.trim()) return;
   return insert('gr_notes', Object.assign(row, { sort: nextSort(state.notes) }));
 }
+
+// «חזור» כשהפתק פתוח — כמו ✕: סוגר ושומר. הרשומה שבהיסטוריה כבר ירדה, ולכן הסגירה אינה חוזרת אחורה פעם נוספת.
+window.addEventListener('popstate', function () {
+  if (document.getElementById('note-full')) document.dispatchEvent(new CustomEvent('note-close'));
+});
 
 // Escape סוגר ושומר, כמו ✕ — רק כשאין חלון אישור פתוח מעליו.
 document.addEventListener('keydown', function (e) {
