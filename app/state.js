@@ -27,7 +27,7 @@ var state = {
   journal: [],
   notes: [],
   // מסך התצוגה — השורות (הקדשות והתערבויות), היום המוצג במסך הניהול, וחלון ההגדרות פתוח או סגור
-  scrRows: [], scrDay: '', scrCfg: false,
+  scrRows: [], scrDay: '', scrCfg: false, scrWedOpen: false,
   // כרטיסים ותשלומים — בכל כניסה למסך: בלי סינון, ממוין לפי א״ב, ובלי כרטיס פתוח.
   cards: { q: '', aff: '', pf: '', sort: 'abc', open: null, plOpen: null, tlOpen: false },
   // יומן העבודה — היום המוצג (ISO), והארכיון פתוח או סגור.

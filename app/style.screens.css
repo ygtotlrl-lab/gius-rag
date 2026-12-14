@@ -553,3 +553,7 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .scr-vip{margin:0;color:var(--text-2);line-height:1.8}
 .scr-sub{font-size:var(--fs-3);color:var(--brand-ink);margin:var(--sp-4) 0 var(--sp-2)}
 .chip:has(input[type=radio]:checked){background:var(--brand-soft);border-color:var(--brand-ink);color:var(--brand-ink);font-weight:650}
+.scr-row.k-wed{border-inline-start-color:var(--gold)}
+.card > h2.scr-fold{cursor:pointer}
+.card > h2.scr-fold:has(+ *){margin-bottom:var(--sp-6)}
+.card > h2.scr-fold:last-child{margin-bottom:0}

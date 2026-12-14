@@ -12,7 +12,7 @@ import { GAUTH_ACTIONS, gauthClientOpts, gauthGate, gauthHeaders, gauthUser } fr
 import { actWire, alertClose, ask, closeAsk, closeModal, comboFocus, comboInput, comboMake, comboMore, comboPick, dragCancel, dragDown, dragMove,
          dragUp, esc, lookupSeed, modalDismiss, openModal, scrollKeep, scrollPut, shellBare, swApply, swHideUpdate, toast, uiNoDialog } from '../core/ui.js';
 import { KV_TABLE, MORE, MSG_DELETE_ACT, MSG_REMOVE_ACT, MSG_DEL_DONOR, MSG_DEL_LOOKUP,
-         MSG_DEL_NOTE, MSG_DEL_DED, MSG_DEL_PAY, MSG_DEL_PLAN, MSG_DEL_PLEDGE, MSG_DEL_TASK,
+         MSG_DEL_NOTE, MSG_DEL_DED, MSG_DEL_WED, MSG_DEL_PAY, MSG_DEL_PLAN, MSG_DEL_PLEDGE, MSG_DEL_TASK,
          MSG_NEED_VALUE, MSG_VALUE_EXISTS, PUSH_TABLES, SUPABASE_ANON_KEY, SUPABASE_URL, TABLES,
          TABS, APP_FIRST_MONTH, MSG_DELETED, MSG_GOAL_DEFAULT_SAVED, MSG_GOAL_RESET, MSG_GOAL_SAVED, MSG_REMOVED, MSG_SAVED_OK, MSG_TASK_SAVED, TTL_MORE } from './constants.js';
 import { S, shell, state } from './state.js';
@@ -28,7 +28,7 @@ import { cardDial, cardNoteSave, datesToggle, datesAdd, datesDel, cardRowsHTML, 
 import { formPlan, formSuggest, planShare, savePlan, saveSuggest, viewPlan } from './screens/plan.js';
 import { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep, taskSubToggle, tasksBodyHTML, tasksShare, viewTasks } from './screens/tasks.js';
 import { closeNoteFull, formNote, noteColorPick, viewNotes } from './screens/notes.js';
-import { formCfg, formDed, formEv, saveCfg, saveDed, saveEv, scrAllToggle, scrPause, scrLinkCopy, scrLiveMount, viewScreen } from './screens/screen.js';
+import { formCfg, formDed, formEv, formWed, saveWed, saveCfg, saveDed, saveEv, scrAllToggle, scrPause, scrLinkCopy, scrLiveMount, viewScreen } from './screens/screen.js';
 import { formTarget, formTargetDefault, lookupForm, saveTarget, saveTargetDefault,
          viewSettings } from './screens/settings.js';
 
@@ -417,7 +417,10 @@ var DOM_ACTIONS = {
   'scr-day': function (el) { state.scrDay = el.dataset.day; render(); },
   'scr-ded': function (el) { formDed(el.dataset.id || ''); },
   'scr-ded-save': saver(saveDed, MSG_SAVED_OK),
-  'scr-del': function (el) { return delAsk(MSG_DEL_DED, 'gr_screen', el.dataset.id); },
+  'scr-wed': function (el) { formWed(el.dataset.id || ''); },
+  'scr-wed-save': saver(saveWed, MSG_SAVED_OK),
+  'scr-wed-fold': function () { state.scrWedOpen = !state.scrWedOpen; render(); },
+  'scr-del': function (el) { var r = findIn(state.scrRows, el.dataset.id); return delAsk(r && r.kind === 'wed' ? MSG_DEL_WED : MSG_DEL_DED, 'gr_screen', el.dataset.id); },
   'scr-ev': function (el) { formEv(el.dataset.key); },
   'scr-pause': function (el) { return scrPause(el.dataset.key, el.dataset.id).then(function () { render(); }).catch(errToast); },
   'scr-ev-save': function (el) { return runSave(function () { return saveEv(el.dataset.key); }, MSG_SAVED_OK); },

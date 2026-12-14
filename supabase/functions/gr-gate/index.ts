@@ -1,7 +1,7 @@
 // gr-gate — שער מסך התצוגה («יש קונה עולמו»): דף התצוגה (dapim/screen) קורא רק דרכו, במפתח השירות, ורק עם הקוד שבקישור.
 // הקוד נבדק בכל בקשה מול `screen_code` שבהגדרות. השער מחזיר את היום כולו — ולא את הכרטיסים: רק מה שמוצג במסך.
 // החישוב כמו במסך הניהול שבאפליקציה (app/screens/screen.js): ימי ההולדת והתאריכים שבכרטיסים לפי התאריך העברי,
-// ההתערבויות של היום (kind 'ev' — הסתרה או שעות) וההקדשות הידניות של היום (kind 'ded'); תאריך בכרטיס בלי «שם לתצוגה במסך» — מוקפא; ו«לזכות השותפים» — כרטיסי VIP.
+// ההתערבויות של היום (kind 'ev' — הסתרה או שעות) ימי הנישואין (kind 'wed') וההקדשות הידניות של היום (kind 'ded'); תאריך בכרטיס בלי «שם לתצוגה במסך» — מוקפא; ו«לזכות השותפים» — כרטיסי VIP.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const ORIGINS = ["https://ygtotlrl-lab.github.io"];
@@ -9,7 +9,7 @@ const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const KINDS = ["family", "yahrzeit", "other"];
 const DEFAULT = {
   layout: "land", secs: 10, board: "לזכות השותפים היקרים",
-  texts: { birth: "מזל טוב ליום הולדתו", family: "מזל טוב ליום ההולדת", yahrzeit: "לעילוי נשמת", other: "לזכות" } as Record<string, string>,
+  texts: { birth: "מזל טוב ליום הולדתו", family: "מזל טוב ליום ההולדת", yahrzeit: "לעילוי נשמת", other: "לזכות", wed: "מזל טוב ליום הנישואין" } as Record<string, string>,
 };
 
 function cors(req: Request) {
@@ -99,6 +99,11 @@ Deno.serve(async (req) => {
       const k = KINDS.includes(x.kind) ? x.kind : "other";
       push(k, cfg.texts[k], String(x.show).trim(), ev[d.client_id + "|" + x.id]);
     }
+  }
+  // ימי הנישואין — במסך הניהול ולא בכרטיס; חוזרים בכל שנה באותו תאריך עברי
+  for (const r of rows) {
+    if (r.kind !== "wed" || r.sday > day || !onDay(r.sday, day)) continue;
+    push("wed", cfg.texts.wed, r.body, ev["w|" + r.client_id]);
   }
   for (const r of rows) {
     if (r.kind !== "ded" || (r.donor_client_id && !live[r.donor_client_id])) continue;
