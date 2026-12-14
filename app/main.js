@@ -275,7 +275,7 @@ function findIn(list, id) {
 
 // מחיקה רכה אחרי אישור — ומחיקת אב מפילה איתה את הבנים (PC_CHILDREN).
 function delAsk(msg, table, id, done) {
-  return ask(MSG_DELETE_ACT, msg + MSG_DELETE_ACT, null, null, true).then(function (yes) {
+  return ask(MSG_DELETE_ACT, msg, MSG_DELETE_ACT, null, null, true).then(function (yes) {
     if (!yes) return;
     return softDelete(table, id).then(function () { if (done) done(); return afterSave(MSG_DELETED); }).catch(errToast);
   });
