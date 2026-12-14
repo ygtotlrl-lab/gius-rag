@@ -99,9 +99,11 @@ var MSG_NEED_TITLE = 'נא למלא כותרת';
 // מסך המשימות — החלקים של «בעבודה», בסדרם, והשאלות שבעיגול
 var TASK_SECTIONS = [['soon', 'החודש הקרוב'], ['late', 'עבר זמנן'], ['none', 'ללא תאריך'], ['later', 'מאוחר יותר']];
 var TASK_SOON_DAYS = 30;
-var MSG_TASK_DONE_Q = 'להעביר את המשימה להושלמה?';
+var MSG_TASK_DONE_PRE = 'להעביר את «';
+var MSG_TASK_DONE_POST = '» להושלמה?';
 var MSG_TASK_DONE_ACT = 'הושלמה';
-var MSG_TASK_BACK_Q = 'להחזיר את המשימה לעבודה?';
+var MSG_TASK_BACK_PRE = 'להחזיר את «';
+var MSG_TASK_BACK_POST = '» לעבודה?';
 var MSG_TASK_BACK_ACT = 'חזרה לעבודה';
 var MSG_TASK_NEXT = 'המשימה החוזרת נקבעה ל-';
 var MSG_NEED_VALUE = 'נא להזין ערך';
@@ -123,12 +125,14 @@ var MSG_DONOR_CREATED = 'הכרטיס נוצר';
 var DONOR_NEW_LABEL = '＋ כרטיס חדש';
 var DONOR_NO_PHONE = 'ללא טלפון';
 var MSG_DELETE_ACT = 'מחיקה';
+var MSG_REMOVE_ACT = 'הסרה';
 var MSG_DEL_DONOR = 'למחוק את הכרטיס? ההתחייבויות, התשלומים ושורות התכנית שלו יימחקו איתו.';
 var MSG_DEL_PLEDGE = 'למחוק את ההתחייבות? התשלומים שלה יימחקו איתה.';
 var MSG_DEL_PAY = 'למחוק את התשלום?';
 var MSG_DEL_PLAN = 'למחוק את השורה מהתכנית?';
 var MSG_DEL_TASK = 'למחוק את המשימה?';
 var MSG_DEL_NOTE = 'למחוק את הפתק?';
+var MSG_DEL_DED = 'למחוק את ההקדשה?';
 var MSG_DEL_LOOKUP = 'להסיר את הערך מהרשימה? רשומות שכבר משתמשות בו יישארו כמות שהן.';
 var MSG_MONTH_GOAL = 'יעד חודשי';
 
@@ -184,10 +188,10 @@ var MSG_GOAL_SAVED = 'היעד נשמר';
 var MSG_GOAL_RESET = 'החודש חזר ליעד הקבוע';
 var MSG_GOAL_DEFAULT_SAVED = 'היעד הקבוע נשמר';
 
-export { TASK_SECTIONS, TASK_SOON_DAYS, MSG_TASK_DONE_Q, MSG_TASK_DONE_ACT, MSG_TASK_BACK_Q, MSG_TASK_BACK_ACT, MSG_TASK_NEXT, CAT_SUGGEST, DONOR_NEW_LABEL, DONOR_NO_PHONE, EPS, KV_TABLE, LISTS, LK_AFFIL, LK_AMBASSADOR,
+export { TASK_SECTIONS, TASK_SOON_DAYS, MSG_TASK_DONE_PRE, MSG_TASK_DONE_POST, MSG_TASK_DONE_ACT, MSG_TASK_BACK_PRE, MSG_TASK_BACK_POST, MSG_TASK_BACK_ACT, MSG_TASK_NEXT, CAT_SUGGEST, DONOR_NEW_LABEL, DONOR_NO_PHONE, EPS, KV_TABLE, LISTS, LK_AFFIL, LK_AMBASSADOR,
          LK_DOMAIN, LK_METHOD, LK_PTYPE, LK_SECTION, MORE,
-         METHOD_SO, MSG_AMOUNT_POSITIVE, MSG_SO_COUNT, MSG_SO_FIRST, MSG_SO_FIRST_OVER, MSG_DELETE_ACT, MSG_DEL_DONOR,
-         MSG_DEL_LOOKUP, MSG_DEL_NOTE, MSG_DEL_PAY, MSG_DEL_PLAN, MSG_DEL_PLEDGE,
+         METHOD_SO, MSG_AMOUNT_POSITIVE, MSG_SO_COUNT, MSG_SO_FIRST, MSG_SO_FIRST_OVER, MSG_DELETE_ACT, MSG_REMOVE_ACT, MSG_DEL_DONOR,
+         MSG_DEL_LOOKUP, MSG_DEL_NOTE, MSG_DEL_DED, MSG_DEL_PAY, MSG_DEL_PLAN, MSG_DEL_PLEDGE,
          MSG_DEL_TASK, MSG_DONOR_CREATED, MSG_MONTH_GOAL, MSG_NEED_DATE,
          APP_FIRST_MONTH, MSG_PICK_DATE, MSG_NO_PHONE, MSG_PHONE_PRE, MSG_PHONE_NUM, MSG_PHONE_IL, MSG_NEED_NAME, LOAN_KINDS, MONTH_SHORT, MSG_CK_AMT, MSG_CK_COUNT, MSG_CK_FIRST, MSG_CK_SUM_PRE, MSG_LOAN_KIND, MSG_NEED_TITLE, MSG_NEED_VALUE, MSG_PICK_AMB, MSG_PICK_DONOR, MSG_PICK_SEC,
          MSG_PICK_TYPE, MSG_PLEDGE_NO_AMB, MSG_PICK_VALID_MONTH, MSG_VALUE_EXISTS, NOTE_COLORS, PLAN_KINDS,

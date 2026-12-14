@@ -4,7 +4,7 @@ import { pendTag } from '../../core/sync.js';
 import { ask, esc, openModal, toast } from '../../core/ui.js';
 import { dayAdd, dayToday } from '../../core/util.js';
 import { gauthUser } from '../../core/gauth.js';
-import { LK_DOMAIN, MSG_NEED_TITLE, MSG_TASK_BACK_ACT, MSG_TASK_BACK_Q, MSG_TASK_DONE_ACT, MSG_TASK_DONE_Q, MSG_TASK_NEXT,
+import { LK_DOMAIN, MSG_NEED_TITLE, MSG_TASK_BACK_ACT, MSG_TASK_BACK_POST, MSG_TASK_BACK_PRE, MSG_TASK_DONE_ACT, MSG_TASK_DONE_POST, MSG_TASK_DONE_PRE, MSG_TASK_NEXT,
          STAGES, TASK_SECTIONS, TASK_SOON_DAYS, TTL_TASK_EDIT, TTL_TASK_NEW } from '../constants.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
@@ -190,7 +190,8 @@ function taskStep(id) {
   var t = taskById(id);
   if (!t) return Promise.resolve();
   var toDone = t.stage === RUN;
-  return ask(toDone ? MSG_TASK_DONE_Q : MSG_TASK_BACK_Q, t.title, toDone ? MSG_TASK_DONE_ACT : MSG_TASK_BACK_ACT, toDone ? 'ok' : null).then(function (yes) {
+  return ask(toDone ? MSG_TASK_DONE_ACT : MSG_TASK_BACK_ACT, toDone ? MSG_TASK_DONE_PRE + t.title + MSG_TASK_DONE_POST : MSG_TASK_BACK_PRE + t.title + MSG_TASK_BACK_POST,
+    toDone ? MSG_TASK_DONE_ACT : MSG_TASK_BACK_ACT, toDone ? 'ok' : null).then(function (yes) {
     if (!yes) return false;
     if (!toDone) return update(TBL, t.client_id, { stage: RUN }).then(function () { return true; });
     var nx = t.repeat && t.due_date ? repeatNext(t.due_date, t.repeat) : null;
