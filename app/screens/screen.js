@@ -21,8 +21,7 @@ var SCR_KINDS = { birth: 'יום הולדת', family: 'יום הולדת במש�
 // ברירת המחדל — כמו ב«יש קונה עולמו», ונערכת בהגדרות המסך
 var SCR_DEFAULT = {
   layout: 'port', secs: 10, title: 'הפעילות במרכז החסד', sub: 'מוקדשת היום, {תאריך},', board: 'לזכות השותפים היקרים',
-  texts: { birth: 'מזל טוב ליום הולדתו', family: 'מזל טוב ליום ההולדת', yahrzeit: 'לעילוי נשמת', other: 'לזכות', wed: 'מזל טוב ליום הנישואין' },
-  presets: ['לעילוי נשמת', 'לרפואה שלמה של', 'להצלחת', 'לזכות', 'מזל טוב ליום הולדתו', 'מזל טוב ליום הולדתה', 'לשמחת', 'הקידוש בשבת זו נתרם על ידי']
+  texts: { birth: 'מזל טוב ליום הולדתו', family: 'מזל טוב ליום ההולדת', yahrzeit: 'לעילוי נשמת', other: 'לזכות', wed: 'מזל טוב ליום הנישואין' }
 };
 var MSG_SCR_NEED_TEXT = 'נא למלא כותרת או שם';
 var MSG_SCR_TIMES = 'שעת הסיום — אחרי שעת ההתחלה';
@@ -41,8 +40,7 @@ function scrCfg() {
     sub: c.sub != null ? String(c.sub) : SCR_DEFAULT.sub,
     secs: Math.min(60, Math.max(4, +c.secs || SCR_DEFAULT.secs)),
     board: c.board != null ? String(c.board) : SCR_DEFAULT.board,
-    texts: Object.assign({}, SCR_DEFAULT.texts, c.texts || {}),
-    presets: Array.isArray(c.presets) && c.presets.length ? c.presets : SCR_DEFAULT.presets
+    texts: Object.assign({}, SCR_DEFAULT.texts, c.texts || {})
   };
 }
 
@@ -206,10 +204,9 @@ function hoursRead() {
 
 // ── הקדשה ידנית ──
 function formDed(id) {
-  var r = id ? state.scrRows.filter(function (x) { return x.client_id === id; })[0] : null, cfg = scrCfg();
+  var r = id ? state.scrRows.filter(function (x) { return x.client_id === id; })[0] : null;
   openModal(r ? 'עריכת הקדשה' : 'הקדשה חדשה',
-    '<label class="fld"><span>כותרת</span><input class="inp" id="sc-head" list="sc-presets" value="' + esc(r ? r.head : '') + '" placeholder="נוסח מוכן או טקסט חופשי">' +
-      '<datalist id="sc-presets">' + cfg.presets.map(function (p) { return '<option value="' + esc(p) + '">'; }).join('') + '</datalist></label>' +
+    '<label class="fld"><span>כותרת</span><input class="inp" id="sc-head" value="' + esc(r ? r.head : '') + '"></label>' +
     '<div class="fld"><span>שם</span>' + comboHTML('donor-screen', { id: 'sc-donor', label: 'שם — חיפוש כרטיס או שם חופשי', placeholder: 'חיפוש כרטיס או שם חופשי…',
       picked: r && (r.donor_client_id || r.body) ? { value: r.donor_client_id || '', label: r.donor_client_id && donorById(r.donor_client_id) ? donorById(r.donor_client_id).name : r.body } : null }) + '</div>' +
     '<div class="f2 f2-tight dp-pair">' + datePairHTML('sd', r ? r.sday : (state.scrDay || dayToday()), {}) + '</div>' +
@@ -299,8 +296,7 @@ function formCfg() {
     kinds.map(function (k) {
       return '<label class="fld"><span>' + esc(SCR_KINDS[k]) + '</span><input class="inp" id="sc-t-' + k + '" value="' + esc(c.texts[k]) + '"></label>';
     }).join('') +
-    '<label class="fld"><span>כשאין אירוע — ושם מהשותפים מתחלף</span><input class="inp" id="sc-board" value="' + esc(c.board) + '"></label>' +
-    '<label class="fld"><span>נוסחים מוכנים להקדשה — שורה לכל נוסח</span><textarea class="inp" id="sc-presets-txt" rows="5">' + esc(c.presets.join('\n')) + '</textarea></label>',
+    '<label class="fld"><span>כשאין אירוע — ושם מהשותפים מתחלף</span><input class="inp" id="sc-board" value="' + esc(c.board) + '"></label>',
     '<button class="btn ghost" data-act="modal-close">ביטול</button>' +
     '<button class="btn" data-act="scr-cfg-save" data-ksave>' + icon('save') + 'שמירה</button>', 'settings');
 }
@@ -312,8 +308,7 @@ function saveCfg() {
     title: val('sc-title').trim(),
     sub: val('sc-sub').trim(),
     board: val('sc-board').trim(),
-    texts: {},
-    presets: val('sc-presets-txt').split('\n').map(function (x) { return x.trim(); }).filter(Boolean)
+    texts: {}
   };
   ['birth', 'family', 'yahrzeit', 'other', 'wed'].forEach(function (k) { c.texts[k] = val('sc-t-' + k).trim(); });
   return upsertBy(KV_TABLE, { key: SCR_CFG_KEY, value: JSON.stringify(c) });
