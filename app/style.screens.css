@@ -156,8 +156,10 @@
 .tk-chips .due{display:inline-flex;align-items:center;gap:3px}
 .tk-chips .ico{width:12px;height:12px}
 /* החיפוש וכפתור הייצוא בשורה אחת */
-.tk-tools{display:flex;align-items:center;gap:var(--sp-3)}
+.tk-tools{display:flex;align-items:center;gap:var(--sp-6)}
 .tk-tools .search-box{flex:1;min-width:0}
+.star-chk > span{display:flex;align-items:center;gap:var(--sp-3)}
+.star-chk .ico{width:18px;height:18px;color:var(--gold);fill:currentColor}
 /* «הושלמו» · «לא רלוונטי» — שני כפתורים בחצאים */
 .tk-more{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4);margin-bottom:var(--sp-6)}
 .tk-more-btn{display:flex;align-items:center;gap:var(--sp-3);background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:var(--sp-4) var(--sp-5);

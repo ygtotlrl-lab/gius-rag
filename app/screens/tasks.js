@@ -8,7 +8,7 @@ import { LK_DOMAIN, MSG_NEED_TITLE, MSG_TASK_BACK_ACT, MSG_TASK_BACK_Q, MSG_TASK
 import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { snapShare } from '../../core/snap.js';
-import { assigneeList, assigneeNames, dmyDate, emptyBox, gSortTasks, insert, lookupLabels, nextSort, nullable, pendRowKey,
+import { assigneeList, assigneeNames, checked, dmyDate, emptyBox, gSortTasks, insert, lookupLabels, nextSort, nullable, pendRowKey,
          selectHTML, update, val } from '../domain.js';
 
 var TBL = 'gr_tasks';
@@ -417,9 +417,9 @@ function saveTask(id) {
   if (rep && rep.end === 'count' && !rep.left) rep.left = rep.count;
   var row = { title: title, assignee: val('k-who'), stage: val('k-stage'), domain: nullable(val('k-domain')),
               due_date: nullable(d.date || ''), due_time: d.date ? nullable(d.time || '') : null, repeat: rep,
-              note: nullable(val('k-note')), subtasks: readSubs() };
+              note: nullable(val('k-note')), subtasks: readSubs(), starred: checked('k-star') };
   if (id) return update(TBL, id, row);
-  return insert(TBL, Object.assign(row, { sort: nextSort(state.tasks), starred: false }));
+  return insert(TBL, Object.assign(row, { sort: nextSort(state.tasks) }));
 }
 
 export { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep,
