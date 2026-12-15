@@ -308,11 +308,11 @@ async function authRevalidate() {
 }
 
 // ── כתיבת משתמש ──
-// upsert ליצירה ו-update לעריכה, ואין להחליף — Postgres בודק not null על השורה המועמדת לפני ON CONFLICT, ולכן upsert חלקי נופל.
-// התשובה מוחזרת ולא נזרקת — supabase-js אינו זורק בכשל, ו-USER_CFG.after מכריע.
+// insert ליצירה ו-update לעריכה, ואין להחליף — upsert דורש SELECT על הטביעה (ON CONFLICT קורא את EXCLUDED), והטביעה סגורה לקריאה;
+// ו-update חלקי ליצירה היה נופל ב-not null. התשובה מוחזרת ולא נזרקת — supabase-js אינו זורק בכשל, ו-USER_CFG.after מכריע.
 function _writeUserSend(body, key) {
   var q = key == null
-    ? app.USER_CFG.from().upsert(body, { onConflict: 'client_id' })
+    ? app.USER_CFG.from().insert(body)
     : app.USER_CFG.from().update(body).eq('client_id', key);
   // .select() בשני המסלולים — הקורא צריך את השורה כפי שנשמרה, כולל עמודות שהמסד מילא, ולא כפי שנשלחה;
   // בעמודות הגלויות בלבד — הטביעה סגורה לקריאה, ו-select() מלא היה נדחה.
