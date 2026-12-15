@@ -9,6 +9,7 @@ import { app, fnUrl } from './util.js';
 import { lsGet, lsSet, lsSpace } from './storage.js';
 import { closeModal, esc, openModal, toast } from './ui.js';
 import { shellIcon } from './icons.js';
+import { usageStart, usageStop } from './usage.js';
 
 // המקור משותף לכל האפליקציות — המפתחות נושאים את מזהה האפליקציה
 function _k(name) { return 'push_' + name + '_' + self.APP.id; }
@@ -68,7 +69,8 @@ function pushBlocked() {
   return pushSupported() && Notification.permission === 'denied';
 }
 
-async function _post(body) {
+// keep — הבקשה נשלחת גם כשהדף יורד לרקע או נסגר (keepalive)
+async function _post(body, keep) {
   var a = {};
   try { a = _cfg().auth ? (await _cfg().auth()) || {} : {}; } catch (e) { a = {}; }
   var k = self.APP.supabase.key;
@@ -77,6 +79,7 @@ async function _post(body) {
     // זמן קצוב — בלי תשובה תוך 20 שניות הבקשה נחשבת כשל, ושום חלון אינו נשאר תקוע
     var res = await Promise.race([fetch(_gateUrl(), {
       method: 'POST',
+      keepalive: !!keep,
       headers: Object.assign({ apikey: k, Authorization: 'Bearer ' + k, 'Content-Type': 'application/json' }, a.headers || {}),
       body: JSON.stringify(Object.assign({ app: self.APP.id }, a.body || {}, body))
     }), new Promise(function (_, no) { setTimeout(function () { no(new Error('timeout')); }, 20000); })]);
@@ -160,7 +163,9 @@ function _devName() {
   return br + (os ? ' · ' + os : '');
 }
 // הכניסה נרשמת בשער (seen) — כניסה ראשונה של חשבון, או חשבון מוכר במכשיר חדש: התראה ומייל לבעלים
+// ומדידת השימוש מתחילה — אחרי כניסה מוצלחת בלבד
 async function pushSeen() {
+  usageStart();
   try { await _post({ action: 'seen', device: pushDevice(), devname: _devName() }); } catch (e) { /* */ }
 }
 // אחרי כל כניסה — הכניסה נרשמת, ואסימון שהתחלף נרשם מחדש בשקט, על שם המשתמש שנכנס; בלי שאלה למשתמש
@@ -198,8 +203,9 @@ async function pushVerify() {
   if (!r.on && pushIsOn()) return pushRefresh(true);
   return r.on;
 }
-// ביציאה — המכשיר יורד מהרשימה, ומשתמש אחר שנכנס בו אינו מקבל את ההתראות של הקודם
+// ביציאה — מדידת השימוש נסגרת, והמכשיר יורד מהרשימה: משתמש אחר שנכנס בו אינו מקבל את ההתראות של הקודם
 async function pushSignOut() {
+  await usageStop();
   if (!pushIsOn()) return;
   try { await _post({ action: 'unreg', device: pushDevice() }); } catch (e) { /* */ }
 }
@@ -308,5 +314,5 @@ var PUSH_ACTIONS = {
   'push-later': function () { _laterNow = true; _promptHide(); }
 };
 
-export { PUSH_ACTIONS, bellHTML, pushBlocked, pushDevice, pushDevices, pushDisable, pushEnable, pushIsOn, pushModal, pushOnServer, pushOpenSettings,
+export { _post as gatePost, PUSH_ACTIONS, bellHTML, pushBlocked, pushDevice, pushDevices, pushDisable, pushEnable, pushIsOn, pushModal, pushOnServer, pushOpenSettings,
          pushPrompt, pushRefresh, pushSignOut, pushSupported, pushTest, pushVerify };

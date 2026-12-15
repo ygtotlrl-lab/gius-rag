@@ -1,5 +1,5 @@
 // supabase/functions/sh-gate/index.ts — שער ההתראות והמשתמשים (Supabase Edge Function): קובץ משותף, זהה בכל ריפו ובכל פרויקט
-// רישום מכשיר להתראות (sh_push), כניסה שנחסמה (sh_auth_log), כניסה חדשה (sh_logins), אירועים מהמסד (טריגר, בסוד שב-sh_keys), ניהול טבלת המשתמשים של האפליקציה (<p>_users)
+// רישום מכשיר להתראות (sh_push), כניסה שנחסמה (sh_auth_log), כניסה חדשה (sh_logins), מדידת השימוש (sh_usage), אירועים מהמסד (טריגר, בסוד שב-sh_keys), ניהול טבלת המשתמשים של האפליקציה (<p>_users)
 // ושליחת התראה — FCM למעטפת, Web Push לדפדפן, ומייל לבעלים. במפתח השירות; המקור — הקובץ הזה, והפריסה ממנו.
 // זהות המבקש: בכניסה עם Google — אסימון הסשן של Supabase (Authorization), והמייל שבו מול <p>_users;
 // בהנהלה — אסימון השער (hr-gate, אותה חתימה), והמשתמש מ-hr_users. שליחה — רק ממפתח השירות (שערים אחרים בפרויקט).
@@ -453,6 +453,22 @@ Deno.serve(async (req) => {
     const device = String(b.device || '');
     if (!/^[A-Za-z0-9_-]{8,64}$/.test(device)) return out({ error: 'bad_request' }, 400);
     return out(await seen(app, me, device, String(b.devname || '').slice(0, 60)));
+  }
+  // מדידת השימוש — מה שהמכשיר צבר (כניסות ושניות פעילות) לכל יום, עד שבוע אחורה; המשתמש — מהשער ולא מהמכשיר
+  if (act === 'usage') {
+    const device = String(b.device || ''), kind = String(b.kind || '');
+    const days = Array.isArray(b.days) ? b.days.slice(0, 8) : [];
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(device) || ['pc', 'app', 'mobile'].indexOf(kind) < 0) return out({ error: 'bad_request' }, 400);
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date());
+    const floor = new Date(Date.parse(today) - 7 * 86400000).toISOString().slice(0, 10);
+    for (const x of days) {
+      const d = String((x && x.d) || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d < floor || d > today) continue;
+      const r = await db.rpc('sh_usage_add', { p_app: app, p_user: me.client_id, p_device: device, p_kind: kind, p_day: d,
+                                              p_opens: Number(x.o) || 0, p_seconds: Number(x.s) || 0 });
+      if (r.error) return out({ error: 'db' }, 500);
+    }
+    return out({ ok: true });
   }
   if (act === 'test') return out(await notify(app, { title: 'בדיקת התראות', body: 'ההתראות פועלות במכשיר הזה.', tag: 'test' }, false, me.client_id));
   // מי הפעיל התראות — מספר המכשירים הרשומים לכל משתמש; למנהל בלבד

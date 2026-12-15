@@ -10,6 +10,7 @@ import { lsGet, lsSet, lsRemove, lsSpace } from './storage.js';
 import { appVersionHTML, closeModal, esc, openModal, toast } from './ui.js';
 import { shellIcon } from './icons.js';
 import { PUSH_ACTIONS, bellHTML, pushDevices, pushPrompt, pushRefresh, pushSignOut } from './push.js';
+import { usageHeaders } from './usage.js';
 
 var AUTH_IDLE_MS = 30 * 864e5;          // ניתוק אחרי 30 יום בלי שימוש — בתוכנית החינמית אין זמן קצוב לסשן בשרת
 var AUTH_TOUCH_MS = 60 * 60 * 1000;     // חותמת השימוש נכתבת לכל היותר פעם בשעה
@@ -30,10 +31,11 @@ function gauthRequired() { var a = _app().auth; return !!(a && a.required === tr
 function _usersTable() { return _app().prefix + 'users'; }
 function _gateUrl() { return fnUrl('sh-gate'); }
 
-// אפשרויות הלקוח — הסשן במפתח של האפליקציה; אין הפניה ל-Google, ולכן אין מה לקלוט מהכתובת
+// אפשרויות הלקוח — הסשן במפתח של האפליקציה; אין הפניה ל-Google, ולכן אין מה לקלוט מהכתובת · וסוג המכשיר בכל בקשה (usageHeaders)
 function gauthClientOpts() {
   return { auth: { storageKey: 'sb-auth-' + _app().id, persistSession: true, autoRefreshToken: true,
-                   detectSessionInUrl: false } };
+                   detectSessionInUrl: false },
+           global: { headers: usageHeaders() } };
 }
 
 // ── המשתמש המחובר — השורה מהטבלה, ועותק במכשיר לעלייה בלי רשת ──

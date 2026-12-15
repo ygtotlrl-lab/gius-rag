@@ -31,6 +31,8 @@ create table if not exists public.sh_history (
   actor text,
   old_row jsonb,
   new_row jsonb,
+  devkind text,
+  via text,
   constraint sh_history_pkey PRIMARY KEY (id),
   constraint sh_history_op_check CHECK ((op = ANY (ARRAY['INSERT'::text, 'UPDATE'::text, 'DELETE'::text])))
 );
@@ -51,6 +53,19 @@ create table if not exists public.sh_logins (
   first_at timestamp with time zone not null default now(),
   last_at timestamp with time zone,
   constraint sh_logins_pkey PRIMARY KEY (app, user_key, device)
+);
+
+-- מדידת השימוש — כניסות וזמן פעיל, לכל משתמש, מכשיר ושעה; נכתבת רק מהשער (sh-gate, sh_usage_add)
+create table if not exists public.sh_usage (
+  app text not null,
+  user_key text not null,
+  device text not null,
+  devkind text,
+  hour timestamp with time zone not null,
+  opens integer not null default 0,
+  active_seconds integer not null default 0,
+  last_seen timestamp with time zone,
+  constraint sh_usage_pkey PRIMARY KEY (app, user_key, device, hour)
 );
 
 create table if not exists public.sh_push (
@@ -235,14 +250,30 @@ CREATE OR REPLACE FUNCTION public.sh_history_log()
  SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
+-- via — מאיפה באה הכתיבה: automation — משימה מתוזמנת (pg_cron) · model — אסימון של לקוח OAuth (המחבר של קלוד) ·
+-- gate — שער בשרת או דף ציבורי (service_role · anon) · app — משתמש מחובר באפליקציה · db — חיבור ישיר בלי אסימון.
+-- devkind — באפליקציה: הכותרת x-device-kind (pc · app · mobile), ובלעדיה לפי user-agent; ובשאר — כמו via.
 declare
   o jsonb := case when tg_op in ('UPDATE','DELETE') then to_jsonb(old) end;
   n jsonb := case when tg_op in ('INSERT','UPDATE') then to_jsonb(new) end;
+  j jsonb := auth.jwt();
+  h jsonb := nullif(current_setting('request.headers', true), '')::jsonb;
+  v text;
+  k text;
 begin
   if tg_op = 'UPDATE' and o = n then return null; end if;
-  insert into public.sh_history (table_name, row_key, op, actor, old_row, new_row)
+  v := case when current_setting('application_name', true) = 'pg_cron' then 'automation'
+            when j ->> 'client_id' is not null then 'model'
+            when j ->> 'role' in ('service_role', 'anon') then 'gate'
+            when j ->> 'role' = 'authenticated' then 'app'
+            else 'db' end;
+  k := case when v <> 'app' then v
+            when h ->> 'x-device-kind' in ('pc', 'app', 'mobile') then h ->> 'x-device-kind'
+            when h ->> 'user-agent' ~* 'android|iphone|ipad|mobi' then 'mobile'
+            when h ->> 'user-agent' is not null then 'pc' end;
+  insert into public.sh_history (table_name, row_key, op, actor, old_row, new_row, devkind, via)
   values (tg_table_name, coalesce(n, o) ->> coalesce(tg_argv[0], 'client_id'), tg_op,
-          coalesce(nullif(auth.jwt() ->> 'email', ''), current_user), o, n);
+          coalesce(nullif(j ->> 'email', ''), current_user), o, n, k, v);
   return null;
 end $function$;
 revoke all on function public.sh_history_log() from public, anon, authenticated, service_role;
@@ -317,6 +348,26 @@ revoke all on table public.sh_auth_log from anon, authenticated;
 grant all on table public.sh_auth_log to service_role;
 revoke all on sequence public.sh_auth_log_id_seq from anon, authenticated;
 grant usage, select, update on sequence public.sh_auth_log_id_seq to authenticated, service_role;
+-- הוספה לשורת השעה — מהשער בלבד: מה שנצבר היום — בשעה שבה הגיע, ומה שנצבר ביום קודם (בלי רשת) — בשעה האחרונה שלו;
+-- הערכים חסומים: כניסות עד 50 וזמן עד יממה, בקריאה ובשורה
+CREATE OR REPLACE FUNCTION public.sh_usage_add(p_app text, p_user text, p_device text, p_kind text, p_day date, p_opens integer, p_seconds integer)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  insert into public.sh_usage as u (app, user_key, device, devkind, hour, opens, active_seconds, last_seen)
+  values (p_app, p_user, p_device, p_kind,
+          case when p_day = (now() at time zone 'Asia/Jerusalem')::date then date_trunc('hour', now())
+               else (p_day + time '23:00') at time zone 'Asia/Jerusalem' end,
+          greatest(0, least(coalesce(p_opens, 0), 50)), greatest(0, least(coalesce(p_seconds, 0), 86400)), now())
+  on conflict (app, user_key, device, hour) do update
+    set devkind = excluded.devkind, opens = u.opens + excluded.opens,
+        active_seconds = least(86400, u.active_seconds + excluded.active_seconds), last_seen = now()
+$function$;
+revoke all on function public.sh_usage_add(text, text, text, text, date, integer, integer) from public, anon, authenticated, service_role;
+grant execute on function public.sh_usage_add(text, text, text, text, date, integer, integer) to service_role;
+
 revoke all on table public.sh_backup from anon, authenticated;
 grant all on table public.sh_backup to service_role;
 revoke all on sequence public.sh_backup_id_seq from anon, authenticated;
@@ -330,6 +381,8 @@ grant all on table public.sh_keys to service_role;
 revoke all on table public.sh_logins from anon, authenticated;
 grant select, insert, update on table public.sh_logins to authenticated;
 grant all on table public.sh_logins to service_role;
+revoke all on table public.sh_usage from anon, authenticated;
+grant all on table public.sh_usage to service_role;
 revoke all on table public.sh_push from anon, authenticated;
 grant all on table public.sh_push to service_role;
 revoke all on sequence public.sh_push_id_seq from anon, authenticated;
@@ -348,6 +401,7 @@ alter table public.sh_history enable row level security;
 alter table public.sh_keys enable row level security;
 alter table public.sh_logins enable row level security;
 alter table public.sh_push enable row level security;
+alter table public.sh_usage enable row level security;
 alter table public.sh_sync_log enable row level security;
 drop policy if exists sh_sync_log_insert on public.sh_sync_log;
 create policy sh_sync_log_insert on public.sh_sync_log as permissive for insert to authenticated with check (( SELECT sh_is_user() AS sh_is_user));
