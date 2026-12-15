@@ -251,15 +251,16 @@ function cardShare(id) {
   var pl = gSortPledges(pledgesOfDonor(d.client_id));
   var h = contactBandHTML({ av: esc(initials(d.name)), name: d.name,
       sub: chips.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + (d.notes ? '<em class="cb-note">' + richShow(d.notes) + '</em>' : ''),
-      sum: donorSum(d) }) +
+      sum: donorSum(d, true) }) +
     '<div class="cp-bar"><h4>התחייבויות<span class="cnt">' + pl.length + '</span></h4></div>' +
     '<div class="cp-body">' + pledgeGroupsHTML(pl, true) + '</div>';
   snapShare('<div class="copen snap-card">' + h + '</div>', 'כרטיס ' + d.name);
 }
-// הסיכום שבפס — אחד לכרטיס ולתמונה
-function donorSum(d) {
+// הסיכום שבפס — אחד לכרטיס ולתמונה; בתמונה, שנשלחת לתורם — «נתרם», והיתרה בשחור מודגש ולא באדום
+function donorSum(d, img) {
   var left = donorLeft(d.client_id);
-  return [['התחייבויות', ils(donorTotal(d.client_id))], ['גבייה', ils(donorPaid(d.client_id))], ['יתרה', ils(left), 'left ' + (left > 0 ? 'bad' : 'ok')]];
+  return [['התחייבויות', ils(donorTotal(d.client_id))], [img ? 'נתרם' : 'גבייה', ils(donorPaid(d.client_id))],
+          ['יתרה', ils(left), 'left' + (left > 0 ? (img ? ' plain' : ' bad') : ' ok')]];
 }
 
 // ההתחייבויות בשני חלקים — הפתוחות למעלה, ומתחת לכותרת «הסתיימו» אלה שנגבו במלואן («בוצע»); כך גם בתמונה.
@@ -284,6 +285,7 @@ function paysHTML(tx, img) {
 
 // התחייבות — הפירוט הוא העיקר: גדול ומודגש; מעליו הסעיף והסוג בתגיות, והסטטוס בצד השני ·
 // מתחתיו פס נגבה מתוך הסכום, והנותר בולט · לחיצה פורשת את התשלומים, תחת כותרת «תשלומים».
+// בתמונה, שנשלחת לתורם — «נתרם … מתוך …», והיתרה בשחור מודגש ולא באדום.
 function pledgeRowHTML(p, img) {
   var st = pledgeStatus(p), id = esc(p.client_id), open = img || state.cards.plOpen === p.client_id;
   var tx = gSortTxns(txnsOfPledge(p.client_id)), amt = +p.amount || 0, got = collectedForPledge(p.client_id), left = leftForPledge(p);
@@ -298,9 +300,9 @@ function pledgeRowHTML(p, img) {
       '<span class="pl-title">' + esc(p.detail || p.pledge_type || p.section || '—') + '</span>' +
       (amt > 0
         ? '<span class="pl-prog"><span class="btrack' + (st === 'בוצע' ? ' ok' : '') + '"><i style="--bar-w:' + pct + '%"></i></span></span>' +
-          '<span class="pl-nums"><small>נגבה ' + ils(got) + ' מתוך ' + ils(amt) + '</small>' +
-            (left > 0 ? '<span class="pl-left"><small>נותר</small><b>' + ils(left) + '</b></span>' : '<span class="pl-left ok"><b>שולם במלואו</b></span>') + '</span>'
-        : '<span class="pl-nums"><small>ללא סכום · נגבה ' + ils(got) + '</small></span>') +
+          '<span class="pl-nums"><small>' + (img ? 'נתרם ' : 'נגבה ') + ils(got) + ' מתוך ' + ils(amt) + '</small>' +
+            (left > 0 ? '<span class="pl-left' + (img ? ' plain' : '') + '"><small>' + (img ? 'יתרה' : 'נותר') + '</small><b>' + ils(left) + '</b></span>' : '<span class="pl-left ok"><b>שולם במלואו</b></span>') + '</span>'
+        : '<span class="pl-nums"><small>ללא סכום · ' + (img ? 'נתרם ' : 'נגבה ') + ils(got) + '</small></span>') +
     '</button>';
   if (open) {
     r += '<div class="pl-body"><div class="pl-pays-h">תשלומים<span class="cnt">' + tx.length + '</span></div>' +

@@ -518,6 +518,7 @@ button.cp-av[aria-expanded="true"]{box-shadow:0 0 0 3px rgba(255,255,255,.35)}
 .pl-left{display:flex;align-items:baseline;gap:var(--sp-2);white-space:nowrap}
 .pl-left b{font-size:var(--fs-4);font-weight:800;color:var(--bad)}
 .pl-left.ok b{font-size:var(--fs-2);color:var(--ok)}
+.pl-left.plain b{color:var(--text)}
 .pl.done .pl-title{color:var(--text-2)}
 @media not all and (min-width:640px){
   .cp-bar{flex-wrap:wrap}

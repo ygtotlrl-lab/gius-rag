@@ -403,7 +403,7 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .cb-sum b{font-size:var(--fs-4);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--brand-ink)}
 .cb-sum .left b{font-size:var(--fs-5)}
 /* הסכומים בצבע האפליקציה, והחריג בצבעו: מה שנותר — אדום כשיש חוב וירוק כשאין; עלות מימון — זהב */
-.cb-sum .bad b{color:var(--bad)} .cb-sum .ok b{color:var(--ok)} .cb-sum .gold b{color:var(--gold,var(--warn))}
+.cb-sum .plain b{color:var(--text)} .cb-sum .bad b{color:var(--bad)} .cb-sum .ok b{color:var(--ok)} .cb-sum .gold b{color:var(--gold,var(--warn))}
 @media (min-width:640px){ .cb-name{font-size:var(--fs-6)} .cb-sum{padding-inline:max(var(--sp-6), calc((100% - 600px) / 2))} }
 /* בלי פעולות ובלי סיכום (הלוואה חדשה) — אוויר בתחתית הפס */
 .cb-note{font-style:italic;opacity:.9}
