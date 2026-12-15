@@ -76,7 +76,7 @@ var DAY_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי'
 // שם שאינו נמסר הוא undefined ולא שגיאה — מודול שנושא יכולת שאין לאפליקציה אינו קורא לה.
 const app = {};
 // גרסת הליבה — נרשמת בכל כניסה ביומן הסנכרון, כדי לדעת מהשרת איזה קוד רץ בכל מכשיר.
-const CORE_REV = '2026-12-15.1';
+const CORE_REV = '2026-12-15.2';
 function appConfigure(cfg) {
   Object.defineProperties(app, Object.getOwnPropertyDescriptors(cfg));
 }
@@ -91,6 +91,8 @@ var MSG_SYNC_BACK = 'הסנכרון חזר לפעול';
 var MSG_NO_DIALOG = 'שגיאה: הדיאלוג אינו זמין (#';
 var MSG_OFFLINE = 'אין חיבור לאינטרנט — הפעולה לא בוצעה';
 var MSG_STALE_CODE = 'הגרסה הזו מיושנת — יש לעדכן';
+// כשל המשיכה מהענן — בפס המצב (pendCounterText), ולא בבאנר בתוך המסך
+var MSG_PULL_STALE = 'הרענון מהענן נכשל — המוצג הוא העותק שבמכשיר';
 var MSG_SW_TIMEOUT = 'העדכון לא הושלם — נסה שוב';
 var MSG_DELETE = 'מחיקה';
 // שאלת השינויים שלא נשמרו — חלון או שורת הוספה עם כפתור שמירה, שיוצאים מהם אחרי שינוי (modalDismiss · data-guard ב-core/ui.js)
@@ -220,7 +222,7 @@ export { CORE_REV, app, appConfigure, fnUrl, readNum, sortCompare, uniqList, uni
          MSG_OFF_NO_FP, MSG_OFF_UNKNOWN, MSG_OFF_USER_WRITE,
          MSG_PASS_CHANGED_OUT, MSG_PASS_CUR_BAD, MSG_PASS_MISMATCH, MSG_PASS_LEN, MSG_LOCKED,
          MSG_PASS_UPDATE_FAIL, MSG_PASS_VERIFY_FAIL, MSG_SAVED,
-         MSG_SAVED_LOCAL, MSG_SAVE_FAIL, MSG_SERVER_ERR, MSG_STALE_CODE,
+         MSG_PULL_STALE, MSG_SAVED_LOCAL, MSG_SAVE_FAIL, MSG_SERVER_ERR, MSG_STALE_CODE,
          MSG_SWITCHED_TO, MSG_SW_TIMEOUT, MSG_SYNC_BACK,
          MSG_USER_DISABLED_OUT,
          errMsg, getDeviceId, isNetErr, kvParse, netTimeout, DAY_MONTHS, dayAdd, dayDiff, dayIso,

@@ -58,7 +58,8 @@ body.locked{overflow:hidden}
 .veil.veil-ask .sheet::before{content:none}
 .veil.veil-ask .sheet-hd{position:static;display:flex;padding:var(--sp-6) var(--sp-6) var(--sp-3);margin:0;border:0;background:none}
 .veil.veil-ask .sheet-hd h3{flex:1;margin:0;font:inherit;font-family:"Frank Ruhl Libre",serif;font-size:var(--fs-5);font-weight:800;color:var(--brand-ink)}
-.veil.veil-ask .sheet-bd{padding:0 var(--sp-6) var(--sp-5);margin:0;font-size:var(--fs-3);line-height:1.5;color:var(--text-2)}
+/* הטקסט — צמוד לתחילת השורה: לא ממורכז ולא מיושר לשני הצדדים */
+.veil.veil-ask .sheet-bd{padding:0 var(--sp-6) var(--sp-5);margin:0;font-size:var(--fs-3);line-height:1.5;color:var(--text-2);text-align:start}
 .veil.veil-ask .sheet-ft{display:flex;gap:var(--sp-4);padding:var(--sp-5) var(--sp-6) var(--sp-6);margin:0;border:0;background:none}
 .veil.veil-ask .sheet-ft button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-3);min-height:44px;font:inherit;font-weight:700;cursor:pointer;
   border-radius:var(--r-5);padding:var(--sp-5) var(--sp-6);background:var(--card);color:var(--text);border:1px solid var(--border);box-shadow:none}

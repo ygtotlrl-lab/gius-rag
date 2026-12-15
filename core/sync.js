@@ -1,6 +1,6 @@
 // core/sync.js — סנכרון, מיזוג ודחיפה
 
-import { MSG_SAVED_LOCAL, MSG_SAVE_FAIL, MSG_STALE_CODE, app, errMsg, getDeviceId, isNetErr,
+import { MSG_PULL_STALE, MSG_SAVED_LOCAL, MSG_SAVE_FAIL, MSG_STALE_CODE, app, errMsg, getDeviceId, isNetErr,
          kvParse, netTimeout } from './util.js';
 import { lsFlush, lsGet, lsKeys, lsLog, lsSet, lsWire } from './storage.js';
 import { alertHide, alertShow, closeModal, esc, pullRender, swShowUpdate, toast } from './ui.js';
@@ -515,10 +515,12 @@ function pendTag(key) {
 function pendPhrase(n) { return n === 1 ? 'פעולה אחת ממתינה לסנכרון' : n + ' פעולות ממתינות לסנכרון'; }
 function pendCounterText() {
   var n = pendCount(), off = (typeof navigator !== 'undefined' && navigator && navigator.onLine === false);
+  // ברשת שהמשיכה ממנה נכשלה — «המוצג הוא העותק שבמכשיר»; בלי רשת «אין רשת» כבר אומר זאת
+  var head = off ? 'אין רשת' : (_plStale ? MSG_PULL_STALE : '');
   // כשהסרגל מוצג, n הוא הספירה הלוגית המלאה ולא רק מה שמותר לצייר.
-  if (!n || !pendDrawCount()) return off ? 'אין רשת' : '';
+  if (!n || !pendDrawCount()) return head;
   var late = pendLateCount();
-  var s = (!late && off ? 'אין רשת · ' : '') + pendPhrase(n);
+  var s = (head && !(late && off) ? head + ' · ' : '') + pendPhrase(n);
   var old = pendOldest();
   if (old) s += ' · מלפני ' + pendFmtAge(Date.now() - old);
   return s;
@@ -567,7 +569,7 @@ function pendRender() {
     try { if (typeof app.PEND_CFG === 'object' && app.PEND_CFG.extra) extra = app.PEND_CFG.extra() || ''; } catch (e) { }
     // האייקון לפי המצב: באיחור או בלי רשת — אזהרה, ואחרת — המתנה.
     var offNow = (typeof navigator !== 'undefined' && navigator && navigator.onLine === false);
-    bar.innerHTML = stIcon(pendLateCount() || offNow ? 'warn' : 'wait') + '<span>' + esc(txt + (extra ? ' · ' + extra : '')) + '</span>';
+    bar.innerHTML = stIcon(pendLateCount() || offNow || _plStale ? 'warn' : 'wait') + '<span>' + esc(txt + (extra ? ' · ' + extra : '')) + '</span>';
     bar.className = 'statusbar';
     pendPlace();
   }
@@ -657,6 +659,13 @@ function rtyBoot() {
 
 // ── מנגנון המשיכה ──
 var PL_FALLBACK_MS = 60000; // אין שורת חותמת בענן - משיכה מלאה אחת לדקה
+// כשל המשיכה מסומן גלוי — בפס המצב, אחד לכל המסכים: הבדיקה המחזורית מסמנת ומנקה, וכך גם משיכה של מסך (pullStale)
+var _plStale = false;
+function pullStale(bad) {
+  if (_plStale === !!bad) return;
+  _plStale = !!bad;
+  pendRender();
+}
 var _plTimer = null, _plBusy = false, _plFullAt = 0, _plWired = false;
 // הרגע האחרון שבו הבדיקה המחזורית אישרה שהמראה זהה לענן — אחרי משיכה מלאה, או חותמת שלא השתנתה מאז.
 var _plOkAt = 0;
@@ -719,8 +728,8 @@ function _plFull() {
   var done = function (v) { _plBusy = false; return v; };
   try {
     return Promise.resolve(app.PL_CFG.pull()).then(
-      function () { _plFullAt = _plOkAt = Date.now(); eraNotePull(); return done(true); },
-      function () { return done(false); });
+      function () { _plFullAt = _plOkAt = Date.now(); eraNotePull(); pullStale(false); return done(true); },
+      function () { pullStale(true); return done(false); });
   } catch (e) { return Promise.resolve(done(false)); }
 }
 
@@ -735,7 +744,7 @@ function plTick() {
   var p;
   try { p = plStampRead(); } catch (e) { p = Promise.reject(e); }
   return p.then(function (r) {
-    if (!r || !r.ok) return done(false);
+    if (!r || !r.ok) { pullStale(true); return done(false); }
     try { app.PL_CFG.ok(); } catch (e) { }
     if (r.ts === null || r.ts === undefined) {
       if (Date.now() - _plFullAt >= PL_FALLBACK_MS) return _plFull();
@@ -745,8 +754,9 @@ function plTick() {
     if (ts > _plSeen()) { try { app.PL_CFG.note(ts); } catch (e) { } return _plFull(); }
     _plOkAt = Date.now();
     eraNotePull();
+    pullStale(false);
     return done(false);
-  }, function () { return done(false); });
+  }, function () { pullStale(true); return done(false); });
 }
 
 function plBoot() {
@@ -1065,5 +1075,5 @@ export { newClientId, idEq, mergeCore, mergeWinner, tombAt, tombInherit, tombKil
          pendClearMany, pendConfirmPush, pendCount, pendFailed, pendForget,
          pendHas, pendMark, pendMarkMany, pendRender, pendTag,
          PL_STAMP_KEY, plBoot, plForget, plStampRead, plStampWrite,
-         plFreshWithin, plTick, plTouch, pushDirty, pushTable,
+         plFreshWithin, plTick, plTouch, pullStale, pushDirty, pushTable,
          rtyBoot, rtyNote, runSave, sbWatch, schedulePush };
