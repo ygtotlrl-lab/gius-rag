@@ -29,8 +29,6 @@ import android.os.Build;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import androidx.core.app.NotificationManagerCompat;
-import com.google.firebase.FirebaseApp;
-import android.content.SharedPreferences;
 import com.google.firebase.messaging.FirebaseMessaging;
 import androidx.core.content.ContextCompat;
 import androidx.credentials.CredentialManager;
@@ -117,18 +115,6 @@ public class MainActivity extends ShellActivity {
         if (r == null) return;
         if (!pushAllowed()) { pushPost(r, "denied", ""); return; }
         pushChannel();
-        // אסימון של פרויקט Firebase אחר (google-services.json שהוחלף) — נמחק לפני הבקשה, אחרת השער מקבל «SenderId mismatch»
-        final SharedPreferences sp = getSharedPreferences("shell_push", MODE_PRIVATE);
-        final String sender = FirebaseApp.getInstance().getOptions().getGcmSenderId();
-        if (sender != null && !sender.equals(sp.getString("sender", null))) {
-            FirebaseMessaging.getInstance().deleteToken().addOnCompleteListener(d -> {
-                sp.edit().putString("sender", sender).apply();
-                pushToken(r);
-            });
-        } else pushToken(r);
-    }
-
-    private void pushToken(final JavaScriptReplyProxy r) {
         FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
             String t = task.isSuccessful() ? task.getResult() : null;
             pushPost(r, "granted", t == null ? "" : t);
