@@ -76,7 +76,7 @@ var DAY_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי'
 // שם שאינו נמסר הוא undefined ולא שגיאה — מודול שנושא יכולת שאין לאפליקציה אינו קורא לה.
 const app = {};
 // גרסת הליבה — נרשמת בכל כניסה ביומן הסנכרון, כדי לדעת מהשרת איזה קוד רץ בכל מכשיר.
-const CORE_REV = '2026-12-15.3';
+const CORE_REV = '2026-12-15.4';
 function appConfigure(cfg) {
   Object.defineProperties(app, Object.getOwnPropertyDescriptors(cfg));
 }
@@ -87,7 +87,6 @@ function appConfigure(cfg) {
 var MSG_SAVED = 'נשמר בהצלחה';
 var MSG_SAVED_LOCAL = 'נשמר במכשיר — יסונכרן כשתחזור הרשת';
 var MSG_SAVE_FAIL = 'השמירה נכשלה';
-var MSG_SYNC_BACK = 'הסנכרון חזר לפעול';
 var MSG_NO_DIALOG = 'שגיאה: הדיאלוג אינו זמין (#';
 var MSG_OFFLINE = 'אין חיבור לאינטרנט — הפעולה לא בוצעה';
 var MSG_STALE_CODE = 'הגרסה הזו מיושנת — יש לעדכן';
@@ -102,7 +101,6 @@ var MSG_UNSAVED_SAVE = 'שמירה';
 var MSG_UNSAVED_DROP = 'סגירה בלי שמירה';
 var MSG_FILL_ALL = 'נא למלא את כל השדות';
 var MSG_FILL_LOGIN = 'נא למלא שם משתמש וסיסמה';
-var MSG_LOAD_FAIL = 'טעינת הנתונים נכשלה — מוצג העותק שבמכשיר';
 var MSG_KV_BAD = 'ערך פגום בענן';
 var MSG_LOGIN_ERR = 'הכניסה נכשלה — ';
 var MSG_MY_PASS_TITLE = 'שינוי הסיסמה שלי';
@@ -217,13 +215,13 @@ function fnUrl(name, qs) {
 // ייצוא בשם ולא default — שם שנעלם נשבר בטעינה, ו-default היה נבלע בשקט.
 export { CORE_REV, app, appConfigure, fnUrl, readNum, sortCompare, uniqList, uniqHas,
          MSG_COMBO_MORE, MSG_DELETE, MSG_FILL_ALL, MSG_UNSAVED_DROP, MSG_UNSAVED_SAVE, MSG_UNSAVED_TEXT, MSG_UNSAVED_TITLE, MSG_FILL_LOGIN,
-         MSG_KV_BAD, MSG_LOAD_FAIL, MSG_LOGIN_ERR, MSG_MY_PASS_TITLE,
+         MSG_KV_BAD, MSG_LOGIN_ERR, MSG_MY_PASS_TITLE,
          MSG_NO_CRYPTO, MSG_NO_DIALOG, MSG_NO_MATCH, MSG_OFFLINE, MSG_OFFLINE_LOGIN, MSG_OFF_NO_CRYPTO,
          MSG_OFF_NO_FP, MSG_OFF_UNKNOWN, MSG_OFF_USER_WRITE,
          MSG_PASS_CHANGED_OUT, MSG_PASS_CUR_BAD, MSG_PASS_MISMATCH, MSG_PASS_LEN, MSG_LOCKED,
          MSG_PASS_UPDATE_FAIL, MSG_PASS_VERIFY_FAIL, MSG_SAVED,
          MSG_PULL_STALE, MSG_SAVED_LOCAL, MSG_SAVE_FAIL, MSG_SERVER_ERR, MSG_STALE_CODE,
-         MSG_SWITCHED_TO, MSG_SW_TIMEOUT, MSG_SYNC_BACK,
+         MSG_SWITCHED_TO, MSG_SW_TIMEOUT,
          MSG_USER_DISABLED_OUT,
          errMsg, getDeviceId, isNetErr, kvParse, netTimeout, DAY_MONTHS, dayAdd, dayDiff, dayIso,
          dayNoon,

@@ -4,7 +4,6 @@
 const S = {
   sb: null,
   _pulling: false,
-  _netWarned: false,
   _lastPullOk: 0,
   _gSeenTs: 0,
   _lastSeenOk: 0,

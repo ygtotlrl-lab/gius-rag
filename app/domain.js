@@ -1,9 +1,9 @@
 // app/domain.js — הסנכרון, הכתיבה המקומית, הנגזרות ורכיבי הממשק
 import { hebDate, hebDayLabel, hebNext } from '../core/hebrew.js';
-import { DAY_MONTHS, MSG_LOAD_FAIL, MSG_SYNC_BACK, dayNoon, dayToday, sortCompare } from '../core/util.js';
+import { DAY_MONTHS, dayNoon, dayToday, sortCompare } from '../core/util.js';
 import { PL_STAMP_KEY, _rowsPaged, ctxEpoch, ctxStale, errToast, idEq, mergeCore,
          newClientId, pendAll, pendClearMany, pendHas, pendMark, pendMarkMany, pendRender,
-         pushDirty, schedulePush, tombInherit, tombKill } from '../core/sync.js';
+         pullStale, pushDirty, schedulePush, tombInherit, tombKill } from '../core/sync.js';
 import { MSG_LS_FULL } from '../core/storage.js';
 import { MIRROR, mirrorSave } from '../core/mirror.js';
 import { logAction } from '../core/log.js';
@@ -411,14 +411,11 @@ function syncPull() {
       S._lastPullOk = Date.now();
       // הגיבוי היומי ותור היומן אינם תלויים במשיכה שהצליחה — אחרת כל יום בלי סנכרון מדולג.
       if (!S._gPullLogged) { S._gPullLogged = true; gSyncLog('pull', null, null); }
-      if (S._netWarned) { S._netWarned = false; toast(MSG_SYNC_BACK, null, 'good'); }
     } else {
       console.warn('[sync] נכשלו:', errs.join(', '));
-      if (!S._netWarned) {
-        S._netWarned = true;
-        toast(MSG_LOAD_FAIL, null, 'warn');
-      }
     }
+    // כשל המשיכה — בפס המצב, ולא בטוסט: מצב מתמשך ולא אירוע
+    pullStale(errs.length > 0);
     return { ok: !errs.length };
   }).catch(function (e) {
     console.warn('[sync]', e);
