@@ -453,11 +453,11 @@ function formPledge(p, donorId) {
     '<div id="p-now-box" class="p-now-box" hidden><div class="f2 f2-tight">' + whenHTML('p', null) + '</div>' +
     methodPickHTML('p', '') +
     // הו״ק — כמו בטופס התשלום: פעימות, והסכום לפעימה נגזר מסכום ההתחייבות; החודש סופר את הפעימה הראשונה בלבד.
-    '<div class="hidden" id="p-so"><div class="f2 f2-tight">' +
+    '<div class="hidden" id="p-so">' + freeHTML('p', false) + '<div id="p-so-lim"><div class="f2 f2-tight">' +
       '<label class="fld"><span>פעימות *</span><input class="inp" id="p-so-n" inputmode="numeric" data-inp="p-so"></label>' +
       '<label class="fld" id="p-so-per"><span>סכום לפעימה</span><input class="inp" id="p-so-amt" data-amt readonly tabindex="-1"></label>' +
       '<label class="fld" id="p-so-first-box" hidden><span>הפעימה הראשונה *</span><input class="inp" data-amt id="p-so-first" inputmode="decimal"></label>' +
-    '</div>' + uneqHTML('p', false) + '</div>' +
+    '</div>' + uneqHTML('p', false) + '</div></div>' +
     '<div class="chk-row"><label class="fld chk"><input type="checkbox" id="p-cleared"><span>סליקה בפועל</span></label>' +
     noInitHTML('p', false) + '</div></div>';
   openModal((p ? TTL_PLEDGE_EDIT : TTL_PLEDGE_NEW) + d.name, body,
@@ -482,7 +482,7 @@ function savePledge(id, donorId) {
   var when = now ? readWhen('p') : null;
   if (now && !when) return;
   var noInit = now && checked('p-noinit'), method = now ? nullable(val('p-method')) : null, n = null, first = null;
-  if (method === METHOD_SO) {
+  if (method === METHOD_SO && !checked('p-so-free')) {
     n = readNum($('#p-so-n'), 0);
     if (!(n >= 2 && n === Math.floor(n))) { toast(MSG_SO_COUNT, null, 'warn'); return; }
     first = readFirst('p', amount);
@@ -537,15 +537,26 @@ function readWhen(px) {
 // הו״ק — פעימות וסכום לפעימה, והסכום הכולל נגזר מהם ונעול לעריכה ישירה.
 // «הפעימות אינן שוות» — הסכום הכולל נפתח להקלדה, ובמקום הסכום לפעימה — «הפעימה הראשונה», שהחודש סופר.
 function soHTML(t, open) {
-  var has = !!t && +t.installments > 1, uneq = has && +t.first_installment > 0;
-  return '<div class="' + (open ? '' : 'hidden') + '" id="t-so"><div class="f2 f2-tight">' +
+  var has = !!t && +t.installments > 1, uneq = has && +t.first_installment > 0, free = open && !has;
+  return '<div class="' + (open ? '' : 'hidden') + '" id="t-so">' + freeHTML('t', free) + '<div id="t-so-lim"' + (free ? ' hidden' : '') + '><div class="f2 f2-tight">' +
     '<label class="fld"><span>פעימות *</span><input class="inp" id="t-so-n" inputmode="numeric" data-inp="pay-so" value="' +
       (has ? esc(t.installments) : '') + '"></label>' +
     '<label class="fld" id="t-so-per"' + (uneq ? ' hidden' : '') + '><span>סכום לפעימה *</span><input class="inp" data-amt id="t-so-amt" inputmode="decimal" data-inp="pay-so" value="' +
       (has && !uneq ? esc(monthAmount(t)) : '') + '"></label>' +
     '<label class="fld" id="t-so-first-box"' + (uneq ? '' : ' hidden') + '><span>הפעימה הראשונה *</span><input class="inp" data-amt id="t-so-first" inputmode="decimal" value="' +
       (uneq ? esc(t.first_installment) : '') + '"></label>' +
-  '</div>' + uneqHTML('t', uneq) + '</div>';
+  '</div>' + uneqHTML('t', uneq) + '</div></div>';
+}
+
+// «ללא הגבלה» — הו״ק בלי מספר פעימות: הסכום הוא הפעימה החודשית, והתשלום נשמר בלי פעימות (`installments` ריק).
+function freeHTML(px, on) {
+  return '<label class="fld chk"><input type="checkbox" id="' + px + '-so-free" data-chg="so-free" data-px="' + px + '"' + (on ? ' checked' : '') +
+    '><span>ללא הגבלה</span></label>';
+}
+function soFreeToggle(px) {
+  var on = checked(px + '-so-free'), lim = $('#' + px + '-so-lim');
+  if (lim) lim.hidden = on;
+  if (px === 't') { var a = $('#t-amount'); if (a) a.readOnly = !on && !checked('t-so-uneq'); if (!on) soSync(); }
 }
 
 function uneqHTML(px, on) {
@@ -564,7 +575,7 @@ function readFirst(px, amount) {
 
 // הסכום הכולל בטופס — פעימות × סכום לפעימה, בכל הקלדה; בפעימות שאינן שוות — מוקלד ביד.
 function soSync() {
-  if (checked('t-so-uneq')) return;
+  if (checked('t-so-uneq') || checked('t-so-free')) return;
   var n = readNum($('#t-so-n'), 0), per = readNum($('#t-so-amt'), 0), a = $('#t-amount');
   if (a && n > 0 && per > 0) amtSet(a, Math.round(n * per * 100) / 100);
 }
@@ -572,7 +583,7 @@ function soSync() {
 function soToggle(method) {
   var on = method === METHOD_SO, box = $('#t-so'), a = $('#t-amount');
   if (box) box.classList.toggle('hidden', !on);
-  if (a) a.readOnly = on && !checked('t-so-uneq');
+  if (a) a.readOnly = on && !checked('t-so-uneq') && !checked('t-so-free');
   if (on) soSync();
 }
 
@@ -613,14 +624,14 @@ function formPay(t, pledgeId, donorId) {
   if (!p) return;
   var d = donorById(p.donor_client_id);
   var amt = t ? t.amount : (leftForPledge(p) || '');
-  var so = !!t && t.method === METHOD_SO, uneq = so && +t.first_installment > 0;
+  var so = !!t && t.method === METHOD_SO, uneq = so && +t.first_installment > 0, free = so && !(+t.installments > 1);
   openModal((t ? TTL_PAY_EDIT : TTL_PAY_NEW) + (pick ? (d ? d.name : '') : (p.pledge_type || '')),
     // ההתחייבות — רוב השורה, והסכום צר בצד שמאל; בלי בורר — ההתחייבות לקריאה בלבד, באותו מקום.
     '<div class="f2-main">' + (pick ? payPickHTML(pls, p.client_id) :
       '<label class="fld"><span>התחייבות</span><input class="inp" readonly tabindex="-1" value="' +
         esc([p.pledge_type, p.section, p.detail].filter(Boolean).join(' · ')) + '"></label>') +
       '<label class="fld"><span>סכום *</span><input class="inp" data-amt id="t-amount" inputmode="decimal" value="' + esc(amt) + '"' +
-        (so && !uneq ? ' readonly' : '') + '></label>' +
+        (so && !uneq && !free ? ' readonly' : '') + '></label>' +
     '</div>' +
     // חודש · תאריך בשורה, בחצאים; אמצעי — רשת העיגולים; שתי תיבות הסימון בשורה אחת.
     '<div class="f2 f2-tight">' + whenHTML('t', t) + '</div>' +
@@ -654,7 +665,8 @@ function savePay(id, pledgeId) {
   // כל תשלום נושא שגריר — דרך ההתחייבות שלו.
   if (!p.ambassador) { toast(MSG_PLEDGE_NO_AMB, null, 'warn'); return; }
   var method = nullable(val('t-method')), n = null, amount;
-  if (method === METHOD_SO) {
+  var free = method === METHOD_SO && checked('t-so-free');
+  if (method === METHOD_SO && !free) {
     n = readNum($('#t-so-n'), 0);
     var per = readNum($('#t-so-amt'), 0);
     if (!(n >= 2 && n === Math.floor(n))) { toast(MSG_SO_COUNT, null, 'warn'); return; }
@@ -665,7 +677,7 @@ function savePay(id, pledgeId) {
     }
   } else amount = readNum($('#t-amount'), 0);
   if (!(amount > 0)) { toast(MSG_AMOUNT_POSITIVE, null, 'warn'); return; }
-  var first = method === METHOD_SO ? readFirst('t', amount) : null;
+  var first = method === METHOD_SO && !free ? readFirst('t', amount) : null;
   if (first === false) return;
   var when = readWhen('t');
   if (!when) return;
@@ -675,5 +687,5 @@ function savePay(id, pledgeId) {
   return insert('gr_txns', Object.assign(row, { donor_client_id: p.donor_client_id, pledge_client_id: p.client_id }));
 }
 
-export { cardDial, cardNoteSave, datesAdd, datesDel, datesToggle, cardRowsHTML, cardShare, formDonor, methodPick, payPledgePick, formPay, formPledge, pSoSync, saveDonor, savePay, savePledge, soSync, soUneqToggle, viewCards };
+export { cardDial, cardNoteSave, datesAdd, datesDel, datesToggle, cardRowsHTML, cardShare, formDonor, methodPick, payPledgePick, formPay, formPledge, pSoSync, saveDonor, savePay, savePledge, soFreeToggle, soSync, soUneqToggle, viewCards };
 

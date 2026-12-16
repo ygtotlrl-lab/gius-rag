@@ -9,7 +9,7 @@ import { MIRROR, mirrorSave } from '../core/mirror.js';
 import { logAction } from '../core/log.js';
 import { comboDef, comboHTML, comboSet, esc, lookupList, pullRender, shellBare, toast } from '../core/ui.js';
 import { DONOR_NEW_LABEL, DONOR_NO_PHONE, EPS, KV_TABLE, LISTS,
-         MSG_DONOR_CREATED, MSG_NEED_NAME, STAGES, TABLES } from './constants.js';
+         METHOD_SO, MSG_DONOR_CREATED, MSG_NEED_NAME, STAGES, TABLES } from './constants.js';
 import { S, shell, state } from './state.js';
 import { icon } from './icons.js';
 
@@ -505,7 +505,7 @@ function monthTxns(m) {
   return state.txns.filter(function (t) {
     if (t.txn_month === m) return true;
     var n = +t.installments || 0, i = soIndex(t, m);
-    return n > 1 && i >= 1 && i < n;
+    return n > 1 ? i >= 1 && i < n : t.method === METHOD_SO && i >= 1;
   });
 }
 // מספר הפעימה של תשלום הו״ק בחודש m — 0 בחודש שבו נרשם; −1 בשנה לועזית אחרת או לפניו
@@ -534,9 +534,10 @@ function monthAmount(t, m) {
 }
 
 // פירוט הו״ק לתצוגה — הפעימות והסכום לפעימה; בפעימות שאינן שוות — הפעימות והראשונה; ריק לתשלום רגיל.
+// ללא הגבלה — הו״ק בלי פעימות: הסכום לחודש, ונספר בכל חודש עד סוף השנה הלועזית.
 function txnSoLabel(t) {
   var n = +t.installments || 0;
-  if (!(n > 1)) return '';
+  if (!(n > 1)) return t.method === METHOD_SO ? 'ללא הגבלה · ' + ils(num(t.amount)) + ' לחודש' : '';
   return +t.first_installment > 0 ? n + ' פעימות · ראשונה ' + ils(num(t.first_installment)) : n + ' × ' + ils(monthAmount(t));
 }
 

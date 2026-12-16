@@ -88,6 +88,8 @@
 .star-ic .ico,.cp-btn.star.on .ico,.task-star.on .ico{fill:currentColor}
 .cp-btn .ico,.nf-btn .ico,.task-star .ico{width:20px;height:20px}
 .p-now-box:not([hidden]){display:contents}
+/* הו״ק — התיבות והשדות שהוא פותח, במסגרת משלהם: שאר האמצעים אינם פותחים דבר */
+#t-so:not(.hidden),#p-so:not(.hidden){border:1px solid var(--border);border-radius:var(--r-5);background:var(--card-2);padding:var(--sp-5) var(--sp-5) 0;margin-bottom:var(--sp-5)}
 
 /* ── תשלומי החודש — «קבלה»: הסכום בראש השורה, בירוק; קבוצה לכל יום; אמצעי התשלום באייקון. ── */
 
