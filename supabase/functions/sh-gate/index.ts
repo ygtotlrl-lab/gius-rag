@@ -129,7 +129,7 @@ async function sendFcm(app: string, token: string, m: Msg) {
   if (!t) return 'nokey';
   // התראה ונתונים, בעדיפות גבוהה: כשהאפליקציה ברקע או סגורה — המערכת מציגה את ההתראה בעצמה (בערוץ, בסמל ובתג של המעטפת);
   // הודעת נתונים בלבד נבלעת בטלפונים שעוצרים אפליקציה סגורה (חיסכון בסוללה). בחזית — המעטפת בונה אותה (onMessageReceived).
-  const an: Record<string, string> = { title: m.title, body: m.body, channel_id: 'alerts', icon: 'ic_stat' };
+  const an: Record<string, string> = { title: m.title, body: m.body, channel_id: 'alerts-v2', icon: 'ic_stat' };
   if (m.tag) an.tag = m.tag;
   const r = await fetch('https://fcm.googleapis.com/v1/projects/ygtotlrl-' + app + '/messages:send', { method: 'POST',
     headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },

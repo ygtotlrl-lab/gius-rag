@@ -122,7 +122,7 @@ ${A.android.push === true ? `
         </service>
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="alerts" />
+            android:value="alerts-v2" />
         <!-- התראה שהמערכת מציגה (האפליקציה סגורה) — הסמל הקטן וצבע האפליקציה, כמו זו שהמעטפת בונה -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"

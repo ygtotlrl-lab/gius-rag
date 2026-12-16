@@ -330,7 +330,7 @@ function swPushIcon(re) {
 self.addEventListener('push', function (event) {
   var m = {};
   try { m = event.data ? event.data.json() : {}; } catch (e) { m = { body: event.data ? event.data.text() : '' }; }
-  var opt = { body: m.body || '', icon: swPushIcon(/icon-192/), badge: swPushIcon(/badge-96/), dir: 'rtl', lang: 'he', data: { url: m.url || '' } };
+  var opt = { body: m.body || '', icon: swPushIcon(/icon-192/), badge: swPushIcon(/badge-96/), dir: 'rtl', lang: 'he', vibrate: [200, 100, 200], data: { url: m.url || '' } };
   if (m.tag) { opt.tag = m.tag; opt.renotify = true; }
   event.waitUntil(self.registration.showNotification(m.title || self.APP.name, opt));
 });
