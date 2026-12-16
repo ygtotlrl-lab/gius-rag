@@ -453,11 +453,11 @@ function formPledge(p, donorId) {
     '<div id="p-now-box" class="p-now-box" hidden><div class="f2 f2-tight">' + whenHTML('p', null) + '</div>' +
     methodPickHTML('p', '') +
     // הו״ק — כמו בטופס התשלום: פעימות, והסכום לפעימה נגזר מסכום ההתחייבות; החודש סופר את הפעימה הראשונה בלבד.
-    '<div class="hidden" id="p-so">' + freeHTML('p', false) + '<div id="p-so-lim"><div class="f2 f2-tight">' +
+    '<div class="hidden" id="p-so"><div id="p-so-lim"><div class="f2 f2-tight">' +
       '<label class="fld"><span>פעימות *</span><input class="inp" id="p-so-n" inputmode="numeric" data-inp="p-so"></label>' +
       '<label class="fld" id="p-so-per"><span>סכום לפעימה</span><input class="inp" id="p-so-amt" data-amt readonly tabindex="-1"></label>' +
       '<label class="fld" id="p-so-first-box" hidden><span>הפעימה הראשונה *</span><input class="inp" data-amt id="p-so-first" inputmode="decimal"></label>' +
-    '</div>' + uneqHTML('p', false) + '</div></div>' +
+    '</div>' + uneqHTML('p', false) + '</div>' + freeHTML('p', false) + '</div>' +
     '<div class="chk-row"><label class="fld chk"><input type="checkbox" id="p-cleared"><span>סליקה בפועל</span></label>' +
     noInitHTML('p', false) + '</div></div>';
   openModal((p ? TTL_PLEDGE_EDIT : TTL_PLEDGE_NEW) + d.name, body,
@@ -538,14 +538,14 @@ function readWhen(px) {
 // «הפעימות אינן שוות» — הסכום הכולל נפתח להקלדה, ובמקום הסכום לפעימה — «הפעימה הראשונה», שהחודש סופר.
 function soHTML(t, open) {
   var has = !!t && +t.installments > 1, uneq = has && +t.first_installment > 0, free = open && !has;
-  return '<div class="' + (open ? '' : 'hidden') + '" id="t-so">' + freeHTML('t', free) + '<div id="t-so-lim"' + (free ? ' hidden' : '') + '><div class="f2 f2-tight">' +
+  return '<div class="' + (open ? '' : 'hidden') + '" id="t-so"><div id="t-so-lim"' + (free ? ' hidden' : '') + '><div class="f2 f2-tight">' +
     '<label class="fld"><span>פעימות *</span><input class="inp" id="t-so-n" inputmode="numeric" data-inp="pay-so" value="' +
       (has ? esc(t.installments) : '') + '"></label>' +
     '<label class="fld" id="t-so-per"' + (uneq ? ' hidden' : '') + '><span>סכום לפעימה *</span><input class="inp" data-amt id="t-so-amt" inputmode="decimal" data-inp="pay-so" value="' +
       (has && !uneq ? esc(monthAmount(t)) : '') + '"></label>' +
     '<label class="fld" id="t-so-first-box"' + (uneq ? '' : ' hidden') + '><span>הפעימה הראשונה *</span><input class="inp" data-amt id="t-so-first" inputmode="decimal" value="' +
       (uneq ? esc(t.first_installment) : '') + '"></label>' +
-  '</div>' + uneqHTML('t', uneq) + '</div></div>';
+  '</div>' + uneqHTML('t', uneq) + '</div>' + freeHTML('t', free) + '</div>';
 }
 
 // «ללא הגבלה» — הו״ק בלי מספר פעימות: הסכום הוא הפעימה החודשית, והתשלום נשמר בלי פעימות (`installments` ריק).
