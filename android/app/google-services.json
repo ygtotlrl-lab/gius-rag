@@ -1,25 +1,37 @@
 {
   "project_info": {
-    "project_number": "1083124359240",
-    "project_id": "ygtotlrl-apps",
-    "storage_bucket": "ygtotlrl-apps.firebasestorage.app"
+    "project_number": "659286153853",
+    "project_id": "ygtotlrl-gius-rag",
+    "storage_bucket": "ygtotlrl-gius-rag.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1083124359240:android:5504b35381ddcd371fb87d",
+        "mobilesdk_app_id": "1:659286153853:android:3e0b23b919a42a000c6f14",
         "android_client_info": {
           "package_name": "com.gius.rag"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "659286153853-0l1mras4m2rlfhsrs0fhai1ek27ks5cv.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "AIzaSyC9RqoTsLJ3CW7a54OdQbzbiqMc5ZdzvOk"
+          "current_key": "AIzaSyALg04RZlRRjAYWmtSqzD5lMVJHotuhB_w"
         }
       ],
       "services": {
-        "appinvite_service": {}
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "659286153853-0l1mras4m2rlfhsrs0fhai1ek27ks5cv.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
       }
     }
   ],
