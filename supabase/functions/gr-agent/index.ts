@@ -80,7 +80,7 @@ const TOOLS = [
 const SCHEMA = [
   'donors: client_id*, name*, ambassador, phone, role, birth_date (date), dates (jsonb), notes, affiliations (text[]), starred, is_general',
   'pledges: client_id*, donor_client_id*, section* (קטגוריה), pledge_type*, detail, ambassador*, amount (≥0, 0 — ללא סכום), note',
-  'txns: client_id*, donor_client_id* (של ההתחייבות), pledge_client_id*, amount* (>0), txn_month* (YYYY-MM), txn_date (date), method, installments (≥2, בהו״ק), first_installment, cleared, not_initiated, note',
+  'txns: client_id*, donor_client_id* (של ההתחייבות), pledge_client_id*, amount* (>0), txn_month* (YYYY-MM), txn_date (date), method, installments (≥2 בהו״ק · ריק בהו״ק — ללא הגבלה), first_installment, cleared, not_initiated, note',
   'plan_items: client_id*, donor_client_id*, plan_month* (YYYY-MM), section, kind, expected, ambassador, care_date (date), note, irrelevant, sort',
   'journal: client_id*, jday* (date), section*, body — owner מתמלא מעצמו',
   'tasks: client_id*, title*, stage, assignee, domain, due_date (date), due_time, repeat (jsonb), subtasks (jsonb), starred, note, sort',
