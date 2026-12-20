@@ -147,6 +147,7 @@ async function sendWeb(sub: string, m: Msg) {
       { vapidDetails: { subject: 'mailto:ygtotlrl@gmail.com', publicKey: v.pub, privateKey: v.priv }, TTL: 86400, urgency: 'high' });
     return 'ok';
   } catch (e: any) {
+    if (!(e && (e.statusCode === 404 || e.statusCode === 410))) console.error('[web]', e && e.statusCode, String((e && e.body) || e).slice(0, 300));
     return (e && (e.statusCode === 404 || e.statusCode === 410)) ? 'gone' : 'fail';
   }
 }

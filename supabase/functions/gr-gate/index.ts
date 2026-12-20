@@ -1,7 +1,8 @@
 // gr-gate — שער מסך התצוגה («יש קונה עולמו»): דף התצוגה (dapim/screen) קורא רק דרכו, במפתח השירות, ורק עם הקוד שבקישור.
 // הקוד נבדק בכל בקשה מול `screen_code` שבהגדרות. השער מחזיר את היום כולו — ולא את הכרטיסים: רק מה שמוצג במסך.
 // החישוב כמו במסך הניהול שבאפליקציה (app/screens/screen.js): ימי ההולדת והתאריכים שבכרטיסים לפי התאריך העברי,
-// ההתערבויות של היום (kind 'ev' — הסתרה או שעות) ימי הנישואין (kind 'wed') וההקדשות הידניות של היום (kind 'ded'); תאריך בכרטיס בלי «שם לתצוגה במסך» — מוקפא; ו«לזכות השותפים» — כרטיסי VIP.
+// וימי הנישואין (kind 'wed') — כולם מושהים כברירת מחדל, ונכנסים רק כשמשוחררים ליום שלהם (kind 'ev', hidden: false — עם השעות);
+// וההקדשות הידניות של היום (kind 'ded'); תאריך בכרטיס בלי «שם לתצוגה במסך» — מוקפא; ו«לזכות השותפים» — כרטיסי VIP.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const ORIGINS = ["https://ygtotlrl-lab.github.io"];
@@ -88,8 +89,9 @@ Deno.serve(async (req) => {
   for (const r of rows) if (r.kind === "ev" && r.sday === day) ev[r.ev_key] = r;
 
   const slides: Record<string, unknown>[] = [];
-  const push = (kind: string, head: string, name: string, r: any) => {
-    if (r && r.hidden) return;
+  // אירוע מהכרטיסים ויום נישואין — רק כשמשוחרר (שורת ev בלי hidden); הקדשה — אלא אם הושהתה
+  const push = (kind: string, head: string, name: string, r: any, auto = true) => {
+    if (auto ? !r || r.hidden : r && r.hidden) return;
     slides.push({ kind, head, name, all_day: !r || r.all_day, from: r ? r.t_from : null, to: r ? r.t_to : null });
   };
   for (const d of donors) {
@@ -110,7 +112,7 @@ Deno.serve(async (req) => {
   for (const r of rows) {
     if (r.kind !== "ded" || (r.donor_client_id && !live[r.donor_client_id])) continue;
     if (r.sday !== day) continue;
-    push("ded", r.head, r.body, r);
+    push("ded", r.head, r.body, r, false);
   }
   slides.sort((a: any, b: any) => (a.all_day ? "" : a.from) < (b.all_day ? "" : b.from) ? -1 : 1);
   const vip = donors.filter((d) => d.starred && !d.is_general).map((d) => d.name).sort((a, b) => a.localeCompare(b, "he"));

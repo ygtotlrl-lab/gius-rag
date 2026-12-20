@@ -556,6 +556,11 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .scr-k{flex:none;font-size:var(--fs-1);font-weight:700;color:var(--slate);background:var(--slate-soft);border-radius:999px;padding:2px 10px}
 .scr-h{font-size:var(--fs-2);color:var(--text-2);font-variant-numeric:tabular-nums}
 .scr-vip{margin:0;color:var(--text-2);line-height:1.8}
+.scr-wsub{margin:calc(-1 * var(--sp-3)) 0 var(--sp-5);color:var(--text-3);font-size:var(--fs-2)}
+.scr-wday{display:flex;align-items:baseline;gap:var(--sp-3);margin:var(--sp-4) 0 0;font-size:var(--fs-3);color:var(--brand-ink)}
+.scr-wday:first-child{margin-top:0}
+.scr-wday span{font-size:var(--fs-2);font-weight:400;color:var(--text-3)}
+.scr-wall{margin-top:var(--sp-5);width:100%}
 .scr-sub{font-size:var(--fs-3);color:var(--brand-ink);margin:var(--sp-4) 0 var(--sp-2)}
 .chip:has(input[type=radio]:checked){background:var(--brand-soft);border-color:var(--brand-ink);color:var(--brand-ink);font-weight:650}
 .scr-row.k-wed{border-inline-start-color:var(--gold)}

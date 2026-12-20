@@ -28,7 +28,7 @@ import { cardDial, cardNoteSave, datesToggle, datesAdd, datesDel, cardRowsHTML, 
 import { formPlan, formSuggest, planShare, savePlan, saveSuggest, viewPlan } from './screens/plan.js';
 import { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep, taskSubToggle, tasksBodyHTML, tasksShare, tasksStarRefresh, tasksStarred, viewTasks } from './screens/tasks.js';
 import { closeNoteFull, formNote, noteColorPick, viewNotes } from './screens/notes.js';
-import { formCfg, formDed, formEv, formWed, saveWed, saveCfg, saveDed, saveEv, scrAllToggle, scrPause, scrLinkCopy, scrLiveMount, viewScreen } from './screens/screen.js';
+import { formCfg, formDed, formEv, formWed, saveWed, saveCfg, saveDed, saveEv, scrAllToggle, scrPause, scrLinkCopy, scrLiveMount, scrViewPut, scrWeekAll, viewScreen } from './screens/screen.js';
 import { formTarget, formTargetDefault, lookupForm, saveTarget, saveTargetDefault,
          viewSettings } from './screens/settings.js';
 
@@ -210,7 +210,9 @@ function render() {
   if (ae && ae.dataset && ae.dataset.inp === 'card-note' && $('#view').contains(ae)) return;
   // חלון כרטיס שנבנה מחדש — הגלילה שבתוכו חוזרת למקומה
   var win = $('#view .card-win'), scr = win ? scrollKeep(win) : [];
-  $('#view').innerHTML = (VIEWS[state.screen] || viewDash)();
+  var html = (VIEWS[state.screen] || viewDash)();
+  // מסך התצוגה — «עכשיו במסך» נשאר במקומו, ודף התצוגה שבתוכו אינו נטען מחדש בכל ציור
+  if (state.screen === 'screen') scrViewPut($('#view'), html); else $('#view').innerHTML = html;
   scrollPut(scr);
   if (state.screen === 'screen') scrLiveMount();
   // חלון «מועדפים» שפתוח מעל המשימות — מתעדכן עם המסך (סימון, השלמה, כוכב)
@@ -419,7 +421,8 @@ var DOM_ACTIONS = {
   'scr-wed-fold': function () { state.scrWedOpen = !state.scrWedOpen; render(); },
   'scr-del': function (el) { var r = findIn(state.scrRows, el.dataset.id); return delAsk(r && r.kind === 'wed' ? MSG_DEL_WED : MSG_DEL_DED, 'gr_screen', el.dataset.id); },
   'scr-ev': function (el) { formEv(el.dataset.key); },
-  'scr-pause': function (el) { return scrPause(el.dataset.key, el.dataset.id).then(function () { render(); }).catch(errToast); },
+  'scr-pause': function (el) { return scrPause(el.dataset.key, el.dataset.id, el.dataset.day).then(function () { render(); }).catch(errToast); },
+  'scr-week-all': function () { return scrWeekAll().then(function () { render(); }).catch(errToast); },
   'scr-ev-save': function (el) { return runSave(function () { return saveEv(el.dataset.key); }, MSG_SAVED_OK); },
   'scr-cfg': function () { formCfg(); },
   'scr-cfg-save': function () { return runSave(saveCfg, MSG_SAVED_OK); },

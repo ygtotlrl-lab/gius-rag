@@ -1,6 +1,7 @@
 // app/screens/screen.js — מסך התצוגה («יש קונה עולמו»): מה מוצג במסך בכל יום, וההגדרות שלו
-// המסך רץ לבד: ימי ההולדת, ימי ההולדת במשפחה, היארצייטים והתאריכים האחרים מהכרטיסים — לפי התאריך העברי;
-// ומכאן מתערבים רק כשצריך: הקדשה ידנית (`gr_screen`, kind 'ded'), ובאירוע אוטומטי — השהייה או שעות ליום אחד (kind 'ev').
+// האירועים — ימי ההולדת, ימי ההולדת במשפחה, היארצייטים והתאריכים האחרים מהכרטיסים, לפי התאריך העברי, וימי הנישואין —
+// מושהים כברירת מחדל, ונכנסים למסך רק כשמשחררים אותם ליום שלהם (kind 'ev', hidden: false), בשורה שלהם או ב«השבוע במסך»;
+// ובאירוע — גם שעות ליום אחד. הקדשה ידנית (`gr_screen`, kind 'ded') — במסך מרגע שנרשמה.
 // תאריך בכרטיס בלי «שם לתצוגה במסך» — מושהה, ובמקום השם «חסר פרטים», עד שמשלימים אותו בכרטיס.
 // «לזכות השותפים» שבתחתית המסך — הכרטיסים שמסומנים VIP. דף התצוגה — בריפו הדפים, דרך השער gr-gate, באותו חישוב.
 import { comboValue, esc, openModal, toast } from '../../core/ui.js';
@@ -16,6 +17,8 @@ import { comboDef, comboHTML } from '../../core/ui.js';
 var SCR_PAGE_URL = 'https://ygtotlrl-lab.github.io/dapim/screen/';
 var SCR_CFG_KEY = 'screen_cfg', SCR_CODE_KEY = 'screen_code';
 var SCR_DOW = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+// «השבוע במסך» עובר לשבוע הבא במוצאי שבת, בשעה הזו
+var SCR_WEEK_HOUR = 20;
 // הסוגים — כמו בתאריכים שבכרטיס, ויום ההולדת של בעל הכרטיס עצמו
 var SCR_KINDS = { birth: 'יום הולדת', family: 'יום הולדת במשפחה', yahrzeit: 'יארצייט', other: 'תאריך', wed: 'יום נישואין', ded: 'הקדשה' };
 // ברירת המחדל — כמו ב«יש קונה עולמו», ונערכת בהגדרות המסך
@@ -77,7 +80,7 @@ function scrSlides(day) {
   scrAutos(day).forEach(function (a) {
     var r = scrEvRow(day, a.key);
     out.push({ auto: a, row: r, kind: a.kind, head: cfg.texts[a.kind] || '', name: a.name, missing: !a.name,
-               hidden: !a.name || !!(r && r.hidden), all_day: !r || r.all_day, from: r && r.t_from, to: r && r.t_to });
+               hidden: !a.name || !r || !!r.hidden, all_day: !r || r.all_day, from: r && r.t_from, to: r && r.t_to });
   });
   state.scrRows.forEach(function (r) {
     if (r.kind !== 'ded') return;
@@ -121,6 +124,7 @@ function viewScreen() {
       '<button class="scr-act" data-act="scr-cfg">' + icon('settings') + 'הגדרות</button>' +
     '</div>' +
   '</section>';
+  h += scrWeekHTML();
   if (day === today) h += '<section class="card"><h2 class="scr-now">' + icon('screen') + 'עכשיו במסך</h2><div id="scr-live" class="scr-live ' + cfg.layout + '"></div></section>';
   h += '<section class="card"><h2>במסך ביום הזה<span class="cnt">' + shown + '</span></h2>';
   h += list.length ? '<div class="scr-list">' + list.map(scrRowHTML).join('') + '</div>' : emptyHint('אין במסך ביום הזה — רק «' + cfg.board + '»');
@@ -145,8 +149,67 @@ function scrRowHTML(s) {
     '</button>' +
     // בכל שורה — והשורה שחסרים בה פרטים מושהית עד שמשלימים בכרטיס, והכפתור שלה אינו פעיל
     (s.missing ? pauseBtnHTML('scr-pause', 'disabled', true, '', MSG_SCR_MISSING + s.auto.donor.name)
-               : pauseBtnHTML('scr-pause', s.auto ? 'data-key="' + esc(s.auto.key) + '"' : 'data-id="' + esc(id) + '"', s.hidden, s.auto ? 'השהייה ליום הזה' : 'השהייה', 'חידוש')) +
+               : pauseBtnHTML('scr-pause', s.auto ? 'data-key="' + esc(s.auto.key) + '"' : 'data-id="' + esc(id) + '"', s.hidden, s.auto ? 'השהייה ליום הזה' : 'השהייה', s.auto ? 'שחרור למסך' : 'חידוש')) +
   '</div>';
+}
+
+// ── השבוע במסך — האירועים של השבוע, מראשון עד שבת, לאישור מראש; ממוצאי שבת בשעה SCR_WEEK_HOUR — השבוע הבא ──
+function scrWeek() {
+  var today = dayToday(), dow = dayNoon(today).getDay();
+  var start = dow === 6 && new Date().getHours() >= SCR_WEEK_HOUR ? dayAdd(today, 1) : dayAdd(today, -dow), days = [];
+  for (var i = 0; i < 7; i++) { var d = dayAdd(start, i); if (d >= today) days.push(d); }
+  return { start: start, end: dayAdd(start, 6), days: days };
+}
+function scrWeekItems() {
+  var out = [];
+  scrWeek().days.forEach(function (day) {
+    scrSlides(day).forEach(function (s) { if (s.auto) out.push({ day: day, s: s }); });
+  });
+  return out;
+}
+function scrWeekHTML() {
+  var w = scrWeek(), items = scrWeekItems();
+  var pend = items.filter(function (x) { return x.s.hidden && !x.s.missing; }).length, h = '', cur = '';
+  items.forEach(function (x) {
+    if (x.day !== cur) { cur = x.day; h += '<h3 class="scr-wday">יום ' + esc(SCR_DOW[dayNoon(x.day).getDay()]) + '<span>' + esc(hebrewDate(dayNoon(x.day)) + ' · ' + dmyDate(x.day)) + '</span></h3>'; }
+    var s = x.s, k = 'data-key="' + esc(s.auto.key) + '" data-day="' + esc(x.day) + '"';
+    h += '<div class="scr-row k-' + s.kind + (s.hidden ? ' off' : '') + '">' +
+      '<button class="scr-main" data-act="scr-day" data-day="' + esc(x.day) + '">' +
+        '<span class="scr-top"><span class="scr-k">' + esc(SCR_KINDS[s.kind]) + '</span>' + (s.hidden ? pauseTagHTML('מושהה') : '') + '</span>' +
+        '<b' + (s.missing ? ' class="miss"' : '') + '>' + esc(s.missing ? SCR_MISSING : s.name) + '</b>' +
+        (s.donor && s.donor.name !== s.name ? '<em>' + esc(s.donor.name) + '</em>' : '') +
+      '</button>' +
+      (s.missing ? pauseBtnHTML('scr-pause', 'disabled', true, '', MSG_SCR_MISSING + s.auto.donor.name)
+                 : pauseBtnHTML('scr-pause', k, s.hidden, 'השהייה ליום הזה', 'שחרור למסך')) +
+    '</div>';
+  });
+  return '<section class="card"><h2>השבוע במסך<span class="cnt">' + pend + '</span></h2>' +
+    '<p class="scr-wsub">' + esc(dmyDate(w.start) + ' – ' + dmyDate(w.end)) + (pend ? ' · ממתינים לאישור ' + pend : '') + '</p>' +
+    (items.length ? '<div class="scr-list">' + h + '</div>' +
+      (pend ? '<button class="btn scr-wall" data-act="scr-week-all">' + icon('check') + 'אישור כל השבוע</button>' : '')
+                  : emptyHint('אין אירועים מהכרטיסים בשבוע הזה')) + '</section>';
+}
+// אישור כל השבוע — כל אירוע מושהה שאינו חסר פרטים משוחרר ליום שלו
+function scrWeekAll() {
+  return scrWeekItems().filter(function (x) { return x.s.hidden && !x.s.missing; })
+    .reduce(function (p, x) { return p.then(function () { return scrPause(x.s.auto.key, '', x.day); }); }, Promise.resolve());
+}
+
+// הציור — כרטיס «עכשיו במסך» נשאר במקומו, וכל השאר מתחלף סביבו: iframe שיוצא מהדף ונכנס אליו נטען מחדש,
+// והציור שאחרי כל בדיקה מחזורית היה מהבהב את דף התצוגה
+function scrViewPut(view, html) {
+  var keep = _live && _live.isConnected ? _live.closest('section') : null;
+  if (!keep || keep.parentNode !== view) { view.innerHTML = html; return; }
+  var tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  var ph = tmp.querySelector('#scr-live'), sec = ph ? ph.closest('section') : null;
+  if (!sec || sec.parentNode !== tmp) { view.innerHTML = html; return; }
+  var before = true;
+  Array.prototype.slice.call(view.childNodes).forEach(function (c) { if (c !== keep) view.removeChild(c); });
+  Array.prototype.slice.call(tmp.children).forEach(function (c) {
+    if (c === sec) { before = false; return; }
+    if (before) view.insertBefore(c, keep); else view.appendChild(c);
+  });
 }
 
 // ── עכשיו במסך — דף התצוגה עצמו, מוקטן; נטען פעם אחת ונשמר בין הציורים, ונטען מחדש כשמשהו במסך השתנה ──
@@ -169,20 +232,23 @@ function scrLiveMount() {
     _liveT = setTimeout(function () { if (_live) _live.src = SCR_PAGE_URL + '?' + Date.now() + '#' + code; }, 4000);
   }
   var wh = LIVE_W[cfg.layout];
+  box.className = 'scr-live ' + cfg.layout;
   _live.style.width = wh[0] + 'px'; _live.style.height = wh[1] + 'px';
-  box.appendChild(_live);
+  if (_live.parentNode !== box) box.appendChild(_live);
   var fit = function () { var sc = box.clientWidth / wh[0]; _live.style.transform = 'scale(' + sc + ')'; box.style.height = Math.round(wh[1] * sc) + 'px'; };
   fit();
   if (_liveRO) _liveRO.disconnect();
   if (window.ResizeObserver) { _liveRO = new ResizeObserver(fit); _liveRO.observe(box); }
 }
 
-// השהייה — הקדשה: בשורה שלה; אירוע אוטומטי: ליום הזה, בשורת התערבות לאירוע ולתאריך, ובלעדיה — חדשה
-function scrPause(key, id) {
+// השהייה — הקדשה: בשורה שלה; אירוע אוטומטי: ליום שלו, בשורת התערבות לאירוע ולתאריך, ובלעדיה — חדשה,
+// שמשחררת אותו למסך (בלי שורה — מושהה)
+function scrPause(key, id, day) {
   if (id) { var r = state.scrRows.filter(function (x) { return x.client_id === id; })[0]; return r ? update('gr_screen', id, { hidden: !r.hidden }) : Promise.resolve(); }
-  var day = state.scrDay || dayToday(), cur = scrEvRow(day, key);
+  day = day || state.scrDay || dayToday();
+  var cur = scrEvRow(day, key);
   return cur ? update('gr_screen', cur.client_id, { hidden: !cur.hidden })
-             : insert('gr_screen', { kind: 'ev', sday: day, ev_key: key, hidden: true, all_day: true });
+             : insert('gr_screen', { kind: 'ev', sday: day, ev_key: key, hidden: false, all_day: true });
 }
 
 // ── שעות — כל היום, או משעה עד שעה ──
@@ -276,7 +342,8 @@ function saveEv(key) {
   var day = state.scrDay || dayToday(), hr = hoursRead();
   if (!hr) return;
   var cur = scrEvRow(day, key);
-  return cur ? update('gr_screen', cur.client_id, hr) : insert('gr_screen', Object.assign({ kind: 'ev', sday: day, ev_key: key, hidden: false }, hr));
+  // שעות לאירוע מושהה — נשמרות והוא נשאר מושהה עד שמשחררים אותו
+  return cur ? update('gr_screen', cur.client_id, hr) : insert('gr_screen', Object.assign({ kind: 'ev', sday: day, ev_key: key, hidden: true }, hr));
 }
 
 // ── הגדרות המסך ──
@@ -339,4 +406,4 @@ function scrLinkCopy() {
     .then(function () { toast(MSG_SCR_COPIED, null, 'good'); }, function () { toast(MSG_SCR_COPY_FAIL, null, 'warn'); });
 }
 
-export { formCfg, formDed, formEv, formWed, saveWed, saveCfg, saveDed, saveEv, scrAllToggle, scrPause, scrLinkCopy, scrLiveMount, viewScreen };
+export { formCfg, formDed, formEv, formWed, saveWed, saveCfg, saveDed, saveEv, scrAllToggle, scrPause, scrLinkCopy, scrLiveMount, scrViewPut, scrWeekAll, viewScreen };
