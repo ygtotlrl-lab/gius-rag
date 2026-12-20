@@ -37,16 +37,19 @@ public class ShellPushService extends FirebaseMessagingService {
     @Override
     public void onMessageReceived(RemoteMessage msg) {
         Map<String, String> d = msg.getData();
-        String title = d.get("title"), body = d.get("body"), tag = d.get("tag");
+        String title = d.get("title"), body = d.get("body"), tag = d.get("tag"), url = d.get("url");
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm == null) return;
         channel(this);
-        // לחיצה — האפליקציה עולה לחזית כפי שהיא, בלי לטעון את הדף מחדש
+        // לחיצה — האפליקציה עולה לחזית כפי שהיא, בלי לטעון את הדף מחדש; והתראה שנושאת מקום (url = ?go=…) — אליו (ShellActivity.onNewIntent)
         Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (open == null) open = new Intent(this, MainActivity.class);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        if (url != null && !url.isEmpty()) open.putExtra("url", url);
+        int id = (int) (System.currentTimeMillis() & 0x7fffffff);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
-        PendingIntent pi = PendingIntent.getActivity(this, 0, open, flags);
+        // מזהה לכל התראה — אחרת FLAG_UPDATE_CURRENT היה מחליף את המקום גם בהתראות הקודמות
+        PendingIntent pi = PendingIntent.getActivity(this, id, open, flags);
 
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(this, CHANNEL)
@@ -60,7 +63,7 @@ public class ShellPushService extends FirebaseMessagingService {
          .setStyle(new Notification.BigTextStyle().bigText(body == null ? "" : body))
          .setAutoCancel(true)
          .setContentIntent(pi);
-        if (tag == null || tag.isEmpty()) nm.notify((int) (System.currentTimeMillis() & 0x7fffffff), b.build());
+        if (tag == null || tag.isEmpty()) nm.notify(id, b.build());
         else nm.notify(tag, 1, b.build());
     }
 
