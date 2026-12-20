@@ -314,8 +314,11 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .stat.warn b{color:var(--warn)}
 .momentum{
   margin-top:var(--sp-6);background:var(--slate-fill);color:var(--on-brand);
-  border-radius:var(--radius-sm);padding:var(--sp-5) var(--sp-6);font-weight:700;text-align:center;font-size:var(--fs-4)}
-.momentum .st-ic .ico{width:26px;height:26px}
+  border-radius:var(--radius-sm);padding:var(--sp-5) var(--sp-6);font-weight:700;text-align:center;font-size:var(--fs-4);
+  display:flex;align-items:center;justify-content:center;gap:var(--sp-3)}
+/* האייקון ממורכז לגובה מול הטקסט — בשורת flex, ולא ביישור לקו הבסיס */
+.momentum .st-ic{vertical-align:0;margin:0}
+.momentum .st-ic .ico{width:26px;height:26px;display:block}
 .monthnav{display:flex;align-items:center;justify-content:center;gap:var(--sp-4);margin-bottom:var(--sp-6)}
 .monthnav b{font-size:var(--fs-4);min-width:130px;text-align:center}
 .monthnav .grow{margin-inline-start:auto}
