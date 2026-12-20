@@ -679,10 +679,13 @@ begin
       body := jsonb_build_object('action', 'hook', 'app', 'gius-rag', 'kind', 'txn',
         'hook', (select value #>> '{}' from public.sh_keys where key = 'hook'),
         'title', 'תרומה נרשמה',
-        'body', '₪' || to_char(coalesce(new.amount, 0), 'FM999,999,990') ||
-          coalesce(' · ' || nullif((select d.name from public.gr_donors d where d.client_id = coalesce(new.donor_client_id,
-            (select p.donor_client_id from public.gr_pledges p where p.client_id = new.pledge_client_id))), ''), '') ||
-          coalesce(' · ' || nullif((select p.section from public.gr_pledges p where p.client_id = new.pledge_client_id), ''), '')),
+        -- הכרטיס, הסכום (₪ אחרי הסכום) והקטגוריה
+        'body', concat_ws(' · ', nullif((select d.name from public.gr_donors d where d.client_id = coalesce(new.donor_client_id,
+            (select p.donor_client_id from public.gr_pledges p where p.client_id = new.pledge_client_id))), ''),
+          to_char(coalesce(new.amount, 0), 'FM999,999,990') || ' ₪',
+          nullif((select p.section from public.gr_pledges p where p.client_id = new.pledge_client_id), '')),
+        -- לחיצה — הכרטיס פתוח
+        'url', '?go=card:' || coalesce(new.donor_client_id, (select p.donor_client_id from public.gr_pledges p where p.client_id = new.pledge_client_id))),
       timeout_milliseconds := 20000);
   end if;
   return new;

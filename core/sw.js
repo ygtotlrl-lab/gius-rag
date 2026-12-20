@@ -334,13 +334,19 @@ self.addEventListener('push', function (event) {
   if (m.tag) { opt.tag = m.tag; opt.renotify = true; }
   event.waitUntil(self.registration.showNotification(m.title || self.APP.name, opt));
 });
-// לחיצה — חלון פתוח של האפליקציה עולה לחזית, ובלעדיו נפתח חדש בכתובת האפליקציה
+// לחיצה — חלון פתוח של האפליקציה עולה לחזית ומקבל את היעד (go — לאן ההתראה מובילה), ובלעדיו נפתח חדש בכתובת ?go=…
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
   var scope = self.registration.scope;
-  var url = new URL((event.notification.data && event.notification.data.url) || '', scope).href;
+  var url = new URL((event.notification.data && event.notification.data.url) || '', scope);
+  var go = url.searchParams.get('go') || '';
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
-    for (var i = 0; i < list.length; i++) if (list[i].url.indexOf(scope) === 0 && 'focus' in list[i]) return list[i].focus();
-    return self.clients.openWindow(url);
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (c.url.indexOf(scope) !== 0 || !('focus' in c)) continue;
+      if (go) c.postMessage({ type: 'shell-go', go: go });
+      return c.focus();
+    }
+    return self.clients.openWindow(url.href);
   }));
 });

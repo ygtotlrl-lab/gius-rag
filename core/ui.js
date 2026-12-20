@@ -253,8 +253,19 @@ function swRegister() {
       checkForUpdate();
     });
   }).catch(function (err) { console.warn('[sw] registration failed:', err); });
+  // התראה שנלחצה כשהאפליקציה פתוחה — ה-service worker מוסר לאן היא מובילה, והאפליקציה עוברת לשם (window.shellGo)
+  navigator.serviceWorker.addEventListener('message', function (e) {
+    if (e.data && e.data.type === 'shell-go' && typeof window.shellGo === 'function') window.shellGo(String(e.data.go || ''));
+  });
 }
 window.addEventListener('load', swRegister);
+// התראה שנלחצה כשהאפליקציה סגורה — היא נפתחת בכתובת ?go=…: האפליקציה לוקחת את היעד אחרי הציור הראשון, והכתובת חוזרת נקייה
+function goTake() {
+  var m = /[?&]go=([^&#]*)/.exec(location.search);
+  if (!m) return '';
+  try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* */ }
+  try { return decodeURIComponent(m[1]); } catch (e) { return ''; }
+}
 
 // ── שכבת חלון הדו-שיח ──
 // הכותרת ב-textContent ולא ב-HTML — היא מגיעה גם משם שהמשתמש הקליד.
@@ -1045,6 +1056,6 @@ function appVersionHTML() {
 
 export { appVersionHTML, actRun, actWire, alertClose, alertHide, alertShow, amtFmt, amtSet, amtSync, ask, busy, cardWinHTML, closeAsk, closeModal, comboDef, comboFocus,
          comboHTML, comboInput, comboMake, comboMore, comboPick, comboSet, comboValue, dragCancel,
-         dragDef, dragDown, dragMove, dragOrder, dragUp, esc, ksKey, lookupDragApply, lookupList,
+         dragDef, dragDown, goTake, dragMove, dragOrder, dragUp, esc, ksKey, lookupDragApply, lookupList,
          lookupSeed, lsToast, methodGridHTML, methodIcon, methodPick, modalDismiss, openModal, pullRender,
          receiptHTML, scrollKeep, scrollPut, shellBare, swApply, swHideUpdate, swShowUpdate, toast, uiHold, uiNoDialog };

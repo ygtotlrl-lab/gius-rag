@@ -301,10 +301,11 @@ async function datesRun(app: string, when: string) {
   }
   const pre = when === 'tomorrow' ? 'מחר' : 'היום';
   const sent: Record<string, number> = {};
-  sent.birth = await sendGrouped(app, groups.birth, admins, (l) => ({ title: pre + ' יום הולדת', body: l.join(', '), tag: 'dates-birth' }));
+  // לחיצה — הכרטיסים לפי התאריכים (go=dates)
+  sent.birth = await sendGrouped(app, groups.birth, admins, (l) => ({ title: pre + ' · יום הולדת', body: l.join(', '), tag: 'dates-birth', url: '?go=dates' }));
   for (const k of Object.keys(DATE_KINDS)) {
     if (!groups[k]) continue;
-    sent[k] = await sendGrouped(app, groups[k], admins, (l) => ({ title: pre + ' · ' + DATE_KINDS[k], body: l.join(', '), tag: 'dates-' + k }));
+    sent[k] = await sendGrouped(app, groups[k], admins, (l) => ({ title: pre + ' · ' + DATE_KINDS[k], body: l.join(', '), tag: 'dates-' + k, url: '?go=dates' }));
   }
   return { when, hebrew: t, sent };
 }
@@ -337,7 +338,7 @@ async function tasksRun(app: string, force: boolean) {
   const g: Record<string, string[]> = {};
   for (const t of due) addTo(g, byLogin[loginOf[t.assignee] || ''] || '', String(t.title || '') + (t.due_time ? ' · ' + t.due_time : ''));
   const push: Record<string, number> = {};
-  const n = await sendGrouped(app, g, admins, (l) => ({ title: l.length === 1 ? 'תזכורת למשימה' : l.length + ' משימות להיום', body: l.join('\n').slice(0, 480), tag: 'tasks-today' }), push);
+  const n = await sendGrouped(app, g, admins, (l) => ({ title: l.length === 1 ? 'תזכורת למשימה' : l.length + ' משימות להיום', body: l.join('\n').slice(0, 480), tag: 'tasks-today', url: '?go=tasks' }), push);
   return { tasks: n, push };
 }
 function datesWhen() {
@@ -391,7 +392,8 @@ Deno.serve(async (req) => {
     if (b.kind === 'k_entry') {
       const amt = Number(b.amount) || 0;
       const title = b.type === 'tzedakah' ? 'צדקה נרשמה' : b.type === 'so' ? 'הוראת קבע נרשמה' : 'הכנסה נרשמה';
-      const body = (amt < 0 ? '−' : '') + '₪' + Math.abs(amt).toLocaleString('he-IL') + (b.description ? ' · ' + String(b.description) : '');
+      // הפירוט ואז הסכום, ₪ אחרי הסכום — כמו בכל ההתראות
+      const body = (b.description ? String(b.description) + ' · ' : '') + (amt < 0 ? '−' : '') + Math.abs(amt).toLocaleString('he-IL') + ' ₪';
       return out(await notify(app, { title, body }, false));
     }
     // ימי הולדת ותאריכים — מהטריגר המתוזמן; when מפורש — לבדיקה
@@ -409,8 +411,9 @@ Deno.serve(async (req) => {
     if (b.kind === 'mail') return out({ mail: await sendMail(APPS[app].owner, APPS[app].name + ' — בדיקת מייל', 'המייל מהאפליקציות פועל.') });
     // התראת אבטחה — לבעלים בלבד (בהנהלה — המנהלים), בדחיפה ובמייל: נעילה, כניסה ממכשיר חדש, שינוי היעדרות למפרע
     if (b.kind === 'alert') return out(await notifyOwner(app, { title: String(b.title || '').slice(0, 80), body: String(b.body || '').slice(0, 240) }));
-    // תנועה — הכותרת והגוף נבנים בטריגר (שכר לימוד · גיוס · גיוס רמת אביב ג׳)
-    if (b.kind === 'txn') return out(await notify(app, { title: String(b.title || '').slice(0, 80), body: String(b.body || '').slice(0, 240) }, false));
+    // תנועה — הכותרת, הגוף ולאן הלחיצה מובילה (url, ?go=…) נבנים בטריגר (שכר לימוד · גיוס · גיוס רמת אביב ג׳)
+    if (b.kind === 'txn') return out(await notify(app, { title: String(b.title || '').slice(0, 80), body: String(b.body || '').slice(0, 240),
+      url: /^\?go=[\w:.-]{1,80}$/.test(String(b.url || '')) ? String(b.url) : '' }, false));
     return out({ error: 'bad_request' }, 400);
   }
 
@@ -421,7 +424,7 @@ Deno.serve(async (req) => {
     const me = await whoGoogle(req, app);
     if (me) return out({ ok: true, allowed: true });
     await db.from('sh_auth_log').insert({ app, login: email, reason: 'not_listed' });
-    await notifyOwner(app, { title: 'ניסיון כניסה נחסם', body: email + ' ניסה להיכנס ואינו ברשימת המשתמשים.' });
+    await notifyOwner(app, { title: 'ניסיון כניסה נחסם', body: email + ' ניסה להיכנס ואינו ברשימת המשתמשים' });
     // הסשן של מי שנחסם יורד בשרת — לא נשאר אסימון רענון שאפשר לחדש בו
     const t = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
     try { await db.auth.admin.signOut(t, 'global'); } catch (_) { /* */ }
@@ -471,7 +474,7 @@ Deno.serve(async (req) => {
     }
     return out({ ok: true });
   }
-  if (act === 'test') return out(await notify(app, { title: 'בדיקת התראות', body: 'ההתראות פועלות במכשיר הזה.', tag: 'test' }, false, me.client_id));
+  if (act === 'test') return out(await notify(app, { title: 'בדיקת התראות', body: 'ההתראות פועלות במכשיר הזה', tag: 'test' }, false, me.client_id));
   // מי הפעיל התראות — מספר המכשירים הרשומים לכל משתמש; למנהל בלבד
   if (act === 'devices') {
     if (me.role !== 'admin') return out({ error: 'perm' }, 403);

@@ -10,7 +10,7 @@ import { logAwait } from '../core/log.js';
 import { bootRun } from '../core/boot-run.js';
 import { GAUTH_ACTIONS, gauthClientOpts, gauthGate, gauthHeaders, gauthUser } from '../core/gauth.js';
 import { actWire, alertClose, ask, closeAsk, closeModal, comboFocus, comboInput, comboMake, comboMore, comboPick, dragCancel, dragDown, dragMove,
-         dragUp, esc, lookupSeed, modalDismiss, openModal, scrollKeep, scrollPut, shellBare, swApply, swHideUpdate, toast, uiNoDialog } from '../core/ui.js';
+         dragUp, esc, goTake, lookupSeed, modalDismiss, openModal, scrollKeep, scrollPut, shellBare, swApply, swHideUpdate, toast, uiNoDialog } from '../core/ui.js';
 import { KV_TABLE, MORE, MSG_DELETE_ACT, MSG_REMOVE_ACT, MSG_DEL_DONOR, MSG_DEL_LOOKUP,
          MSG_DEL_NOTE, MSG_DEL_DED, MSG_DEL_WED, MSG_DEL_PAY, MSG_DEL_PLAN, MSG_DEL_PLEDGE, MSG_DEL_TASK,
          MSG_NEED_VALUE, MSG_VALUE_EXISTS, PUSH_TABLES, SUPABASE_ANON_KEY, SUPABASE_URL, TABLES,
@@ -578,10 +578,21 @@ function start() {
   S.sb = sbWatch(window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, gauthClientOpts()));
   return true;
 }
+// התראה שנלחצה — לאן היא מובילה (go, מהשרת): card:<כרטיס> — הכרטיס פתוח · tasks — המשימות ·
+// dates — הכרטיסים לפי התאריכים; כשהאפליקציה פתוחה — מה-service worker או מהמעטפת (window.shellGo)
+function appGo(g) {
+  var m = /^card:(.+)$/.exec(String(g || ''));
+  if (m && donorById(m[1])) { go('cards'); state.cards.open = m[1]; render(); return; }
+  if (g === 'tasks') { go('tasks'); return; }
+  if (g === 'dates') { go('cards'); state.cards.sort = 'date'; render(); }
+}
+window.shellGo = appGo;
+
 function startData() {
   // הליבה עולה לפני המסך — הסימונים, הגיבוי והמראה, והמסך עולה מהדיסק לפני שנוגעים ברשת.
   bootRun();
-  boot();
+  // התראה שנלחצה ופתחה את האפליקציה — אחרי הציור הראשון, למקום שההתראה מובילה אליו
+  Promise.resolve(boot()).then(function () { var g = goTake(); if (g) appGo(g); });
 }
 
 // האחסון נפתח לפני כל קריאה ממנו — אחרי שה-CFG הוגדרו, כי המרשם קורא אותם.
