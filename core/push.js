@@ -114,13 +114,26 @@ async function _token(ask) {
   }
   var reg = await navigator.serviceWorker.ready;
   var sub = await reg.pushManager.getSubscription();
+  // המפתח הציבורי — מהשרת בכל רישום, ובלי רשת — מה שבמכשיר. מינוי שנוצר במפתח אחר (למשל לפני העברת הפרויקט)
+  // נדחה בשרת ההתראות לעולם (403 VAPID), ולכן מוחלף במינוי חדש במפתח של השרת
+  var v = await _post({ action: 'vapid' }), key = v && v.key ? v.key : lsGet(_k('vapid'));
+  if (v && v.key) lsSet(_k('vapid'), v.key);
+  if (sub && key && !_sameKey(sub, key)) { try { await sub.unsubscribe(); } catch (e) { /* */ } sub = null; }
   if (!sub) {
-    // המפתח הציבורי — נשמר במכשיר אחרי הפעם הראשונה, וההפעלה אינה ממתינה לשרת פעמיים
-    var key = lsGet(_k('vapid'));
-    if (!key) { var v = await _post({ action: 'vapid' }); if (!v || !v.key) { var er = new Error('לא התקבל מפתח מהשרת'); er.name = 'שרת'; throw er; } key = v.key; lsSet(_k('vapid'), key); }
+    if (!key) { var er = new Error('לא התקבל מפתח מהשרת'); er.name = 'שרת'; throw er; }
     sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: _b64ToBytes(key) });
   }
   return { kind: 'web', push: JSON.stringify(sub) };
+}
+// המינוי נוצר במפתח הזה? (מינוי בלי מפתח ידוע — נחשב תואם)
+function _sameKey(sub, key) {
+  var a = sub.options && sub.options.applicationServerKey;
+  if (!a) return true;
+  a = new Uint8Array(a);
+  var b = _b64ToBytes(key);
+  if (a.length !== b.length) return false;
+  for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }
 
 // 'ok' · 'denied' (ההרשאה נחסמה במכשיר) · 'dismissed' (חלון הדפדפן נסגר בלי בחירה) · 'unsupported' ·
