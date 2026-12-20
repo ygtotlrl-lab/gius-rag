@@ -662,7 +662,8 @@ function emptyHint(text) { return '<div class="hint">' + esc(text) + '</div>'; }
 // ── השהייה — כפתור אחד ותגית אחת, בכל מקום שמוציאים שורה מהחשבון בלי למחוק אותה (שורת תכנית «לא רלוונטי» · אירוע במסך התצוגה) ──
 function pauseBtnHTML(act, attrs, on, offLabel, onLabel) {
   var l = on ? onLabel : offLabel;
-  return '<button type="button" class="pause-btn' + (on ? ' on' : '') + '" data-act="' + act + '" ' + attrs + ' aria-pressed="' + !!on + '" title="' + esc(l) + '" aria-label="' + esc(l) + '">' + icon('pause') + '</button>';
+  // כמו בנגן: מושהה — סימן ההפעלה, ולחיצה משחררת; פעיל — סימן ההשהייה
+  return '<button type="button" class="pause-btn' + (on ? ' on' : '') + '" data-act="' + act + '" ' + attrs + ' aria-pressed="' + !!on + '" title="' + esc(l) + '" aria-label="' + esc(l) + '">' + icon(on ? 'play' : 'pause') + '</button>';
 }
 function pauseTagHTML(label) { return '<span class="pause-tag">' + icon('pause') + esc(label) + '</span>'; }
 
