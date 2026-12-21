@@ -112,7 +112,7 @@
 .pr.irr .pr-bar,.pr.irr .pr-main small{display:none}
 .pr.irr .pr-main b{font-weight:500;font-size:var(--fs-2)}
 /* ── השהייה — כפתור אחד ותגית אחת (התכנית · מסך התצוגה): סימן ההשהייה המוכר (שני פסים); מושהה — מלא ברך הזהות ── */
-.pause-btn{flex:none;width:32px;height:32px;padding:0;border:1px solid var(--border);border-radius:50%;background:var(--card);color:var(--text-3);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.pause-btn{flex:none;width:32px;height:32px;padding:0;border:1px solid transparent;border-radius:50%;background:var(--brand-soft);color:var(--text-2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .pause-btn .ico{width:17px;height:17px}
 .pause-btn.on{background:var(--brand-soft);border-color:transparent;color:var(--brand-ink)}
 .pause-btn:disabled{cursor:default;opacity:.6}
