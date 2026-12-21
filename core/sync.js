@@ -802,11 +802,11 @@ function pushRow(t, rows) {
 // כשל רשת משאיר את הסימון וננסה שוב; כשל סמכותי (ולידציה, מפתח זר, הרשאה, סכימה) יחזור לנצח, ולכן הסימון יורד והסיבה נרשמת.
 // עותק שאינו תקף אינו נדחף — הוא נרשם ונזרק בעידן, ושורה ממנו הייתה מחזירה נתון שנמחק או נופלת על הסכימה.
 // עד שעידן הענן נקרא בעלייה הזו — אין ראיה שהקוד אינו ישן, והדחיפה ממתינה וקוראת שוב.
-// בקשה בלי סשן, או בסשן שפג — anon אינו נושא הרשאה בשום טבלה (42501 «permission denied»), ואסימון שפג נדחה ב-PGRST301/302.
+// בקשה בלי סשן, או בסשן שפג — anon אינו נושא הרשאה בשום טבלה (42501 «permission denied»), ואסימון פגום או שפג נדחה ב-PGRST301/302/303 («JWT expired»).
 // זו אינה הכרעה על השורה, ולא «new row violates row-level security» — שם המשתמש המחובר אינו רשאי, וזו הכרעה.
 function noSession(e) {
   var c = String((e && e.code) || ''), m = String((e && e.message) || '');
-  return (c === '42501' && /permission denied for/.test(m)) || c === 'PGRST301' || c === 'PGRST302';
+  return (c === '42501' && /permission denied for/.test(m)) || /^PGRST30[123]$/.test(c) || /jwt expired/i.test(m);
 }
 function pushTable(t, ctx) {
   if (_eraCloud === undefined) { eraKick(); return Promise.resolve({ ok: false, still: [], n: 0 }); }
