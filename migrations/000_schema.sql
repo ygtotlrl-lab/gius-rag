@@ -279,6 +279,21 @@ end $function$;
 revoke all on function public.sh_history_log() from public, anon, authenticated, service_role;
 grant execute on function public.sh_history_log() to service_role;
 
+-- עדכון שחותמתו מוקדמת מזו שבמסד מדולג — כלל המיזוג, גם במסד; הטריגר בכל טבלה מסונכרנת, ושמו פותח ב-a כדי שירוץ ראשון.
+CREATE OR REPLACE FUNCTION public.sh_lww_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+begin
+  if new.updated_at is not null and old.updated_at is not null and new.updated_at < old.updated_at then
+    return null;
+  end if;
+  return new;
+end $function$;
+revoke all on function public.sh_lww_guard() from public, anon, authenticated, service_role;
+grant execute on function public.sh_lww_guard() to service_role;
+
 CREATE OR REPLACE FUNCTION public.sh_is_user()
  RETURNS boolean
  LANGUAGE plpgsql
@@ -774,28 +789,50 @@ create policy gr_users_select on public.gr_users as permissive for select to aut
 
 drop trigger if exists gr_donors_history on public.gr_donors;
 create trigger gr_donors_history AFTER INSERT OR DELETE OR UPDATE ON public.gr_donors FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.gr_donors;
+create trigger a_lww_guard BEFORE UPDATE ON public.gr_donors FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists gr_journal_history on public.gr_journal;
 create trigger gr_journal_history AFTER INSERT OR DELETE OR UPDATE ON public.gr_journal FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.gr_journal;
+create trigger a_lww_guard BEFORE UPDATE ON public.gr_journal FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists gr_lookups_history on public.gr_lookups;
 create trigger gr_lookups_history AFTER INSERT OR DELETE OR UPDATE ON public.gr_lookups FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.gr_lookups;
+create trigger a_lww_guard BEFORE UPDATE ON public.gr_lookups FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists gr_notes_history on public.gr_notes;
 create trigger gr_notes_history AFTER INSERT OR DELETE OR UPDATE ON public.gr_notes FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.gr_notes;
+create trigger a_lww_guard BEFORE UPDATE ON public.gr_notes FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists gr_plan_items_history on public.gr_plan_items;
 create trigger gr_plan_items_history AFTER INSERT OR DELETE OR UPDATE ON public.gr_plan_items FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.gr_plan_items;
+create trigger a_lww_guard BEFORE UPDATE ON public.gr_plan_items FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists gr_pledges_history on public.gr_pledges;
 create trigger gr_pledges_history AFTER INSERT OR DELETE OR UPDATE ON public.gr_pledges FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.gr_pledges;
+create trigger a_lww_guard BEFORE UPDATE ON public.gr_pledges FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists gr_settings_history on public.gr_settings;
 create trigger gr_settings_history AFTER INSERT OR DELETE OR UPDATE ON public.gr_settings FOR EACH ROW EXECUTE FUNCTION sh_history_log('key');
+drop trigger if exists a_lww_guard on public.gr_settings;
+create trigger a_lww_guard BEFORE UPDATE ON public.gr_settings FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists gr_targets_history on public.gr_targets;
 create trigger gr_targets_history AFTER INSERT OR DELETE OR UPDATE ON public.gr_targets FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.gr_targets;
+create trigger a_lww_guard BEFORE UPDATE ON public.gr_targets FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists gr_tasks_history on public.gr_tasks;
 create trigger gr_tasks_history AFTER INSERT OR DELETE OR UPDATE ON public.gr_tasks FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.gr_tasks;
+create trigger a_lww_guard BEFORE UPDATE ON public.gr_tasks FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists gr_txns_history on public.gr_txns;
 create trigger gr_txns_history AFTER INSERT OR DELETE OR UPDATE ON public.gr_txns FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.gr_txns;
+create trigger a_lww_guard BEFORE UPDATE ON public.gr_txns FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 drop trigger if exists gr_txns_notify on public.gr_txns;
 create trigger gr_txns_notify AFTER INSERT ON public.gr_txns FOR EACH ROW EXECUTE FUNCTION gr_txns_notify();
 drop trigger if exists gr_users_history on public.gr_users;
 create trigger gr_users_history AFTER INSERT OR DELETE OR UPDATE ON public.gr_users FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.gr_users;
+create trigger a_lww_guard BEFORE UPDATE ON public.gr_users FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 
 -- cron.schedule בשם קיים מעדכן את המשימה ואינו מוסיף שנייה
 select cron.schedule('gr-dates', '0,30 * * * *', 'select net.http_post(url:=''https://bwlsogunthyqwklzkrrd.supabase.co/functions/v1/sh-gate'', headers:=''{"Content-Type":"application/json"}''::jsonb, body:=jsonb_build_object(''action'',''hook'',''app'',''gius-rag'',''kind'',''dates'',''hook'',(select value #>> ''{}'' from public.sh_keys where key=''hook'')), timeout_milliseconds:=20000)');
@@ -832,4 +869,6 @@ drop policy if exists gr_screen_users on public.gr_screen;
 create policy gr_screen_users on public.gr_screen as permissive for all to authenticated using ((select gr_is_user())) with check ((select gr_is_user()));
 drop trigger if exists gr_screen_history on public.gr_screen;
 create trigger gr_screen_history AFTER INSERT OR DELETE OR UPDATE ON public.gr_screen FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.gr_screen;
+create trigger a_lww_guard BEFORE UPDATE ON public.gr_screen FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
 create index if not exists gr_screen_sday on public.gr_screen (sday) where not deleted;
