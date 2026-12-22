@@ -184,7 +184,7 @@ html .is-busy{opacity:var(--op-4);cursor:wait}
 .cw-in{position:relative;width:100%;max-width:820px}
 /* החלון בגובה המסך לכל היותר: הפס שבראשו (cw-band) נשאר במקומו, והתוכן נגלל בתוך הכרטיס (cw-card) — ולא כל החלון. */
 .cw-in > .cw-card{max-height:calc(100dvh - 2 * var(--sp-6) - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
-.cw-card > .cw-band{position:sticky;top:0;z-index:var(--z-1)}
+.cw-card > .cw-band{position:sticky;top:0;z-index:var(--z-2)}
 body:has(.card-win){overflow:hidden}
 /* ── רשימת תשלומים — «קבלה» (receiptHTML) — כמו בפלט הבנק, ובאותן פרופורציות (נמדד מול צילום המסך): שורה לכל תשלום, מרווחת ·
    התאריך בצד — היום דק ובגובה הסכום, בקו אחד איתו, והחודש תלוי מתחתיו · השם במשקל רגיל · הסכום בגובה היום, ואגורות ו-₪ בשבעים אחוז ── */
