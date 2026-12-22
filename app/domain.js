@@ -85,6 +85,11 @@ function datesOf(donorId) {
     .sort(function (a, b) { return sortCompare(String(a.created_at || ''), String(b.created_at || '')) || sortCompare(a.client_id, b.client_id); });
 }
 function dateById(id) { return state.dates.filter(function (x) { return x.client_id === id; })[0] || null; }
+// השם לתצוגה במסך — מה שנכתב בו (`show`), ובלעדיו השם שבתאריך עצמו; וביום נישואין בלי שם — שמות הכרטיסים
+function dateShow(x) {
+  var s = String(x.show || '').trim() || String(x.label || '').trim();
+  return s || (x.kind === 'wed' ? (x.donor_ids || []).map(donorById).filter(Boolean).map(function (d) { return d.name; }).join(' ו') : '');
+}
 // הכרטיסים האחרים שהתאריך משותף איתם
 function dateOthers(x, donorId) {
   return (x.donor_ids || []).filter(function (id) { return id !== donorId; }).map(donorById).filter(Boolean);
@@ -765,7 +770,7 @@ function donorMatches(q, aff, mode, pf) {
   return gSortDonors(list, mode);
 }
 
-export { pauseBtnHTML, pauseTagHTML, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, DONOR_DATE_KINDS, dateById, datesOf, dateOthers, dateUnlink, $, applyMirrorToState, checked, collectedForPledge, datalistHTML, dmyDate, donorById,
+export { pauseBtnHTML, pauseTagHTML, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, DONOR_DATE_KINDS, dateById, dateShow, datesOf, dateOthers, dateUnlink, $, applyMirrorToState, checked, collectedForPledge, datalistHTML, dmyDate, donorById,
          donorFieldHTML, donorLeft, donorMatches, donorName, donorNewCancel, donorNewSave, donorPaid,
          donorTotal, emptyBox, emptyHint, gSortDonors, gSortGroups, gSortPlan, planGroup, gSortPledges,
          gSortNotes, gSortTasks, gSortTxns, ils, initials, insert, leftForPledge, listDef, lookupById, lookupLabels,

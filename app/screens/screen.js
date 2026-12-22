@@ -2,7 +2,7 @@
 // האירועים — ימי ההולדת והתאריכים הנוספים (`gr_dates`) מהכרטיסים, לפי התאריך העברי; תאריך של כמה כרטיסים — פעם אחת —
 // מושהים כברירת מחדל, ונכנסים למסך רק כשמשחררים אותם ליום שלהם (kind 'ev', hidden: false), בשורה שלהם או ב«השבוע במסך»;
 // ובאירוע — גם שעות ליום אחד. הקדשה ידנית (`gr_screen`, kind 'ded') — במסך מרגע שנרשמה.
-// תאריך בכרטיס בלי «שם לתצוגה במסך» — מושהה, ובמקום השם «חסר פרטים», עד שמשלימים אותו בכרטיס.
+// השם של תאריך — «שם לתצוגה במסך», ובלעדיו השם שבתאריך (`dateShow`); תאריך בלי שום שם — מושהה, ובמקום השם «חסר פרטים».
 // «לזכות השותפים» שבתחתית המסך — הכרטיסים שמסומנים VIP. דף התצוגה — בריפו הדפים, דרך השער gr-gate, באותו חישוב.
 import { comboValue, esc, openModal, toast } from '../../core/ui.js';
 import { dayAdd, dayNoon, dayToday } from '../../core/util.js';
@@ -11,7 +11,7 @@ import { datePairHTML } from '../../core/datepair.js';
 import { KV_TABLE } from '../constants.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
-import { $, checked, DONOR_DATE_KINDS, dmyDate, donorById, emptyHint, pauseBtnHTML, pauseTagHTML, gSortDonors, insert, settingJson, update, upsertBy, val } from '../domain.js';
+import { $, checked, dateShow, DONOR_DATE_KINDS, dmyDate, donorById, emptyHint, pauseBtnHTML, pauseTagHTML, gSortDonors, insert, settingJson, update, upsertBy, val } from '../domain.js';
 import { comboDef, comboHTML } from '../../core/ui.js';
 
 var SCR_PAGE_URL = 'https://ygtotlrl-lab.github.io/dapim/screen/';
@@ -29,7 +29,7 @@ var SCR_DEFAULT = {
 var MSG_SCR_NEED_TEXT = 'נא למלא כותרת או שם';
 var MSG_SCR_TIMES = 'שעת הסיום — אחרי שעת ההתחלה';
 var MSG_SCR_NEED_DAY = 'נא לבחור תאריך';
-var MSG_SCR_MISSING = 'חסר «שם לתצוגה במסך» — משלימים בתאריכים הנוספים שבכרטיס ';
+var MSG_SCR_MISSING = 'חסר שם — משלימים בתאריכים הנוספים שבכרטיס ';
 var SCR_MISSING = 'חסר פרטים';
 var MSG_SCR_COPIED = 'הקישור למסך הועתק';
 var MSG_SCR_COPY_FAIL = 'ההעתקה נכשלה';
@@ -58,7 +58,7 @@ function scrAutos(day) {
   state.dates.forEach(function (x) {
     var own = (x.donor_ids || []).map(donorById).filter(function (d) { return d && !d.is_general; });
     if (!own.length || String(x.ddate) > day || !onDay(x.ddate, day)) return;
-    out.push({ key: 'd|' + x.client_id, kind: DONOR_DATE_KINDS[x.kind] ? x.kind : 'other', name: String(x.show || '').trim(), donor: own[0],
+    out.push({ key: 'd|' + x.client_id, kind: DONOR_DATE_KINDS[x.kind] ? x.kind : 'other', name: dateShow(x), donor: own[0],
                who: own.map(function (d) { return d.name; }).join(' · ') });
   });
   return out;

@@ -79,7 +79,7 @@ const TOOLS = [
 // מבנה הטבלאות — כמו ב-migrations/000_schema.sql; * — חובה
 const SCHEMA = [
   'donors: client_id*, name*, ambassador, phone, role, birth_date (date), notes, affiliations (text[]), starred, is_general',
-  'dates: client_id*, kind* (family — יום הולדת במשפחה · yahrzeit — יארצייט · wed — יום נישואין · other), ddate* (date, הלועזי של האירוע המקורי), donor_ids* (text[] — כל הכרטיסים שהתאריך שלהם), label (של מי / פירוט), show (השם לתצוגה במסך)',
+  'dates: client_id*, kind* (family — יום הולדת במשפחה · yahrzeit — יארצייט · wed — יום נישואין · other), ddate* (date, הלועזי של האירוע המקורי), donor_ids* (text[] — כל הכרטיסים שהתאריך שלהם), label (של מי / פירוט), show (שם אחר למסך התצוגה — רק כשהוא שונה מ-label; ריק — במסך מוצג label)',
   'pledges: client_id*, donor_client_id*, section* (קטגוריה), pledge_type*, detail, ambassador*, amount (≥0, 0 — ללא סכום), note',
   'txns: client_id*, donor_client_id* (של ההתחייבות), pledge_client_id*, amount* (>0), txn_month* (YYYY-MM), txn_date (date), method, installments (≥2 בהו״ק · ריק בהו״ק — ללא הגבלה), first_installment, cleared, not_initiated, note',
   'plan_items: client_id*, donor_client_id*, plan_month* (YYYY-MM), section, kind, expected, ambassador, care_date (date), note, irrelevant, sort',

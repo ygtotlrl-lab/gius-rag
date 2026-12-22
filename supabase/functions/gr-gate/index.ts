@@ -82,10 +82,10 @@ Deno.serve(async (req) => {
     texts: { ...DEFAULT.texts, ...(c.texts || {}) },
   };
   const donors = await all("gr_donors", "client_id,name,birth_date,starred,is_general");
-  const dates = await all("gr_dates", "client_id,kind,show,ddate,donor_ids");
+  const dates = await all("gr_dates", "client_id,kind,label,show,ddate,donor_ids");
   const rows = await all("gr_screen", "client_id,kind,sday,all_day,t_from,t_to,head,body,donor_client_id,ev_key,hidden");
-  const live: Record<string, boolean> = {}, person: Record<string, boolean> = {};
-  for (const d of donors) { live[d.client_id] = true; person[d.client_id] = !d.is_general; }
+  const live: Record<string, boolean> = {}, person: Record<string, boolean> = {}, nm: Record<string, string> = {};
+  for (const d of donors) { live[d.client_id] = true; person[d.client_id] = !d.is_general; nm[d.client_id] = d.name; }
   const ev: Record<string, any> = {};
   for (const r of rows) if (r.kind === "ev" && r.sday === day) ev[r.ev_key] = r;
 
@@ -100,10 +100,12 @@ Deno.serve(async (req) => {
     if (onDay(d.birth_date, day)) push("birth", cfg.texts.birth, d.name, ev[d.client_id + "|b"]);
   }
   for (const x of dates) {
-    // בלי «שם לתצוגה במסך» — מוקפא, עד שמשלימים אותו בכרטיס
-    if (x.ddate > day || !onDay(x.ddate, day) || !String(x.show || "").trim() || !(x.donor_ids || []).some((id: string) => person[id])) continue;
+    // השם — «שם לתצוגה במסך», ובלעדיו השם שבתאריך, וביום נישואין שמות הכרטיסים (כמו dateShow באפליקציה); בלי שום שם — מוקפא
+    const name = String(x.show || "").trim() || String(x.label || "").trim() ||
+      (x.kind === "wed" ? (x.donor_ids || []).map((id: string) => nm[id]).filter(Boolean).join(" ו") : "");
+    if (x.ddate > day || !onDay(x.ddate, day) || !name || !(x.donor_ids || []).some((id: string) => person[id])) continue;
     const k = KINDS.includes(x.kind) ? x.kind : "other";
-    push(k, cfg.texts[k], String(x.show).trim(), ev["d|" + x.client_id]);
+    push(k, cfg.texts[k], name, ev["d|" + x.client_id]);
   }
   for (const r of rows) {
     if (r.kind !== "ded" || (r.donor_client_id && !live[r.donor_client_id])) continue;

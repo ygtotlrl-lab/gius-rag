@@ -23,7 +23,7 @@ import { icon } from './icons.js';
 import { viewDash } from './screens/dash.js';
 import { journalBody, journalShare, viewJournal } from './screens/journal.js';
 import { DATEPAIR_ACTIONS } from '../core/datepair.js';
-import { cardDial, cardNoteSave, datesToggle, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, cardRowsHTML, cardShare, formDonor, methodPick, payPledgePick, formPay, formPledge, pSoSync, saveDonor, savePay, savePledge, soSync,
+import { cardDial, cardNoteSave, datesToggle, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, dxShowAuto, dxShowFree, cardRowsHTML, cardShare, formDonor, methodPick, payPledgePick, formPay, formPledge, pSoSync, saveDonor, savePay, savePledge, soSync,
          soFreeToggle, soUneqToggle, viewCards } from './screens/cards.js';
 import { formPlan, formSuggest, planShare, savePlan, saveSuggest, viewPlan } from './screens/plan.js';
 import { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep, taskSubToggle, tasksBodyHTML, tasksShare, tasksStarRefresh, tasksStarred, viewTasks } from './screens/tasks.js';
@@ -338,6 +338,7 @@ var DOM_ACTIONS = {
   'card-call': function (el) { cardDial(el.dataset.id, 'tel'); },
   'card-wa': function (el) { cardDial(el.dataset.id, 'wa'); },
   'dx-del': function (el) { datesDel(el.dataset.i); },
+  'dx-show': function () { dxShowFree(); },
   'dx-edit': function (el) { datesEdit(el.dataset.i); },
   'dx-off': function (el) { datesOff(el.dataset.i, el.dataset.id); },
   'dx-also-rm': function (el) { datesAlsoRm(el.dataset.id); },
@@ -508,6 +509,7 @@ document.addEventListener('input', function (e) {
   if (el.dataset.inp === 'tasks-q') { state.tasks_ui.q = el.value; tasksRefresh(); }
   if (el.dataset.inp === 'dtp-time') dtInput(el);
   if (el.dataset.inp === 'j-body') { journalBody(el); return; }
+  if (el.dataset.inp === 'dx-label') { dxShowAuto(); return; }
   if (el.dataset.inp === 'pay-so') soSync();
   if (el.dataset.inp === 'p-so' || el.id === 'p-amount') pSoSync();
 });
