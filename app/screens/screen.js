@@ -118,16 +118,20 @@ function viewScreen() {
       '<button class="scr-act" data-act="scr-cfg">' + icon('settings') + 'הגדרות</button>' +
     '</div>' +
   '</section>';
-  h += scrWeekHTML();
   if (day === today) h += '<section class="card"><h2 class="scr-now">' + icon('screen') + 'עכשיו במסך</h2><div id="scr-live" class="scr-live ' + cfg.layout + '"></div></section>';
   h += '<section class="card"><h2>במסך ביום הזה<span class="cnt">' + shown + '</span></h2>';
   h += list.length ? '<div class="scr-list">' + list.map(scrRowHTML).join('') + '</div>' : emptyHint('אין במסך ביום הזה — רק «' + cfg.board + '»');
-  h += '</section>';
+  h += '</section>' + scrWeekHTML();
   var vip = scrVip();
   h += '<section class="card"><h2>' + esc(cfg.board || SCR_DEFAULT.board) + '<span class="cnt">' + vip.length + '</span></h2>' +
     (vip.length ? '<p class="scr-vip">' + vip.map(function (d) { return esc(d.name); }).join(' · ') + '</p>'
                 : emptyHint('אין כרטיסי VIP — מסמנים בכוכב בטופס הכרטיס')) + '</section>';
   return h;
+}
+// בעל הכרטיס — בכל שורה, גם כשהשם שבמסך הוא שמו; בתאריך משותף — כל הכרטיסים
+function scrOwnerHTML(s) {
+  var who = s.auto && s.auto.who || (s.donor || (s.auto && s.auto.donor) || {}).name;
+  return who ? '<em>' + icon('cards') + 'כרטיס: ' + esc(who) + '</em>' : '';
 }
 function scrRowHTML(s) {
   var id = s.row ? s.row.client_id : '';
@@ -138,7 +142,7 @@ function scrRowHTML(s) {
       '<span class="scr-top"><span class="scr-k">' + esc(SCR_KINDS[s.kind]) + '</span>' +
         '<span class="scr-h" dir="ltr">' + esc(scrHours(s)) + '</span>' + (s.hidden ? pauseTagHTML('מושהה') : '') + '</span>' +
       '<small>' + esc(s.head || '') + '</small><b' + (s.missing ? ' class="miss"' : '') + '>' + esc(s.missing ? SCR_MISSING : s.name) + '</b>' +
-      (s.donor && s.donor.name !== s.name ? '<em>' + esc(s.donor.name) + '</em>' : '') +
+      scrOwnerHTML(s) +
     '</button>' +
     // בכל שורה — והשורה שחסרים בה פרטים מושהית עד שמשלימים בכרטיס, והכפתור שלה אינו פעיל
     (s.missing ? pauseBtnHTML('scr-pause', 'disabled', true, '', MSG_SCR_MISSING + s.auto.donor.name)
@@ -170,7 +174,7 @@ function scrWeekHTML() {
       '<button class="scr-main" data-act="scr-day" data-day="' + esc(x.day) + '">' +
         '<span class="scr-top"><span class="scr-k">' + esc(SCR_KINDS[s.kind]) + '</span>' + (s.hidden ? pauseTagHTML('מושהה') : '') + '</span>' +
         '<b' + (s.missing ? ' class="miss"' : '') + '>' + esc(s.missing ? SCR_MISSING : s.name) + '</b>' +
-        (s.donor && s.donor.name !== s.name ? '<em>' + esc(s.donor.name) + '</em>' : '') +
+        scrOwnerHTML(s) +
       '</button>' +
       (s.missing ? pauseBtnHTML('scr-pause', 'disabled', true, '', MSG_SCR_MISSING + s.auto.donor.name)
                  : pauseBtnHTML('scr-pause', k, s.hidden, 'השהייה ליום הזה', 'שחרור למסך')) +
@@ -213,7 +217,7 @@ function scrLiveMount() {
   if (!box) return;
   var code = settingJson(SCR_CODE_KEY, ''), cfg = scrCfg();
   if (!code) { box.innerHTML = '<button class="jn-act" data-act="scr-link">' + icon('link') + 'יצירת הקישור למסך</button>'; return; }
-  var ver = JSON.stringify([cfg, state.scrRows.map(function (r) { return r.updated_at; }), state.donors.length]);
+  var ver = JSON.stringify([cfg, state.scrRows.map(function (r) { return r.updated_at; }), scrVip().map(function (d) { return d.name; })]);
   if (!_live) {
     _live = document.createElement('iframe');
     _live.title = 'עכשיו במסך'; _live.setAttribute('tabindex', '-1'); _live.setAttribute('loading', 'lazy');

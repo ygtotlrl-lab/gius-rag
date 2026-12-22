@@ -445,11 +445,13 @@ button.dx-c{cursor:pointer}
 #dx-also-l{margin-top:var(--sp-3)}
 .cp-info .dx-with{margin-top:var(--sp-2)}
 .dx-show{display:flex;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-4);font-size:var(--fs-1);color:var(--text-2)}
-.dx-show>span{flex:1;min-width:0}
+.dx-show[hidden]{display:none}
+.dx-show>span{flex:0 1 auto;min-width:0}
 .dx-show b{color:var(--text)}
 .dx-show .inp{display:none;flex:1;min-width:0}
 .dx-show.free .inp{display:block}
 .dx-show.free>span{display:none}
+.dx-go{display:flex;margin-inline-start:auto}
 .dx-add{border:1px dashed var(--border);border-radius:var(--r-4);padding:var(--sp-4)}
 /* ── עמידה ביעד (הדשבורד) ── */
 .yr-comply{margin-top:var(--sp-6);padding:var(--sp-5) var(--sp-6);border-radius:var(--r-5,18px);background:var(--slate-soft);display:flex;flex-direction:column;gap:var(--sp-4)}
@@ -561,7 +563,8 @@ button.dx-c{cursor:pointer}
 .scr-main>small{color:var(--text-3);font-size:var(--fs-2)}
 .scr-main>b{font-weight:700}
 .scr-main>b.miss{color:var(--bad)}
-.scr-main>em{font-style:normal;color:var(--text-3);font-size:var(--fs-2)}
+.scr-main>em{display:flex;align-items:center;gap:var(--sp-2);font-style:normal;color:var(--text-3);font-size:var(--fs-2)}
+.scr-main>em .ico{flex:none;width:15px;height:15px}
 .scr-row.off .scr-main>small,.scr-row.off .scr-main>b,.scr-row.off .scr-main>em,.scr-row.off .scr-k,.scr-row.off .scr-h{opacity:.5}
 .scr-live{position:relative;overflow:hidden;border-radius:var(--r-4);background:#073a73}
 .scr-live iframe{position:absolute;top:0;right:0;border:0;transform-origin:top right;pointer-events:none}

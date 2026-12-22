@@ -140,7 +140,7 @@ var PUSH_CFG = {
   rows:   function (t) { return MIRROR[t] || []; },
   key:    function (t, row) { return rowPendingKey(t, row); },
   send:   function (t, rows) {
-    return netTimeout(S.sb.from(t).upsert(rows, { onConflict: tableMeta(t).key }));
+    return netTimeout(S.sb.from(t).upsert(stripRows(t, rows), { onConflict: tableMeta(t).key }));
   },
   run:    function () { syncNow(); },
 };
@@ -523,6 +523,7 @@ document.addEventListener('change', function (e) {
   var el = e.target;
   if (!el.dataset) return;
   if (el.dataset.chg === 'note-color') { noteColorPick(el.value); return; }
+  if (el.id === 'dx-kind') { dxShowAuto(); return; }
   if (el.dataset.inp === 'dtp-rep' || el.dataset.inp === 'dtp-c') { dtInput(el); return; }
   if (el.dataset.inp === 'card-note') { var pn = cardNoteSave(el); if (pn) pn.then(function () { render(); }).catch(errToast); return; }
   if (el.dataset.chg === 'scr-all') { scrAllToggle(); return; }

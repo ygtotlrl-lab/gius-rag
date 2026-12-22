@@ -144,10 +144,10 @@ var KV_TABLE = 'gr_settings';
 var PUSH_TABLES = ['gr_donors', 'gr_dates', 'gr_pledges', 'gr_txns', 'gr_plan_items', 'gr_tasks', 'gr_targets',
                    'gr_notes', KV_TABLE, 'gr_lookups', 'gr_journal', 'gr_screen'];
 
-// strip — עמודות שאינן נשמרות במראה; אין היום עמודה כזו, והמנגנון נשאר דרוך לסוד עתידי.
+// strip — עמודות שאינן נשמרות במראה ואינן נדחפות: עמודה שירדה מהמסד (`dates` — עברה ל-`gr_dates`) ונשארה בעותק של מכשיר מפילה כל דחיפה של השורה.
 // אין כאן סדר תצוגה — המיון של כל רשומה בפונקציה אחת בתחום.
 var TABLES = [
-  { t: 'gr_donors',       key: 'client_id', soft: true },
+  { t: 'gr_donors',       key: 'client_id', soft: true, strip: ['dates'] },
   { t: 'gr_dates',        key: 'client_id', soft: true },
   { t: 'gr_pledges',      key: 'client_id', soft: true },
   { t: 'gr_txns',         key: 'client_id', soft: true },
