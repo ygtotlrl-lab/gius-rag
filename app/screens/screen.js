@@ -89,7 +89,7 @@ function scrSlides(day) {
     return x < y ? -1 : x > y ? 1 : 0;
   });
 }
-function scrVip() { return state.donors.filter(function (d) { return d.starred && !d.is_general; }); }
+function scrVip() { return gSortDonors(state.donors.filter(function (d) { return d.starred && !d.is_general; }), 'abc'); } // א״ב — כמו בדף התצוגה
 
 // השם בהקדשה — כמו בשאר המסכים: חיפוש כרטיס או שם חופשי
 comboDef('donor-screen', { val: true, max: 30,
