@@ -23,9 +23,11 @@ var SCR_WEEK_HOUR = 20;
 var SCR_KINDS = { birth: 'יום הולדת', family: 'יום הולדת במשפחה', yahrzeit: 'יארצייט', other: 'תאריך', wed: 'יום נישואין', ded: 'הקדשה' };
 // ברירת המחדל — כמו ב«יש קונה עולמו», ונערכת בהגדרות המסך
 var SCR_DEFAULT = {
-  layout: 'port', secs: 10, title: 'הפעילות במרכז החסד', sub: 'מוקדשת היום, {תאריך},', board: 'לזכות השותפים היקרים',
+  layout: 'port', turn: 0, secs: 10, title: 'הפעילות במרכז החסד', sub: 'מוקדשת היום, {תאריך},', board: 'לזכות השותפים היקרים',
   texts: { birth: 'מזל טוב ליום הולדתו', family: 'מזל טוב ליום ההולדת', yahrzeit: 'לעילוי נשמת', other: 'לזכות', wed: 'מזל טוב ליום הנישואין' }
 };
+// סיבוב התמונה — לטלוויזיה שתלויה על הצד והדפדפן שבה מצייר לרוחב: הדף מסתובב כולו (`turn`, במעלות)
+var SCR_TURNS = [[0, 'ללא'], [-90, 'שמאלה'], [90, 'ימינה']];
 var MSG_SCR_NEED_TEXT = 'נא למלא כותרת או שם';
 var MSG_SCR_TIMES = 'שעת הסיום — אחרי שעת ההתחלה';
 var MSG_SCR_NEED_DAY = 'נא לבחור תאריך';
@@ -38,6 +40,7 @@ function scrCfg() {
   var c = settingJson(SCR_CFG_KEY, {}) || {};
   return {
     layout: c.layout === 'land' ? 'land' : 'port',
+    turn: SCR_TURNS.some(function (t) { return t[0] === +c.turn; }) ? +c.turn : 0,
     title: c.title != null ? String(c.title) : SCR_DEFAULT.title,
     sub: c.sub != null ? String(c.sub) : SCR_DEFAULT.sub,
     secs: Math.min(60, Math.max(4, +c.secs || SCR_DEFAULT.secs)),
@@ -317,6 +320,10 @@ function formCfg() {
       [['port', 'לאורך'], ['land', 'לרוחב']].map(function (o) {
         return '<label class="chip' + (c.layout === o[0] ? ' on' : '') + '"><input type="radio" name="sc-layout" value="' + o[0] + '"' + (c.layout === o[0] ? ' checked' : '') + '>' + o[1] + '</label>';
       }).join('') + '</div></div>' +
+    '<div class="fld"><span>סיבוב התמונה — כשהטלוויזיה תלויה על הצד</span><div class="chips">' +
+      SCR_TURNS.map(function (o) {
+        return '<label class="chip' + (c.turn === o[0] ? ' on' : '') + '"><input type="radio" name="sc-turn" value="' + o[0] + '"' + (c.turn === o[0] ? ' checked' : '') + '>' + o[1] + '</label>';
+      }).join('') + '</div></div>' +
     '<label class="fld"><span>שניות לכל שקופית</span><input class="inp" type="number" inputmode="numeric" min="4" max="60" id="sc-secs" value="' + c.secs + '"></label>' +
     '<h3 class="scr-sub">בכל שקופית</h3>' +
     '<label class="fld"><span>שורה ראשונה</span><input class="inp" id="sc-title" value="' + esc(c.title) + '"></label>' +
@@ -331,7 +338,9 @@ function formCfg() {
 }
 function saveCfg() {
   var lay = document.querySelector('input[name="sc-layout"]:checked');
+  var turn = document.querySelector('input[name="sc-turn"]:checked');
   var c = {
+    turn: turn ? +turn.value : 0,
     layout: lay && lay.value === 'land' ? 'land' : 'port',
     secs: Math.min(60, Math.max(4, Math.round(+val('sc-secs') || SCR_DEFAULT.secs))),
     title: val('sc-title').trim(),

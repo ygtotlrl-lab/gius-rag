@@ -9,7 +9,7 @@ const ORIGINS = ["https://ygtotlrl-lab.github.io"];
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const KINDS = ["family", "yahrzeit", "wed", "other"];
 const DEFAULT = {
-  layout: "port", secs: 10, title: "הפעילות במרכז החסד", sub: "מוקדשת היום, {תאריך},", board: "לזכות השותפים היקרים",
+  layout: "port", turn: 0, secs: 10, title: "הפעילות במרכז החסד", sub: "מוקדשת היום, {תאריך},", board: "לזכות השותפים היקרים",
   texts: { birth: "מזל טוב ליום הולדתו", family: "מזל טוב ליום ההולדת", yahrzeit: "לעילוי נשמת", other: "לזכות", wed: "מזל טוב ליום הנישואין" } as Record<string, string>,
 };
 
@@ -75,6 +75,7 @@ Deno.serve(async (req) => {
   const c = (await setting("screen_cfg")) || {};
   const cfg = {
     layout: c.layout === "land" ? "land" : "port",
+    turn: [-90, 90].includes(Number(c.turn)) ? Number(c.turn) : 0,
     title: c.title != null ? String(c.title) : DEFAULT.title,
     sub: c.sub != null ? String(c.sub) : DEFAULT.sub,
     secs: Math.min(60, Math.max(4, Number(c.secs) || DEFAULT.secs)),
