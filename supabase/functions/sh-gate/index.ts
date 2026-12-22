@@ -16,14 +16,15 @@ async function wp() { if (!_wp) _wp = (await import('npm:web-push@3.6.7')).defau
 // האפליקציות של הפרויקט — הקידומת, הבעלים (המייל) ושם התצוגה; אפליקציה שאינה כאן — נדחית
 // picked — רק מי שסומן «מקבל התראות» מקבל (הנהלה); בשאר — כל המשתמשים הפעילים
 // ownerKey — מזהה הבעלים בטבלת המשתמשים, כשהכניסה אינה ב-Google: התראות האבטחה והמערכת — למכשירי הבעלים בלבד, ולא לכל המנהלים
-const APPS: Record<string, { prefix: string; owner: string; name: string; picked?: boolean; ownerKey?: string }> = {
+// dates — התאריכים הנוספים בטבלה משלהם (<p>dates), ותאריך אחד לכמה כרטיסים; בלעדיו — בכרטיס (<p>donors.dates)
+const APPS: Record<string, { prefix: string; owner: string; name: string; picked?: boolean; ownerKey?: string; dates?: boolean }> = {
   'hanhala-ruchanit': { prefix: 'hr_', owner: 'ygtotlrl@gmail.com', name: 'הנהלה רוחנית', picked: true, ownerKey: '1' },
   'schar-limud': { prefix: 'sl_', owner: 'ygtotlrl@gmail.com', name: 'שכר לימוד' },
   'yoman-avoda': { prefix: 'ya_', owner: '770mmf770@gmail.com', name: 'יומן עבודה' },
   'ha-kupa': { prefix: 'k_', owner: '770mmf770@gmail.com', name: 'הקופה' },
   'shiurim': { prefix: 's_', owner: '770mmf770@gmail.com', name: 'שיעורים' },
   'gius': { prefix: 'g_', owner: '770mmf770@gmail.com', name: 'גיוס' },
-  'gius-rag': { prefix: 'gr_', owner: '770mmf770@gmail.com', name: 'גיוס · רמת אביב ג׳' },
+  'gius-rag': { prefix: 'gr_', owner: '770mmf770@gmail.com', name: 'גיוס · רמת אביב ג׳', dates: true },
 };
 const ROLES = ['admin', 'manager', 'junior'];
 const CORS = {
@@ -261,9 +262,9 @@ async function sendGrouped(app: string, g: Record<string, string[]>, admins: str
   return n;
 }
 
-// ── תאריכים — ימי הולדת ותאריכים נוספים בכרטיסים (<p>donors: birth_date · dates), לפי התאריך העברי ──
+// ── תאריכים — ימי הולדת ותאריכים נוספים בכרטיסים (<p>donors: birth_date · dates, או <p>dates), לפי התאריך העברי ──
 // הטריגר המתוזמן קורא כל חצי שעה; בשעון ירושלים — ב-15:30 «מחר», וב-11:00 «היום». כל סוג בהתראה משלו.
-const DATE_KINDS: Record<string, string> = { family: 'יום הולדת במשפחה', yahrzeit: 'יארצייט', other: 'תאריך' };
+const DATE_KINDS: Record<string, string> = { family: 'יום הולדת במשפחה', yahrzeit: 'יארצייט', wed: 'יום נישואין', other: 'תאריך' };
 const HEB_FMT = (tz?: string) => new Intl.DateTimeFormat('en-u-ca-hebrew', { day: 'numeric', month: 'long', year: 'numeric', timeZone: tz || 'UTC' });
 function hebParts(d: Date, tz?: string) {
   const p = HEB_FMT(tz).formatToParts(d);
@@ -283,19 +284,32 @@ async function datesRun(app: string, when: string) {
   const now = new Date();
   const target = new Date(now.getTime() + (when === 'tomorrow' ? 86400000 : 0));
   const t = hebParts(target, 'Asia/Jerusalem');
-  const r = await db.from(a.prefix + 'donors').select('name,ambassador,birth_date,dates,deleted').eq('deleted', false);
+  const r = await db.from(a.prefix + 'donors').select('client_id,name,ambassador,birth_date,deleted' + (a.dates ? '' : ',dates')).eq('deleted', false);
   // לכל כרטיס — השגריר שלו, אם הוא משתמש; ובלעדיו — המנהלים
   const ambs = (await settingJson(app, 'ambassador_logins')) || {};
   const { byLogin, admins } = await userKeys(app);
   const to = (d: any) => byLogin[String(ambs[d.ambassador] || '').toLowerCase()] || '';
   const groups: Record<string, Record<string, string[]>> = { birth: {} };
-  for (const d of r.data || []) {
-    const evOf = (iso: string) => hebParts(new Date(String(iso).slice(0, 10) + 'T12:00:00Z'));
+  const evOf = (iso: string) => hebParts(new Date(String(iso).slice(0, 10) + 'T12:00:00Z'));
+  const byId: Record<string, any> = {};
+  for (const d of (r.data || []) as any[]) {
+    byId[d.client_id] = d;
     if (d.birth_date && sameHebDay(evOf(d.birth_date), t)) addTo(groups.birth, to(d), d.name);
     for (const x of (Array.isArray(d.dates) ? d.dates : [])) {
       if (!x || !x.date || !sameHebDay(evOf(x.date), t)) continue;
       const k = DATE_KINDS[x.kind] ? x.kind : 'other';
       addTo(groups[k] = groups[k] || {}, to(d), (x.label ? x.label + ' · ' : '') + d.name);
+    }
+  }
+  // תאריך של כמה כרטיסים — שורה אחת לכל נמען, ובה שמות כולם
+  if (a.dates) {
+    const q = await db.from(a.prefix + 'dates').select('kind,label,ddate,donor_ids').eq('deleted', false);
+    for (const x of q.data || []) {
+      const own = (x.donor_ids || []).map((id: string) => byId[id]).filter(Boolean);
+      if (!own.length || !sameHebDay(evOf(x.ddate), t)) continue;
+      const k = DATE_KINDS[x.kind] ? x.kind : 'other', line = (x.label ? x.label + ' · ' : '') + own.map((d: any) => d.name).join(' · ');
+      groups[k] = groups[k] || {};
+      for (const who of new Set<string>(own.map(to))) addTo(groups[k], who, line);
     }
   }
   const pre = when === 'tomorrow' ? 'מחר' : 'היום';

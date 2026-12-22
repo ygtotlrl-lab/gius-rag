@@ -1,13 +1,13 @@
 // gr-gate — שער מסך התצוגה («יש קונה עולמו»): דף התצוגה (dapim/screen) קורא רק דרכו, במפתח השירות, ורק עם הקוד שבקישור.
 // הקוד נבדק בכל בקשה מול `screen_code` שבהגדרות. השער מחזיר את היום כולו — ולא את הכרטיסים: רק מה שמוצג במסך.
-// החישוב כמו במסך הניהול שבאפליקציה (app/screens/screen.js): ימי ההולדת והתאריכים שבכרטיסים לפי התאריך העברי,
-// וימי הנישואין (kind 'wed') — כולם מושהים כברירת מחדל, ונכנסים רק כשמשוחררים ליום שלהם (kind 'ev', hidden: false — עם השעות);
+// החישוב כמו במסך הניהול שבאפליקציה (app/screens/screen.js): ימי ההולדת שבכרטיסים והתאריכים הנוספים (`gr_dates`) לפי התאריך העברי,
+// ותאריך של כמה כרטיסים — פעם אחת — כולם מושהים כברירת מחדל, ונכנסים רק כשמשוחררים ליום שלהם (kind 'ev', hidden: false — עם השעות);
 // וההקדשות הידניות של היום (kind 'ded'); תאריך בכרטיס בלי «שם לתצוגה במסך» — מוקפא; ו«לזכות השותפים» — כרטיסי VIP.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const ORIGINS = ["https://ygtotlrl-lab.github.io"];
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-const KINDS = ["family", "yahrzeit", "other"];
+const KINDS = ["family", "yahrzeit", "wed", "other"];
 const DEFAULT = {
   layout: "port", secs: 10, title: "הפעילות במרכז החסד", sub: "מוקדשת היום, {תאריך},", board: "לזכות השותפים היקרים",
   texts: { birth: "מזל טוב ליום הולדתו", family: "מזל טוב ליום ההולדת", yahrzeit: "לעילוי נשמת", other: "לזכות", wed: "מזל טוב ליום הנישואין" } as Record<string, string>,
@@ -81,15 +81,16 @@ Deno.serve(async (req) => {
     board: c.board != null ? String(c.board) : DEFAULT.board,
     texts: { ...DEFAULT.texts, ...(c.texts || {}) },
   };
-  const donors = await all("gr_donors", "client_id,name,birth_date,dates,starred,is_general");
+  const donors = await all("gr_donors", "client_id,name,birth_date,starred,is_general");
+  const dates = await all("gr_dates", "client_id,kind,show,ddate,donor_ids");
   const rows = await all("gr_screen", "client_id,kind,sday,all_day,t_from,t_to,head,body,donor_client_id,ev_key,hidden");
-  const live: Record<string, boolean> = {};
-  for (const d of donors) live[d.client_id] = true;
+  const live: Record<string, boolean> = {}, person: Record<string, boolean> = {};
+  for (const d of donors) { live[d.client_id] = true; person[d.client_id] = !d.is_general; }
   const ev: Record<string, any> = {};
   for (const r of rows) if (r.kind === "ev" && r.sday === day) ev[r.ev_key] = r;
 
   const slides: Record<string, unknown>[] = [];
-  // אירוע מהכרטיסים ויום נישואין — רק כשמשוחרר (שורת ev בלי hidden); הקדשה — אלא אם הושהתה
+  // אירוע מהכרטיסים — רק כשמשוחרר (שורת ev בלי hidden); הקדשה — אלא אם הושהתה
   const push = (kind: string, head: string, name: string, r: any, auto = true) => {
     if (auto ? !r || r.hidden : r && r.hidden) return;
     slides.push({ kind, head, name, all_day: !r || r.all_day, from: r ? r.t_from : null, to: r ? r.t_to : null });
@@ -97,17 +98,12 @@ Deno.serve(async (req) => {
   for (const d of donors) {
     if (d.is_general) continue;
     if (onDay(d.birth_date, day)) push("birth", cfg.texts.birth, d.name, ev[d.client_id + "|b"]);
-    for (const x of Array.isArray(d.dates) ? d.dates : []) {
-      // בלי «שם לתצוגה במסך» — מוקפא, עד שמשלימים אותו בכרטיס
-      if (!x || !onDay(x.date, day) || !String(x.show || "").trim()) continue;
-      const k = KINDS.includes(x.kind) ? x.kind : "other";
-      push(k, cfg.texts[k], String(x.show).trim(), ev[d.client_id + "|" + x.id]);
-    }
   }
-  // ימי הנישואין — במסך הניהול ולא בכרטיס; חוזרים בכל שנה באותו תאריך עברי
-  for (const r of rows) {
-    if (r.kind !== "wed" || r.sday > day || !onDay(r.sday, day)) continue;
-    push("wed", cfg.texts.wed, r.body, ev["w|" + r.client_id]);
+  for (const x of dates) {
+    // בלי «שם לתצוגה במסך» — מוקפא, עד שמשלימים אותו בכרטיס
+    if (x.ddate > day || !onDay(x.ddate, day) || !String(x.show || "").trim() || !(x.donor_ids || []).some((id: string) => person[id])) continue;
+    const k = KINDS.includes(x.kind) ? x.kind : "other";
+    push(k, cfg.texts[k], String(x.show).trim(), ev["d|" + x.client_id]);
   }
   for (const r of rows) {
     if (r.kind !== "ded" || (r.donor_client_id && !live[r.donor_client_id])) continue;

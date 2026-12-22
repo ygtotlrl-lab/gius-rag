@@ -78,7 +78,22 @@ function bySort(a, b) {
 // כרטיסים — לפי הסכום שנותר לגבות, מהגבוה (ברירת המחדל; הוא המספר שעל האריח), לפי א״ב, או לפי שגריר
 // ובתוכו לפי הנותר; בכל שוויון — א״ב. כרטיס בלי שגריר בסוף מיון השגרירים.
 // התאריך הקרוב של כרטיס — יום ההולדת והתאריכים הנוספים, לפי הלוח העברי, מהיום ואילך (hebNext של הליבה)
-var DONOR_DATE_KINDS = { family: 'יום הולדת במשפחה', yahrzeit: 'יארצייט', other: 'תאריך' };
+var DONOR_DATE_KINDS = { family: 'יום הולדת במשפחה', yahrzeit: 'יארצייט', wed: 'יום נישואין', other: 'תאריך' };
+// תאריך נוסף (`gr_dates`) — רשומה אחת, גם כשהוא של כמה כרטיסים (`donor_ids`): כך הוא מוצג ומתעדכן בכולם, ואינו נספר פעמיים
+function datesOf(donorId) {
+  return state.dates.filter(function (x) { return (x.donor_ids || []).indexOf(donorId) >= 0; })
+    .sort(function (a, b) { return sortCompare(String(a.created_at || ''), String(b.created_at || '')) || sortCompare(a.client_id, b.client_id); });
+}
+function dateById(id) { return state.dates.filter(function (x) { return x.client_id === id; })[0] || null; }
+// הכרטיסים האחרים שהתאריך משותף איתם
+function dateOthers(x, donorId) {
+  return (x.donor_ids || []).filter(function (id) { return id !== donorId; }).map(donorById).filter(Boolean);
+}
+// הסרת כרטיס מתאריך — מהכרטיס הזה בלבד; תאריך שלא נשאר לו כרטיס נמחק
+function dateUnlink(x, donorId) {
+  var ids = (x.donor_ids || []).filter(function (id) { return id !== donorId && donorById(id); });
+  return ids.length ? update('gr_dates', x.client_id, { donor_ids: ids }) : softDelete('gr_dates', x.client_id);
+}
 function donorNextDate(d) {
   var best = null;
   var take = function (src, label) {
@@ -86,8 +101,8 @@ function donorNextDate(d) {
     if (n && (!best || n < best.iso)) best = { iso: n, label: label };
   };
   if (d.birth_date) take(d.birth_date, 'יום הולדת');
-  (Array.isArray(d.dates) ? d.dates : []).forEach(function (x) {
-    if (x && x.date) take(x.date, x.label || DONOR_DATE_KINDS[x.kind] || DONOR_DATE_KINDS.other);
+  datesOf(d.client_id).forEach(function (x) {
+    if (x.ddate) take(x.ddate, x.label || DONOR_DATE_KINDS[x.kind] || DONOR_DATE_KINDS.other);
   });
   if (best) { var h = hebDate(new Date(best.iso + 'T12:00:00')); best.heb = h.ok ? hebDayLabel(h.day) + ' ' + h.monthName : ''; best.month = h.ok ? h.monthName + ' ' + h.yearLabelFull : ''; }
   return best;
@@ -238,6 +253,7 @@ function liveRows(t) {
 
 function applyMirrorToState() {
   state.donors  = liveRows('gr_donors');
+  state.dates   = liveRows('gr_dates');
   state.pledges = liveRows('gr_pledges');
   state.txns    = liveRows('gr_txns');
   state.plan    = liveRows('gr_plan_items');
@@ -322,12 +338,13 @@ function pcCascadeDelete(table, parent) {
 
 // לא דרך update — הוא חותם Date.now() משלו, ו-deleted_at היה נבדל מ-updated_at של המחיקה.
 function softDelete(table, id) {
-  var row = tombKill({});
+  var row = tombKill({}), linked = table === 'gr_donors' ? datesOf(id) : [];
   row[tableMeta(table).key] = id;
   var saved = upsertLocal(table, row);
   markLocal(table, id);
   pcCascadeDelete(table, saved);
   applyMirrorToState();
+  linked.forEach(function (x) { dateUnlink(x, id); });
   return Promise.resolve(saved);
 }
 
@@ -748,7 +765,7 @@ function donorMatches(q, aff, mode, pf) {
   return gSortDonors(list, mode);
 }
 
-export { pauseBtnHTML, pauseTagHTML, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, $, applyMirrorToState, checked, collectedForPledge, datalistHTML, dmyDate, donorById,
+export { pauseBtnHTML, pauseTagHTML, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, DONOR_DATE_KINDS, dateById, datesOf, dateOthers, dateUnlink, $, applyMirrorToState, checked, collectedForPledge, datalistHTML, dmyDate, donorById,
          donorFieldHTML, donorLeft, donorMatches, donorName, donorNewCancel, donorNewSave, donorPaid,
          donorTotal, emptyBox, emptyHint, gSortDonors, gSortGroups, gSortPlan, planGroup, gSortPledges,
          gSortNotes, gSortTasks, gSortTxns, ils, initials, insert, leftForPledge, listDef, lookupById, lookupLabels,

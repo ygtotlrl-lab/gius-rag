@@ -473,7 +473,6 @@ create table if not exists public.gr_donors (
   ambassador text,
   starred boolean not null default false,
   is_general boolean not null default false,
-  dates jsonb not null default '[]'::jsonb,
   constraint gr_donors_pkey PRIMARY KEY (client_id),
   constraint gr_donors_name_req CHECK ((COALESCE(deleted, false) OR (name <> ''::text)))
 );
@@ -837,6 +836,34 @@ create trigger a_lww_guard BEFORE UPDATE ON public.gr_users FOR EACH ROW EXECUTE
 -- cron.schedule בשם קיים מעדכן את המשימה ואינו מוסיף שנייה
 select cron.schedule('gr-dates', '0,30 * * * *', 'select net.http_post(url:=''https://bwlsogunthyqwklzkrrd.supabase.co/functions/v1/sh-gate'', headers:=''{"Content-Type":"application/json"}''::jsonb, body:=jsonb_build_object(''action'',''hook'',''app'',''gius-rag'',''kind'',''dates'',''hook'',(select value #>> ''{}'' from public.sh_keys where key=''hook'')), timeout_milliseconds:=20000)');
 
+-- תאריכים נוספים של הכרטיסים — ימי הולדת במשפחה, יארצייטים, ימי נישואין ותאריכים אחרים. תאריך של כמה כרטיסים (זוג, אחים) — שורה אחת, ובה המזהים של כולם.
+create table if not exists public.gr_dates (
+  client_id text not null,
+  kind text not null,
+  label text,
+  show text,
+  ddate date not null,
+  donor_ids text[] not null,
+  deleted boolean not null default false,
+  deleted_at timestamp with time zone,
+  deleted_by text,
+  created_at timestamp with time zone not null default now(),
+  updated_at bigint not null,
+  constraint gr_dates_pkey PRIMARY KEY (client_id),
+  constraint gr_dates_kind CHECK (kind in ('family','yahrzeit','wed','other')),
+  constraint gr_dates_donors CHECK (cardinality(donor_ids) > 0)
+);
+revoke all on table public.gr_dates from anon, authenticated;
+grant select, insert, update on table public.gr_dates to authenticated;
+grant all on table public.gr_dates to service_role;
+alter table public.gr_dates enable row level security;
+drop policy if exists gr_dates_users on public.gr_dates;
+create policy gr_dates_users on public.gr_dates as permissive for all to authenticated using ((select gr_is_user())) with check ((select gr_is_user()));
+drop trigger if exists gr_dates_history on public.gr_dates;
+create trigger gr_dates_history AFTER INSERT OR DELETE OR UPDATE ON public.gr_dates FOR EACH ROW EXECUTE FUNCTION sh_history_log('client_id');
+drop trigger if exists a_lww_guard on public.gr_dates;
+create trigger a_lww_guard BEFORE UPDATE ON public.gr_dates FOR EACH ROW EXECUTE FUNCTION sh_lww_guard();
+
 -- מסך התצוגה («יש קונה עולמו»): הקדשות ידניות (ded) והתערבות באירוע אוטומטי של יום (ev — הסתרה או שעות); השאר נגזר מהכרטיסים.
 create table if not exists public.gr_screen (
   client_id text not null,
@@ -856,7 +883,7 @@ create table if not exists public.gr_screen (
   created_at timestamp with time zone not null default now(),
   updated_at bigint not null,
   constraint gr_screen_pkey PRIMARY KEY (client_id),
-  constraint gr_screen_kind CHECK (kind in ('ded','ev','wed')),
+  constraint gr_screen_kind CHECK (kind in ('ded','ev')),
   constraint gr_screen_ev_key CHECK (kind <> 'ev' OR ev_key IS NOT NULL),
   constraint gr_screen_times CHECK (all_day OR (t_from ~ '^[0-2][0-9]:[0-5][0-9]$' AND t_to ~ '^[0-2][0-9]:[0-5][0-9]$' AND t_from < t_to)),
   constraint gr_screen_donor_fk FOREIGN KEY (donor_client_id) REFERENCES public.gr_donors(client_id) ON DELETE RESTRICT

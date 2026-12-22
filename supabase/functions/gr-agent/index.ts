@@ -12,7 +12,7 @@ const APP = 'גיוס — בית חב״ד רמת אביב ג׳';
 const P = 'gr_';
 // הטבלאות שקלוד רשאי לכתוב בהן, והמפתח של כל אחת; וטבלאות לקריאה בלבד
 const WRITE: Record<string, string> = {
-  donors: 'client_id', pledges: 'client_id', txns: 'client_id', plan_items: 'client_id', journal: 'client_id',
+  donors: 'client_id', dates: 'client_id', pledges: 'client_id', txns: 'client_id', plan_items: 'client_id', journal: 'client_id',
   tasks: 'client_id', lookups: 'client_id', notes: 'client_id', targets: 'client_id', settings: 'key',
 };
 const READ = new Set([...Object.keys(WRITE), 'users']);
@@ -59,7 +59,7 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {} } },
   { name: 'query', description: 'קריאה מטבלה, עם סינון, מיון ומגבלה. רשומות שנמחקו מחיקה רכה מוסתרות, אלא אם include_deleted. ביומן העבודה (journal) — רק של המשתמש המחובר.',
     inputSchema: { type: 'object', required: ['table'], properties: {
-      table: { type: 'string', description: 'donors · pledges · txns · plan_items · journal · tasks · lookups · notes · targets · settings · users' },
+      table: { type: 'string', description: 'donors · dates · pledges · txns · plan_items · journal · tasks · lookups · notes · targets · settings · users' },
       select: { type: 'string', description: 'עמודות מופרדות בפסיק, ברירת מחדל *' },
       filters: { type: 'array', items: { type: 'object', required: ['column', 'op', 'value'], properties: {
         column: { type: 'string' }, op: { type: 'string', enum: [...OPS] }, value: {} } } },
@@ -78,7 +78,8 @@ const TOOLS = [
 
 // מבנה הטבלאות — כמו ב-migrations/000_schema.sql; * — חובה
 const SCHEMA = [
-  'donors: client_id*, name*, ambassador, phone, role, birth_date (date), dates (jsonb), notes, affiliations (text[]), starred, is_general',
+  'donors: client_id*, name*, ambassador, phone, role, birth_date (date), notes, affiliations (text[]), starred, is_general',
+  'dates: client_id*, kind* (family — יום הולדת במשפחה · yahrzeit — יארצייט · wed — יום נישואין · other), ddate* (date, הלועזי של האירוע המקורי), donor_ids* (text[] — כל הכרטיסים שהתאריך שלהם), label (של מי / פירוט), show (השם לתצוגה במסך)',
   'pledges: client_id*, donor_client_id*, section* (קטגוריה), pledge_type*, detail, ambassador*, amount (≥0, 0 — ללא סכום), note',
   'txns: client_id*, donor_client_id* (של ההתחייבות), pledge_client_id*, amount* (>0), txn_month* (YYYY-MM), txn_date (date), method, installments (≥2 בהו״ק · ריק בהו״ק — ללא הגבלה), first_installment, cleared, not_initiated, note',
   'plan_items: client_id*, donor_client_id*, plan_month* (YYYY-MM), section, kind, expected, ambassador, care_date (date), note, irrelevant, sort',
@@ -102,6 +103,17 @@ async function live(w: Who, t: string, id: unknown, cols: string) {
 }
 const RULES: Record<string, (w: Who, o: Record<string, any>) => Promise<string>> = {
   donors: async (_w, o) => has(o.name) ? '' : 'נא למלא שם',
+  dates: async (w, o) => {
+    if (!['family', 'yahrzeit', 'wed', 'other'].includes(String(o.kind))) return 'סוג התאריך — family · yahrzeit · wed · other';
+    if (!/^\d{4}-\d{2}-\d{2}/.test(String(o.ddate || ''))) return 'נא לבחור תאריך';
+    const ids = Array.isArray(o.donor_ids) ? [...new Set(o.donor_ids.map(String))] : [];
+    if (!ids.length) return 'תאריך שייך לכרטיס אחד לפחות (donor_ids)';
+    for (const id of ids) if (!(await live(w, 'donors', id, 'client_id'))) return 'הכרטיס לא נמצא: ' + id;
+    // אותו תאריך כבר רשום באחד הכרטיסים — מצרפים אליו את הכרטיס, ולא רושמים שוב
+    const same = await w.db.from(P + 'dates').select('client_id,label,donor_ids').eq('deleted', false).eq('kind', o.kind).eq('ddate', String(o.ddate).slice(0, 10)).overlaps('donor_ids', ids);
+    const dup = (same.data || []).find((x: any) => x.client_id !== o.client_id && (x.label || '') === (o.label || ''));
+    return dup ? 'התאריך כבר רשום (' + dup.client_id + ') — להוספת כרטיס מעדכנים את donor_ids שלו' : '';
+  },
   pledges: async (w, o) => {
     if (!(await live(w, 'donors', o.donor_client_id, 'client_id'))) return 'הכרטיס לא נמצא';
     if (!has(o.section)) return 'נא לבחור קטגוריה';
@@ -213,6 +225,7 @@ async function call(w: Who, name: string, a: Record<string, any>) {
 const INSTRUCTIONS = [
   'המסד של ' + APP + '. כל פעולה רצה בשם המשתמש המחובר ובהרשאות שלו באפליקציה, ונרשמת ביומן השינויים.',
   'כרטיס תורם: donors · התחייבות: pledges (donor_client_id, section, pledge_type, ambassador חובה) · תשלום: txns (pledge_client_id ו-donor_client_id חובה, txn_month בצורת YYYY-MM חובה) · שורת תכנית: plan_items · יומן עבודה אישי: journal (jday, section, body) · משימות: tasks · רשימות: lookups (kind: section, ptype, method, affiliation, ambassador, domain) · הגדרות: settings.',
+  'תאריך נוסף (dates) — רשומה אחת לאירוע, גם כשהוא של כמה כרטיסים: יום נישואין — פעם אחת ובו שני בני הזוג, ויארצייט של אב — פעם אחת ובו כל האחים; כל המזהים ב-donor_ids. לפני הוספה — בודקים אם הוא כבר רשום, ואז מעדכנים את donor_ids.',
   'סכומים מחושבים (נגבה, נותר, סטטוס) אינם נשמרים: נגבה להתחייבות = סכום התשלומים שלה שאינם מחוקים.',
   'כללי עבודה: לפני כל כתיבה — קוראים את המצב הקיים ומציגים למשתמש מה ישתנה · שינוי סכום — רק באישור מפורש · מחיקה — רכה בלבד · כרטיס חדש — שם משפחה ואז שם פרטי · בלי הערות משלך ברשומות.',
 ].join('\n');

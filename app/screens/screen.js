@@ -1,5 +1,5 @@
 // app/screens/screen.js — מסך התצוגה («יש קונה עולמו»): מה מוצג במסך בכל יום, וההגדרות שלו
-// האירועים — ימי ההולדת, ימי ההולדת במשפחה, היארצייטים והתאריכים האחרים מהכרטיסים, לפי התאריך העברי, וימי הנישואין —
+// האירועים — ימי ההולדת והתאריכים הנוספים (`gr_dates`) מהכרטיסים, לפי התאריך העברי; תאריך של כמה כרטיסים — פעם אחת —
 // מושהים כברירת מחדל, ונכנסים למסך רק כשמשחררים אותם ליום שלהם (kind 'ev', hidden: false), בשורה שלהם או ב«השבוע במסך»;
 // ובאירוע — גם שעות ליום אחד. הקדשה ידנית (`gr_screen`, kind 'ded') — במסך מרגע שנרשמה.
 // תאריך בכרטיס בלי «שם לתצוגה במסך» — מושהה, ובמקום השם «חסר פרטים», עד שמשלימים אותו בכרטיס.
@@ -7,11 +7,11 @@
 import { comboValue, esc, openModal, toast } from '../../core/ui.js';
 import { dayAdd, dayNoon, dayToday } from '../../core/util.js';
 import { hebNext, hebrewDate } from '../../core/hebrew.js';
-import { datePairHTML, hebFull } from '../../core/datepair.js';
+import { datePairHTML } from '../../core/datepair.js';
 import { KV_TABLE } from '../constants.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
-import { $, checked, dmyDate, donorById, emptyHint, pauseBtnHTML, pauseTagHTML, gSortDonors, insert, settingJson, update, upsertBy, val } from '../domain.js';
+import { $, checked, DONOR_DATE_KINDS, dmyDate, donorById, emptyHint, pauseBtnHTML, pauseTagHTML, gSortDonors, insert, settingJson, update, upsertBy, val } from '../domain.js';
 import { comboDef, comboHTML } from '../../core/ui.js';
 
 var SCR_PAGE_URL = 'https://ygtotlrl-lab.github.io/dapim/screen/';
@@ -29,7 +29,6 @@ var SCR_DEFAULT = {
 var MSG_SCR_NEED_TEXT = 'נא למלא כותרת או שם';
 var MSG_SCR_TIMES = 'שעת הסיום — אחרי שעת ההתחלה';
 var MSG_SCR_NEED_DAY = 'נא לבחור תאריך';
-var MSG_SCR_NEED_WED = 'נא לבחור את תאריך החתונה';
 var MSG_SCR_MISSING = 'חסר «שם לתצוגה במסך» — משלימים בתאריכים הנוספים שבכרטיס ';
 var SCR_MISSING = 'חסר פרטים';
 var MSG_SCR_COPIED = 'הקישור למסך הועתק';
@@ -54,17 +53,13 @@ function scrAutos(day) {
   state.donors.forEach(function (d) {
     if (d.is_general) return;
     if (onDay(d.birth_date, day)) out.push({ key: d.client_id + '|b', kind: 'birth', name: d.name, donor: d });
-    (Array.isArray(d.dates) ? d.dates : []).forEach(function (x) {
-      if (!x || !onDay(x.date, day)) return;
-      var k = SCR_KINDS[x.kind] && x.kind !== 'birth' && x.kind !== 'ded' ? x.kind : 'other';
-      out.push({ key: d.client_id + '|' + x.id, kind: k, name: String(x.show || '').trim(), donor: d });
-    });
   });
-  // ימי הנישואין — במסך הזה ולא בכרטיס, כדי שזוג לא ייכנס פעמיים (פעם מכל אחד מבני הזוג); חוזרים בכל שנה באותו תאריך עברי
-  state.scrRows.forEach(function (r) {
-    if (r.kind !== 'wed' || r.sday > day || !onDay(r.sday, day)) return;
-    var d = r.donor_client_id ? donorById(r.donor_client_id) : null;
-    out.push({ key: 'w|' + r.client_id, kind: 'wed', name: r.body, donor: d, wed: r });
+  // תאריך של כמה כרטיסים (זוג, אחים) — רשומה אחת, ולכן פעם אחת במסך
+  state.dates.forEach(function (x) {
+    var own = (x.donor_ids || []).map(donorById).filter(function (d) { return d && !d.is_general; });
+    if (!own.length || String(x.ddate) > day || !onDay(x.ddate, day)) return;
+    out.push({ key: 'd|' + x.client_id, kind: DONOR_DATE_KINDS[x.kind] ? x.kind : 'other', name: String(x.show || '').trim(), donor: own[0],
+               who: own.map(function (d) { return d.name; }).join(' · ') });
   });
   return out;
 }
@@ -119,7 +114,6 @@ function viewScreen() {
     '</div>' +
     '<div class="scr-acts">' +
       '<button class="scr-act" data-act="scr-ded">' + icon('plus') + 'הקדשה</button>' +
-      '<button class="scr-act" data-act="scr-wed">' + icon('plus') + 'יום נישואין</button>' +
       '<button class="scr-act" data-act="scr-link">' + icon('link') + 'קישור מסך תצוגה</button>' +
       '<button class="scr-act" data-act="scr-cfg">' + icon('settings') + 'הגדרות</button>' +
     '</div>' +
@@ -129,7 +123,6 @@ function viewScreen() {
   h += '<section class="card"><h2>במסך ביום הזה<span class="cnt">' + shown + '</span></h2>';
   h += list.length ? '<div class="scr-list">' + list.map(scrRowHTML).join('') + '</div>' : emptyHint('אין במסך ביום הזה — רק «' + cfg.board + '»');
   h += '</section>';
-  h += scrWedListHTML();
   var vip = scrVip();
   h += '<section class="card"><h2>' + esc(cfg.board || SCR_DEFAULT.board) + '<span class="cnt">' + vip.length + '</span></h2>' +
     (vip.length ? '<p class="scr-vip">' + vip.map(function (d) { return esc(d.name); }).join(' · ') + '</p>'
@@ -291,41 +284,6 @@ function saveDed(id) {
   return id ? update('gr_screen', id, row) : insert('gr_screen', row);
 }
 
-// ── ימי נישואין — הרשימה כולה, לפי הקרוב מהיום ──
-function scrWedListHTML() {
-  var today = dayToday();
-  var list = state.scrRows.filter(function (r) { return r.kind === 'wed'; }).map(function (r) {
-    return { r: r, next: hebNext(r.sday, dayNoon(today)) || '9999' };
-  }).sort(function (a, b) { return a.next < b.next ? -1 : a.next > b.next ? 1 : 0; });
-  var open = !!state.scrWedOpen;
-  return '<section class="card"><h2 class="scr-fold" data-act="scr-wed-fold" role="button" tabindex="0" aria-expanded="' + open + '">ימי נישואין<span class="cnt">' + list.length + '</span>' +
-    '<span class="sp">' + icon(open ? 'up' : 'down') + '</span></h2>' +
-    (!open ? '' : list.length ? '<div class="scr-list">' + list.map(function (x) {
-      return '<div class="scr-row k-wed"><button class="scr-main" data-act="scr-wed" data-id="' + esc(x.r.client_id) + '">' +
-        '<span class="scr-top"><span class="scr-k">' + esc(hebFull(x.r.sday)) + '</span><span class="scr-h">' + (x.next === today ? 'היום' : esc(dmyDate(x.next))) + '</span></span>' +
-        '<b>' + esc(x.r.body) + '</b></button></div>';
-    }).join('') + '</div>' : emptyHint('אין עדיין ימי נישואין')) + '</section>';
-}
-function formWed(id) {
-  var r = id ? state.scrRows.filter(function (x) { return x.client_id === id; })[0] : null;
-  openModal(r ? 'עריכת יום נישואין' : 'יום נישואין חדש',
-    '<div class="fld"><span>שם</span>' + comboHTML('donor-screen', { id: 'sc-donor', label: 'שם — חיפוש כרטיס או שם חופשי', placeholder: 'חיפוש כרטיס או שם חופשי…',
-      picked: r ? { value: r.donor_client_id || '', label: r.body } : null }) + '</div>' +
-    '<p class="hint">השם כפי שיוצג במסך, למשל «הרב משה ושרה כהן». החתונה חוזרת בכל שנה באותו תאריך עברי.</p>' +
-    '<div class="f2 f2-tight dp-pair">' + datePairHTML('sd', r ? r.sday : '', { empty: true, start: '2000-01-01', labels: ['תאריך החתונה — לועזי', 'תאריך החתונה — עברי'] }) + '</div>',
-    '<button class="btn ghost" data-act="modal-close">ביטול</button>' +
-    (r ? '<button class="btn danger" data-act="scr-del" data-id="' + esc(r.client_id) + '">מחיקה</button>' : '') +
-    '<button class="btn" data-act="scr-wed-save" data-id="' + esc(r ? r.client_id : '') + '" data-ksave>' + icon('save') + 'שמירה</button>', 'screen');
-}
-function saveWed(id) {
-  var dv = comboValue('sc-donor'), d = dv ? donorById(dv) : null, q = $('#sc-donor [data-combo-q]');
-  var body = q ? q.value.trim() : '', day = val('sd-date');
-  if (!body) { toast(MSG_SCR_NEED_TEXT, null, 'warn'); return; }
-  if (!day) { toast(MSG_SCR_NEED_WED, null, 'warn'); return; }
-  var row = { kind: 'wed', sday: day, head: '', body: body, donor_client_id: d ? d.client_id : null, all_day: true, t_from: null, t_to: null };
-  return id ? update('gr_screen', id, row) : insert('gr_screen', row);
-}
-
 // ── אירוע אוטומטי — הסתרה או שעות, ליום הזה בלבד ──
 function formEv(key) {
   var day = state.scrDay || dayToday();
@@ -406,4 +364,4 @@ function scrLinkCopy() {
     .then(function () { toast(MSG_SCR_COPIED, null, 'good'); }, function () { toast(MSG_SCR_COPY_FAIL, null, 'warn'); });
 }
 
-export { formCfg, formDed, formEv, formWed, saveWed, saveCfg, saveDed, saveEv, scrAllToggle, scrPause, scrLinkCopy, scrLiveMount, scrViewPut, scrWeekAll, viewScreen };
+export { formCfg, formDed, formEv, saveCfg, saveDed, saveEv, scrAllToggle, scrPause, scrLinkCopy, scrLiveMount, scrViewPut, scrWeekAll, viewScreen };

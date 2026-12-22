@@ -2,7 +2,7 @@
 import { richHTML, richShow } from '../../core/rich.js';
 import { dayToday, readNum } from '../../core/util.js';
 import { pendTag } from '../../core/sync.js';
-import { amtSet, cardWinHTML, esc, methodGridHTML, methodIcon, methodPick as coreMethodPick, openModal, receiptHTML, toast } from '../../core/ui.js';
+import { amtSet, cardWinHTML, comboDef, comboHTML, esc, methodGridHTML, methodIcon, methodPick as coreMethodPick, openModal, receiptHTML, toast } from '../../core/ui.js';
 import { MSG_NO_PHONE, MSG_PHONE_IL, MSG_PHONE_NUM, MSG_PHONE_PRE } from '../constants.js';
 import { LK_AFFIL, LK_AMBASSADOR, LK_METHOD, LK_PTYPE, LK_SECTION, METHOD_SO, MSG_AMOUNT_POSITIVE, MSG_PICK_AMB, MSG_PICK_SEC,
          MSG_PLEDGE_NO_AMB, MSG_NEED_NAME, MSG_PICK_DATE, MSG_PICK_TYPE, MSG_PICK_VALID_MONTH, MSG_SO_COUNT, MSG_SO_FIRST,
@@ -17,7 +17,7 @@ import { phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa } from
 import { $, checked, collectedForPledge, dmyDate, donorById, donorLeft, donorMatches, donorPaid,
          donorTotal, emptyBox, emptyHint, gSortPledges, gSortTxns, ils, initials, insert, leftForPledge,
          lookupLabels, monthAmount, nullable, pendRowKey, pledgeById, pledgeStatus, pledgesOfDonor, selectHTML,
-         donorNextDate, monthKeyOf, monthLabel, statusClass, txnSoLabel, txnWhen, txnsOfDonor, txnsOfPledge, update, val } from '../domain.js';
+         donorNextDate, dateById, datesOf, dateOthers, dateUnlink, gSortDonors, softDelete, monthKeyOf, monthLabel, statusClass, txnSoLabel, txnWhen, txnsOfDonor, txnsOfPledge, update, val } from '../domain.js';
 
 // ── הרשימה ──
 // אריחים — שלושה בשורה במסך רחב, אחד בטלפון. הכרטיס הפתוח — בחלון משלו מעל הרשימה (cardWinHTML);
@@ -224,8 +224,12 @@ function cardInfoHTML(d) {
   if (d.role) rows.push(['תפקיד', esc(d.role)]);
   if (d.ambassador) rows.push(['שגריר', esc(d.ambassador)]);
   if (d.birth_date) rows.push(['יום הולדת', esc(hebFull(d.birth_date)) + ' <small>' + esc(dmyDate(d.birth_date)) + '</small>']);
-  (Array.isArray(d.dates) ? d.dates : []).forEach(function (x) {
-    if (x && x.date) rows.push([dateKindLabel(x.kind) + (x.label ? ' — ' + x.label : ''), esc(hebFull(x.date)) + ' <small>' + esc(dmyDate(x.date)) + '</small>' + (x.show ? '<br><small>במסך: ' + esc(x.show) + '</small>' : '')]);
+  datesOf(d.client_id).forEach(function (x) {
+    var others = dateOthers(x, d.client_id);
+    rows.push([dateKindLabel(x.kind) + (x.label ? ' — ' + x.label : ''), esc(hebFull(x.ddate)) + ' <small>' + esc(dmyDate(x.ddate)) + '</small>' +
+      (x.show ? '<br><small>במסך: ' + esc(x.show) + '</small>' : '') +
+      // תאריך של כמה כרטיסים — לחיצה על השם עוברת לכרטיס שלו
+      (others.length ? '<div class="dx-with">משותף עם' + others.map(function (o) { return '<button class="dx-c" data-act="card-go" data-id="' + esc(o.client_id) + '">' + esc(o.name) + '</button>'; }).join('') + '</div>' : '')]);
   });
   if (Array.isArray(d.affiliations) && d.affiliations.length) rows.push(['שייכויות', d.affiliations.map(esc).join(' · ')]);
   return '<div class="cp-info"><span>פרטים</span>' + (rows.length
@@ -326,44 +330,114 @@ function affChipsHTML(d) {
 function affRead() {
   return Array.prototype.map.call(document.querySelectorAll('.d-aff:checked'), function (x) { return x.value; });
 }
-// ── תאריכים — יום ההולדת ותאריכים נוספים (ימי הולדת של בני משפחה, יארצייט, אחר); ההתראות — בעברי, מחר ובבוקר היום ──
-var DATE_KINDS = [['family', 'יום הולדת — בן משפחה'], ['yahrzeit', 'יארצייט'], ['other', 'אחר']];
+// ── תאריכים — יום ההולדת ותאריכים נוספים (`gr_dates`: ימי הולדת של בני משפחה, יארצייט, יום נישואין, אחר); ההתראות — בעברי, מחר ובבוקר היום ──
+// תאריך של כמה כרטיסים (זוג, אחים) — רשומה אחת: נרשם פעם אחת, מופיע בכולם, ושינוי בו חל בכולם. הטופס עורך עותק, והכתיבה — בשמירת הכרטיס.
+var DATE_KINDS = [['family', 'יום הולדת — בן משפחה'], ['yahrzeit', 'יארצייט'], ['wed', 'יום נישואין'], ['other', 'אחר']];
 function dateKindLabel(k) { for (var i = 0; i < DATE_KINDS.length; i++) if (DATE_KINDS[i][0] === k) return DATE_KINDS[i][1]; return 'אחר'; }
-var _dates = [];
+// _dates — התאריכים של הכרטיס שבטופס (also — הכרטיסים האחרים) · _dxAlso — הכרטיסים שבשדות ההוספה · _dxEdit — השורה שנערכת בהם · _dxOff — מה שהוסר
+var _dates = [], _dxAlso = [], _dxEdit = -1, _dxOff = [], _dxOwner = '';
+function dxChips(ids, rm) {
+  return ids.map(function (id) {
+    var d = donorById(id); if (!d) return '';
+    return rm ? '<button type="button" class="dx-c" data-act="dx-also-rm" data-id="' + esc(id) + '" aria-label="הסרה — ' + esc(d.name) + '">' + esc(d.name) + icon('close') + '</button>'
+              : '<span class="dx-c">' + esc(d.name) + '</span>';
+  }).join('');
+}
 function datesListHTML() {
   if (!_dates.length) return '';
   return '<ul class="dx-list">' + _dates.map(function (x, i) {
-    return '<li><span class="dx-k">' + esc(dateKindLabel(x.kind)) + '</span><span class="dx-l">' + esc(x.label || '') + '</span>' +
-      '<span class="dx-d">' + esc(hebFull(x.date)) + '</span>' +
+    var b = function (act, ic, lab) { return '<button type="button" class="btn ghost sm ic" data-act="' + act + '" data-i="' + i + '" aria-label="' + lab + '" title="' + lab + '">' + icon(ic) + '</button>'; };
+    return '<li' + (i === _dxEdit ? ' class="on"' : '') + '><div class="dx-t"><span class="dx-k">' + esc(dateKindLabel(x.kind)) + '</span><span class="dx-l">' + esc(x.label || '') + '</span>' +
+      '<span class="dx-d">' + esc(hebFull(x.ddate)) + '</span>' + b('dx-edit', 'edit', 'עריכת התאריך') + b('dx-del', 'close', 'הסרה') + '</div>' +
       (x.show ? '<span class="dx-s">' + icon('screen') + esc(x.show) + '</span>' : '') +
-      '<button type="button" class="btn ghost sm ic" data-act="dx-del" data-i="' + i + '" aria-label="הסרה">' + icon('close') + '</button></li>';
+      (x.also.length ? '<span class="dx-with">משותף עם' + dxChips(x.also) + '</span>' : '') +
+      // תאריך משותף — ההסרה שואלת מאיפה
+      (x.off ? '<span class="dx-off"><button type="button" class="btn ghost sm" data-act="dx-off" data-i="' + i + '" data-id="me">מהכרטיס הזה בלבד</button>' +
+        '<button type="button" class="btn danger sm" data-act="dx-off" data-i="' + i + '" data-id="all">מחיקה מכל הכרטיסים</button></span>' : '') + '</li>';
   }).join('') + '</ul>';
 }
 function datesRedraw() {
   var el = $('#dx-wrap'); if (el) el.innerHTML = datesListHTML();
   var n = $('#dx-n'); if (n) n.textContent = _dates.length;
+  var a = $('#dx-also-l'); if (a) a.innerHTML = dxChips(_dxAlso, true);
+  var b = $('#dx-add-b'); if (b) b.innerHTML = _dxEdit >= 0 ? icon('save') + 'עדכון התאריך' : icon('plus') + 'הוספת תאריך';
 }
+// «מופיע גם בכרטיסים» — חיפוש כרטיס, וכל בחירה נוספת לרשימה והשדה מתרוקן
+comboDef('donor-dates', { max: 30, focusOpen: false,
+  items: function () {
+    return gSortDonors(state.donors, 'abc').filter(function (d) { return !d.is_general && d.client_id !== _dxOwner && _dxAlso.indexOf(d.client_id) < 0; })
+      .map(function (d) { return { value: d.client_id, label: d.name, sub: d.phone || '', find: [d.name, d.phone || ''].join('\n') }; });
+  },
+  pick: function (it, root) {
+    if (!it) return;
+    _dxAlso.push(it.value);
+    root.querySelector('[data-combo-q]').value = '';
+    datesRedraw();
+  } });
 function datesToggle(btn) {
   var b = btn.parentNode.querySelector('.dx-body'), on = b.hidden;
   b.hidden = !on;
   btn.setAttribute('aria-expanded', on);
   btn.querySelector('.chev').innerHTML = icon(on ? 'up' : 'down');
 }
+function dxFill(x) {
+  var k = $('#dx-kind'); if (k) k.value = dateKindLabel(x ? x.kind : DATE_KINDS[0][0]);
+  [['dx-label', 'label'], ['dx-show', 'show']].forEach(function (p) { var l = $('#' + p[0]); if (l) l.value = x ? x[p[1]] || '' : ''; });
+  dpSet('dx', x ? x.ddate : '');
+  _dxAlso = x ? x.also.slice() : [];
+}
 function datesAdd() {
-  var iso = val('dx-date'), kl = val('dx-kind'), label = val('dx-label'), show = val('dx-show'), kind = 'other';
+  var iso = val('dx-date'), kl = val('dx-kind'), kind = 'other';
   // הסוג נשמר במזהה ולא בתווית — השם שבבורר יכול להשתנות
   DATE_KINDS.forEach(function (k) { if (k[1] === kl) kind = k[0]; });
-  if (!iso) { toast(MSG_PICK_DATE, null, 'warn'); return; }
-  _dates.push({ id: String(Date.now()) + Math.random().toString(36).slice(2, 6), kind: kind, label: label, show: show, date: iso });
+  if (!iso) { toast(MSG_PICK_DATE, null, 'warn'); return false; }
+  var x = { kind: kind, label: val('dx-label'), show: val('dx-show'), ddate: iso, also: _dxAlso.slice() };
+  if (_dxEdit >= 0) { x.client_id = _dates[_dxEdit].client_id; _dates[_dxEdit] = x; }
+  else _dates.push(x);
+  _dxEdit = -1;
+  dxFill(null);
   datesRedraw();
-  ['dx-label', 'dx-show'].forEach(function (id) { var l = $('#' + id); if (l) l.value = ''; });
-  dpSet('dx', '');
+  return true;
 }
-function datesDel(i) { _dates.splice(+i, 1); datesRedraw(); }
+function datesEdit(i) {
+  _dxEdit = _dxEdit === +i ? -1 : +i;
+  dxFill(_dxEdit >= 0 ? _dates[_dxEdit] : null);
+  datesRedraw();
+  if (_dxEdit >= 0) $('.dx-add').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function datesDel(i) {
+  var x = _dates[+i];
+  if (x.client_id && x.also.length) { x.off = !x.off; datesRedraw(); } else datesOff(i, 'all');
+}
+function datesOff(i, how) {
+  var x = _dates.splice(+i, 1)[0];
+  if (x.client_id) _dxOff.push({ id: x.client_id, all: how === 'all' });
+  if (_dxEdit === +i) { _dxEdit = -1; dxFill(null); } else if (_dxEdit > +i) _dxEdit--;
+  datesRedraw();
+}
+function datesAlsoRm(id) { _dxAlso = _dxAlso.filter(function (x) { return x !== id; }); datesRedraw(); }
+// הכתיבה — עם שמירת הכרטיס: רק תאריך שהשתנה, וכל תאריך פעם אחת
+function saveDates(id) {
+  _dxOff.forEach(function (o) {
+    var x = dateById(o.id);
+    if (x) { if (o.all) softDelete('gr_dates', o.id); else dateUnlink(x, id); }
+  });
+  _dates.forEach(function (x) {
+    var row = { kind: x.kind, label: nullable(x.label), show: nullable(x.show), ddate: x.ddate, donor_ids: [id].concat(x.also) };
+    var cur = x.client_id && dateById(x.client_id);
+    if (!cur) { insert('gr_dates', row); return; }
+    var same = ['kind', 'label', 'show', 'ddate'].every(function (k) { return (cur[k] || null) === (row[k] || null); }) &&
+      row.donor_ids.slice().sort().join() === (cur.donor_ids || []).slice().sort().join();
+    if (!same) update('gr_dates', x.client_id, row);
+  });
+}
 
 function formDonor(d) {
   var amb = lookupLabels(LK_AMBASSADOR);
-  _dates = d && Array.isArray(d.dates) ? d.dates.map(function (x) { return Object.assign({}, x); }) : [];
+  _dxOwner = d ? d.client_id : ''; _dxAlso = []; _dxEdit = -1; _dxOff = [];
+  _dates = d ? datesOf(d.client_id).map(function (x) {
+    return { client_id: x.client_id, kind: x.kind, label: x.label || '', show: x.show || '', ddate: String(x.ddate).slice(0, 10), also: dateOthers(x, d.client_id).map(function (o) { return o.client_id; }) };
+  }) : [];
   openModal(d ? TTL_DONOR_EDIT : TTL_DONOR_NEW,
     '<label class="fld"><span>שם *</span><input class="inp" id="d-name" value="' + esc(d ? d.name : '') + '"></label>' +
     '<label class="fld"><span>שגריר</span>' + selectHTML('d-amb', amb, d ? d.ambassador : '', '— ללא —') + '</label>' +
@@ -382,7 +456,9 @@ function formDonor(d) {
         '<label class="fld"><span>של מי / פירוט</span><input class="inp" id="dx-label" placeholder="למשל: הבת רבקה"></label>' +
       '</div><label class="fld"><span>שם לתצוגה במסך</span><input class="inp" id="dx-show" placeholder="למשל: ר׳ משה בן ר׳ אברהם ז״ל"></label>' +
       '<div class="f2 f2-tight dp-pair">' + datePairHTML('dx', '', { empty: true, start: '1980-01-01' }) + '</div>' +
-      '<button type="button" class="btn ghost" data-act="dx-add">' + icon('plus') + 'הוספת תאריך</button></div></div></div>' +
+      '<div class="fld"><span>מופיע גם בכרטיסים</span>' + comboHTML('donor-dates', { id: 'dx-also', label: 'מופיע גם בכרטיסים', placeholder: 'חיפוש כרטיס…' }) +
+        '<div class="dx-with" id="dx-also-l"></div></div>' +
+      '<button type="button" class="btn ghost" data-act="dx-add" id="dx-add-b">' + icon('plus') + 'הוספת תאריך</button></div></div></div>' +
     affChipsHTML(d) +
     '<label class="star-pick"><input type="checkbox" id="d-star"' + (d && d.starred ? ' checked' : '') + '>' + icon('star') + '<span>VIP</span></label>' +
     '<label class="fld chk"><input type="checkbox" id="d-general"' + (d && d.is_general ? ' checked' : '') + '><span>כרטיס כללי — מגבית, פרויקט וכדומה; מוצג בנפרד בתחתית הרשימה</span></label>',
@@ -425,9 +501,12 @@ function saveDonor(id) {
   if (ph.err) { toast(ph.err, null, 'warn'); return; }
   var row = { name: name, ambassador: nullable(val('d-amb')), birth_date: nullable(val('d-birth-date')),
               role: nullable(val('d-role')), phone: ph.phone, notes: nullable(val('d-notes')),
-              is_general: checked('d-general'), starred: checked('d-star'), affiliations: affRead(), dates: _dates.slice() };
-  if (id) return update('gr_donors', id, row);
+              is_general: checked('d-general'), starred: checked('d-star'), affiliations: affRead() };
+  // תאריך שמולא ולא נלחץ עליו «הוספת תאריך» — נשמר עם הכרטיס
+  if (val('dx-date')) datesAdd();
+  if (id) return update('gr_donors', id, row).then(function (d) { saveDates(id); return d; });
   return insert('gr_donors', row).then(function (d) {
+    saveDates(d.client_id);
     state.cards.open = d.client_id;
     return d;
   });
@@ -687,5 +766,5 @@ function savePay(id, pledgeId) {
   return insert('gr_txns', Object.assign(row, { donor_client_id: p.donor_client_id, pledge_client_id: p.client_id }));
 }
 
-export { cardDial, cardNoteSave, datesAdd, datesDel, datesToggle, cardRowsHTML, cardShare, formDonor, methodPick, payPledgePick, formPay, formPledge, pSoSync, saveDonor, savePay, savePledge, soFreeToggle, soSync, soUneqToggle, viewCards };
+export { cardDial, cardNoteSave, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, datesToggle, cardRowsHTML, cardShare, formDonor, methodPick, payPledgePick, formPay, formPledge, pSoSync, saveDonor, savePay, savePledge, soFreeToggle, soSync, soUneqToggle, viewCards };
 
