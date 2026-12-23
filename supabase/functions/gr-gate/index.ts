@@ -26,8 +26,10 @@ function out(req: Request, body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...cors(req), "Content-Type": "application/json" } });
 }
 
+// קריאה שנכשלה נזרקת — תקלה זמנית (500) ולא «אין הגדרה»: אחרת תקלה רגעית במסד פוסלת קישור תקף
 async function setting(key: string) {
-  const { data } = await sb.from("gr_settings").select("value").eq("key", key).maybeSingle();
+  const { data, error } = await sb.from("gr_settings").select("value").eq("key", key).maybeSingle();
+  if (error) throw error;
   try { return data ? JSON.parse(String(data.value)) : null; } catch { return null; }
 }
 async function all(table: string, cols: string) {
@@ -68,52 +70,57 @@ Deno.serve(async (req) => {
   let b: Record<string, unknown> = {};
   try { b = await req.json(); } catch { return out(req, { error: "bad" }, 400); }
   const code = typeof b.code === "string" && b.code.length >= 16 && b.code.length <= 64 ? b.code : "";
-  const own = await setting("screen_code");
-  if (!code || !own || code !== own) return out(req, { error: "code" }, 403);
+  try {
+    const own = await setting("screen_code");
+    if (!code || !own || code !== own) return out(req, { error: "code" }, 403);
 
-  const day = jlmDay();
-  const c = (await setting("screen_cfg")) || {};
-  const cfg = {
-    layout: c.layout === "land" ? "land" : "port",
-    turn: [-90, 90].includes(Number(c.turn)) ? Number(c.turn) : 0,
-    title: c.title != null ? String(c.title) : DEFAULT.title,
-    sub: c.sub != null ? String(c.sub) : DEFAULT.sub,
-    secs: Math.min(60, Math.max(4, Number(c.secs) || DEFAULT.secs)),
-    board: c.board != null ? String(c.board) : DEFAULT.board,
-    texts: { ...DEFAULT.texts, ...(c.texts || {}) },
-  };
-  const donors = await all("gr_donors", "client_id,name,birth_date,starred,is_general");
-  const dates = await all("gr_dates", "client_id,kind,label,show,ddate,donor_ids");
-  const rows = await all("gr_screen", "client_id,kind,sday,all_day,t_from,t_to,head,body,donor_client_id,ev_key,hidden");
-  const live: Record<string, boolean> = {}, person: Record<string, boolean> = {}, nm: Record<string, string> = {};
-  for (const d of donors) { live[d.client_id] = true; person[d.client_id] = !d.is_general; nm[d.client_id] = d.name; }
-  const ev: Record<string, any> = {};
-  for (const r of rows) if (r.kind === "ev" && r.sday === day) ev[r.ev_key] = r;
+    const day = jlmDay();
+    const c = (await setting("screen_cfg")) || {};
+    const cfg = {
+      layout: c.layout === "land" ? "land" : "port",
+      turn: [-90, 90].includes(Number(c.turn)) ? Number(c.turn) : 0,
+      title: c.title != null ? String(c.title) : DEFAULT.title,
+      sub: c.sub != null ? String(c.sub) : DEFAULT.sub,
+      secs: Math.min(60, Math.max(4, Number(c.secs) || DEFAULT.secs)),
+      board: c.board != null ? String(c.board) : DEFAULT.board,
+      texts: { ...DEFAULT.texts, ...(c.texts || {}) },
+    };
+    const donors = await all("gr_donors", "client_id,name,birth_date,starred,is_general");
+    const dates = await all("gr_dates", "client_id,kind,label,show,ddate,donor_ids");
+    const rows = await all("gr_screen", "client_id,kind,sday,all_day,t_from,t_to,head,body,donor_client_id,ev_key,hidden");
+    const live: Record<string, boolean> = {}, person: Record<string, boolean> = {}, nm: Record<string, string> = {};
+    for (const d of donors) { live[d.client_id] = true; person[d.client_id] = !d.is_general; nm[d.client_id] = d.name; }
+    const ev: Record<string, any> = {};
+    for (const r of rows) if (r.kind === "ev" && r.sday === day) ev[r.ev_key] = r;
 
-  const slides: Record<string, unknown>[] = [];
-  // אירוע מהכרטיסים — רק כשמשוחרר (שורת ev בלי hidden); הקדשה — אלא אם הושהתה
-  const push = (kind: string, head: string, name: string, r: any, auto = true) => {
-    if (auto ? !r || r.hidden : r && r.hidden) return;
-    slides.push({ kind, head, name, all_day: !r || r.all_day, from: r ? r.t_from : null, to: r ? r.t_to : null });
-  };
-  for (const d of donors) {
-    if (d.is_general) continue;
-    if (onDay(d.birth_date, day)) push("birth", cfg.texts.birth, d.name, ev[d.client_id + "|b"]);
+    const slides: Record<string, unknown>[] = [];
+    // אירוע מהכרטיסים — רק כשמשוחרר (שורת ev בלי hidden); הקדשה — אלא אם הושהתה
+    const push = (kind: string, head: string, name: string, r: any, auto = true) => {
+      if (auto ? !r || r.hidden : r && r.hidden) return;
+      slides.push({ kind, head, name, all_day: !r || r.all_day, from: r ? r.t_from : null, to: r ? r.t_to : null });
+    };
+    for (const d of donors) {
+      if (d.is_general) continue;
+      if (onDay(d.birth_date, day)) push("birth", cfg.texts.birth, d.name, ev[d.client_id + "|b"]);
+    }
+    for (const x of dates) {
+      // השם — «שם לתצוגה במסך», ובלעדיו השם שבתאריך, וביום נישואין שמות הכרטיסים (כמו dateShow באפליקציה); בלי שום שם — מוקפא
+      const name = String(x.show || "").trim() || String(x.label || "").trim() ||
+        (x.kind === "wed" ? (x.donor_ids || []).map((id: string) => nm[id]).filter(Boolean).join(" ו") : "");
+      if (x.ddate > day || !onDay(x.ddate, day) || !name || !(x.donor_ids || []).some((id: string) => person[id])) continue;
+      const k = KINDS.includes(x.kind) ? x.kind : "other";
+      push(k, cfg.texts[k], name, ev["d|" + x.client_id]);
+    }
+    for (const r of rows) {
+      if (r.kind !== "ded" || (r.donor_client_id && !live[r.donor_client_id])) continue;
+      if (r.sday !== day) continue;
+      push("ded", r.head, r.body, r, false);
+    }
+    slides.sort((a: any, b: any) => (a.all_day ? "" : a.from) < (b.all_day ? "" : b.from) ? -1 : 1);
+    const vip = donors.filter((d) => d.starred && !d.is_general).map((d) => d.name).sort((a, b) => a.localeCompare(b, "he"));
+    return out(req, { day, cfg, slides, vip });
+  } catch (e) {
+    console.error("[gr-gate]", e);
+    return out(req, { error: "server" }, 500);
   }
-  for (const x of dates) {
-    // השם — «שם לתצוגה במסך», ובלעדיו השם שבתאריך, וביום נישואין שמות הכרטיסים (כמו dateShow באפליקציה); בלי שום שם — מוקפא
-    const name = String(x.show || "").trim() || String(x.label || "").trim() ||
-      (x.kind === "wed" ? (x.donor_ids || []).map((id: string) => nm[id]).filter(Boolean).join(" ו") : "");
-    if (x.ddate > day || !onDay(x.ddate, day) || !name || !(x.donor_ids || []).some((id: string) => person[id])) continue;
-    const k = KINDS.includes(x.kind) ? x.kind : "other";
-    push(k, cfg.texts[k], name, ev["d|" + x.client_id]);
-  }
-  for (const r of rows) {
-    if (r.kind !== "ded" || (r.donor_client_id && !live[r.donor_client_id])) continue;
-    if (r.sday !== day) continue;
-    push("ded", r.head, r.body, r, false);
-  }
-  slides.sort((a: any, b: any) => (a.all_day ? "" : a.from) < (b.all_day ? "" : b.from) ? -1 : 1);
-  const vip = donors.filter((d) => d.starred && !d.is_general).map((d) => d.name).sort((a, b) => a.localeCompare(b, "he"));
-  return out(req, { day, cfg, slides, vip });
 });
