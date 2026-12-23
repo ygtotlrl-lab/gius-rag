@@ -43,6 +43,12 @@ function same(a: string, b: string) {
   for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
 }
+// קריאה למסד — שגיאה נזרקת, והתשובה תקלה זמנית (500): קריאה שנכשלה אינה «אין שורה» ואינה סירוב.
+async function must(q: PromiseLike<any>): Promise<any> {
+  const r = await q;
+  if (r.error) throw r.error;
+  return r;
+}
 async function sign(s: string) {
   const k = await crypto.subtle.importKey('raw', enc.encode(KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return hex(await crypto.subtle.sign('HMAC', k, enc.encode(s)));
@@ -57,7 +63,7 @@ async function whoHr(token: string): Promise<Who | null> {
   let pl: { u: string; exp: number };
   try { pl = JSON.parse(unb64u(p)); } catch { return null; }
   if (!pl.exp || pl.exp < Date.now()) return null;
-  const r = await db.from('hr_users').select('client_id,role,active,username,full_name').eq('client_id', pl.u).maybeSingle();
+  const r = await must(db.from('hr_users').select('client_id,role,active,username,full_name').eq('client_id', pl.u).maybeSingle());
   if (!r.data || r.data.active !== true) return null;
   return { client_id: r.data.client_id, role: r.data.role, login: r.data.username, full_name: r.data.full_name || '' };
 }
@@ -66,13 +72,15 @@ async function authEmail(req: Request) {
   const t = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   if (!t) return null;
   const r = await db.auth.getUser(t);
+  // שרת הכניסה לא ענה — תקלה, ולא «אין סשן»
+  if (r.error && (!r.error.status || r.error.status >= 500)) throw r.error;
   const e = r.data && r.data.user && r.data.user.email;
   return e ? String(e).toLowerCase() : null;
 }
 async function whoGoogle(req: Request, app: string): Promise<Who | null> {
   const email = await authEmail(req);
   if (!email) return null;
-  const r = await db.from(APPS[app].prefix + 'users').select('client_id,role,active,login,full_name').eq('login', email).maybeSingle();
+  const r = await must(db.from(APPS[app].prefix + 'users').select('client_id,role,active,login,full_name').eq('login', email).maybeSingle());
   if (!r.data || r.data.active !== true) return null;
   return { client_id: r.data.client_id, role: r.data.role, login: r.data.login, full_name: r.data.full_name || '' };
 }
@@ -84,13 +92,13 @@ async function who(req: Request, b: Record<string, any>, app: string) {
 let _vapid: { pub: string; priv: string } | null = null;
 async function vapid() {
   if (_vapid) return _vapid;
-  const r = await db.from('sh_keys').select('value').eq('key', 'vapid').maybeSingle();
+  const r = await must(db.from('sh_keys').select('value').eq('key', 'vapid').maybeSingle());
   if (r.data) { _vapid = r.data.value; return _vapid!; }
   const k = (await wp()).generateVAPIDKeys();
   const v = { pub: k.publicKey, priv: k.privateKey };
   // שני מופעים ברגע אחד — הראשון נשמר, והשני קורא אותו
-  await db.from('sh_keys').upsert({ key: 'vapid', value: v }, { onConflict: 'key', ignoreDuplicates: true });
-  const again = await db.from('sh_keys').select('value').eq('key', 'vapid').maybeSingle();
+  await must(db.from('sh_keys').upsert({ key: 'vapid', value: v }, { onConflict: 'key', ignoreDuplicates: true }));
+  const again = await must(db.from('sh_keys').select('value').eq('key', 'vapid').maybeSingle());
   _vapid = again.data ? again.data.value : v;
   return _vapid!;
 }
@@ -160,21 +168,11 @@ async function sendMail(to: string, subject: string, text: string) {
     return 'ok';
   } catch (e) { console.error('[mail]', e); return 'fail'; }
 }
-// לכל המשתמשים הפעילים (ובהנהלה — רק למי שסומן «מקבל התראות») — לכל המכשירים שלהם, במקביל;
-// מכשיר שהשירות אמר שאינו קיים — יורד מהרשימה. only — מכשירי משתמש אחד או כמה (בדיקה מהמכשיר · נמענים מסוימים)
-async function notify(app: string, m: Msg, mail: boolean, only?: string | string[]) {
-  const a = APPS[app];
+// למכשירים של המשתמשים — במקביל; מכשיר שהשירות אמר שאינו קיים — יורד מהרשימה
+async function pushTo(app: string, keys: string[], m: Msg) {
   const res: Record<string, number> = { ok: 0, gone: 0, fail: 0, nokey: 0 };
-  let keys: string[] = only ? (Array.isArray(only) ? only : [only]) : [];
-  if (!only) {
-    let q = db.from(a.prefix + 'users').select('client_id').eq('active', true);
-    if (a.picked) q = q.eq('notify', true);
-    const u = await q;
-    keys = (u.data || []).map((x: any) => String(x.client_id));
-  }
-  const mailP = mail ? sendMail(a.owner, a.name + ' — ' + m.title, m.body) : Promise.resolve('skip');
   if (keys.length) {
-    const p = await db.from('sh_push').select('id,kind,token').eq('app', app).in('user_key', keys);
+    const p = await must(db.from('sh_push').select('id,kind,token').eq('app', app).in('user_key', keys));
     // אסימון אחד — התראה אחת: מכשיר שנרשם פעמיים (מזהה שהתחלף) אינו מקבל כפולה
     const seenTok = new Set<string>();
     const rows = (p.data || []).filter((row: any) => !seenTok.has(row.token) && !!seenTok.add(row.token));
@@ -184,46 +182,53 @@ async function notify(app: string, m: Msg, mail: boolean, only?: string | string
       if (r === 'gone') await db.from('sh_push').delete().eq('id', row.id);
     }));
   }
-  return { push: res, mail: await mailP };
+  return res;
+}
+// המייל אינו תלוי במסד — יוצא גם כשקריאת הנמענים נכשלה, והתקלה חוזרת אחריו
+async function withMail(mail: Promise<string>, push: () => Promise<Record<string, number>>) {
+  try { return { push: await push(), mail: await mail }; } catch (e) { await mail; throw e; }
+}
+// לכל המשתמשים הפעילים (ובהנהלה — רק למי שסומן «מקבל התראות») — לכל המכשירים שלהם. only — מכשירי משתמש אחד או כמה (בדיקה מהמכשיר · נמענים מסוימים)
+async function notify(app: string, m: Msg, mail: boolean, only?: string | string[]) {
+  const a = APPS[app];
+  return withMail(mail ? sendMail(a.owner, a.name + ' — ' + m.title, m.body) : Promise.resolve('skip'), async () => {
+    let keys: string[] = only ? (Array.isArray(only) ? only : [only]) : [];
+    if (!only) {
+      let q = db.from(a.prefix + 'users').select('client_id').eq('active', true);
+      if (a.picked) q = q.eq('notify', true);
+      const u = await must(q);
+      keys = (u.data || []).map((x: any) => String(x.client_id));
+    }
+    return pushTo(app, keys, m);
+  });
 }
 
 // לבעלים בלבד — המכשירים של המשתמש שהמייל שלו הוא הבעלים (ובהנהלה, שאין בה מייל — המנהלים), והמייל
 async function notifyOwner(app: string, m: Msg) {
   const a = APPS[app];
-  let keys: string[] = a.ownerKey ? [a.ownerKey] : [];
-  if (!keys.length && app !== 'hanhala-ruchanit') {
-    const u = await db.from(a.prefix + 'users').select('client_id').eq('login', a.owner);
-    keys = (u.data || []).map((x: any) => String(x.client_id));
-  }
-  if (!keys.length) {
-    const u = await db.from(a.prefix + 'users').select('client_id').eq('role', 'admin').eq('active', true);
-    keys = (u.data || []).map((x: any) => String(x.client_id));
-  }
-  const res: Record<string, number> = { ok: 0, gone: 0, fail: 0, nokey: 0 };
-  const mailP = sendMail(a.owner, a.name + ' — ' + m.title, m.body);
-  if (keys.length) {
-    const p = await db.from('sh_push').select('id,kind,token').eq('app', app).in('user_key', keys);
-    // אסימון אחד — התראה אחת: מכשיר שנרשם פעמיים (מזהה שהתחלף) אינו מקבל כפולה
-    const seenTok = new Set<string>();
-    const rows = (p.data || []).filter((row: any) => !seenTok.has(row.token) && !!seenTok.add(row.token));
-    await Promise.all(rows.map(async (row: any) => {
-      const r = row.kind === 'fcm' ? await sendFcm(app, row.token, m) : await sendWeb(row.token, m);
-      res[r] = (res[r] || 0) + 1;
-      if (r === 'gone') await db.from('sh_push').delete().eq('id', row.id);
-    }));
-  }
-  return { push: res, mail: await mailP };
+  return withMail(sendMail(a.owner, a.name + ' — ' + m.title, m.body), async () => {
+    let keys: string[] = a.ownerKey ? [a.ownerKey] : [];
+    if (!keys.length && app !== 'hanhala-ruchanit') {
+      const u = await must(db.from(a.prefix + 'users').select('client_id').eq('login', a.owner));
+      keys = (u.data || []).map((x: any) => String(x.client_id));
+    }
+    if (!keys.length) {
+      const u = await must(db.from(a.prefix + 'users').select('client_id').eq('role', 'admin').eq('active', true));
+      keys = (u.data || []).map((x: any) => String(x.client_id));
+    }
+    return pushTo(app, keys, m);
+  });
 }
 
 // ── כניסה חדשה — חשבון שנכנס לראשונה, או חשבון מוכר במכשיר חדש (sh_logins): התראה ומייל לבעלים ──
 // בתקופת השקט שאחרי ההפעלה (sh_keys: logins_quiet) הכניסות נרשמות בלי התראה — כדי שהמכשירים הקיימים לא יתריעו כולם
 async function seen(app: string, me: Who, device: string, devname: string) {
-  const prev = await db.from('sh_logins').select('device').eq('app', app).eq('user_key', me.client_id);
+  const prev = await must(db.from('sh_logins').select('device').eq('app', app).eq('user_key', me.client_id));
   const known = (prev.data || []).some((x: any) => x.device === device);
   const now = new Date().toISOString();
   if (known) { await db.from('sh_logins').update({ last_at: now, devname }).eq('app', app).eq('user_key', me.client_id).eq('device', device); return { known: true }; }
   await db.from('sh_logins').insert({ app, user_key: me.client_id, device, devname, login: me.login, last_at: now });
-  const q = await db.from('sh_keys').select('value').eq('key', 'logins_quiet').maybeSingle();
+  const q = await must(db.from('sh_keys').select('value').eq('key', 'logins_quiet').maybeSingle());
   if (q.data && Number(q.data.value) > Date.now()) return { known: false, quiet: true };
   const first = !(prev.data || []).length;
   const who_ = (me.full_name || me.login) + (me.full_name && me.login !== me.full_name ? ' (' + me.login + ')' : '');
@@ -234,11 +239,11 @@ async function seen(app: string, me: Who, device: string, devname: string) {
 // ── נמענים — מי מקבל: האחראי על המשימה, השגריר של הכרטיס; ומה שאין לו משתמש — המנהלים ──
 // המיפוי בטבלת ההגדרות של האפליקציה (<p>settings): assignees — [{name, login}] · ambassador_logins — {שגריר: login}
 async function settingJson(app: string, key: string) {
-  const r = await db.from(APPS[app].prefix + 'settings').select('value').eq('key', key).eq('deleted', false).maybeSingle();
+  const r = await must(db.from(APPS[app].prefix + 'settings').select('value').eq('key', key).eq('deleted', false).maybeSingle());
   try { return r.data ? JSON.parse(String(r.data.value)) : null; } catch { return null; }
 }
 async function userKeys(app: string) {
-  const u = await db.from(APPS[app].prefix + 'users').select('client_id,login,role').eq('active', true);
+  const u = await must(db.from(APPS[app].prefix + 'users').select('client_id,login,role').eq('active', true));
   const byLogin: Record<string, string> = {}, admins: string[] = [];
   for (const x of u.data || []) {
     byLogin[String(x.login).toLowerCase()] = String(x.client_id);
@@ -283,7 +288,7 @@ async function datesRun(app: string, when: string) {
   const now = new Date();
   const target = new Date(now.getTime() + (when === 'tomorrow' ? 86400000 : 0));
   const t = hebParts(target, 'Asia/Jerusalem');
-  const r = await db.from(a.prefix + 'donors').select('client_id,name,ambassador,birth_date').eq('deleted', false);
+  const r = await must(db.from(a.prefix + 'donors').select('client_id,name,ambassador,birth_date').eq('deleted', false));
   // לכל כרטיס — השגריר שלו, אם הוא משתמש; ובלעדיו — המנהלים
   const ambs = (await settingJson(app, 'ambassador_logins')) || {};
   const { byLogin, admins } = await userKeys(app);
@@ -297,7 +302,7 @@ async function datesRun(app: string, when: string) {
   }
   // תאריך של כמה כרטיסים — שורה אחת לכל נמען, ובה שמות כולם
   for (let from = 0; ; from += 1000) {
-    const q = await db.from(a.prefix + 'dates').select('kind,label,ddate,donor_ids').eq('deleted', false).order('client_id').range(from, from + 999);
+    const q = await must(db.from(a.prefix + 'dates').select('kind,label,ddate,donor_ids').eq('deleted', false).order('client_id').range(from, from + 999));
     for (const x of q.data || []) {
       const own = (x.donor_ids || []).map((id: string) => byId[id]).filter(Boolean);
       if (!own.length || !sameHebDay(evOf(x.ddate), t)) continue;
@@ -330,7 +335,7 @@ function jlmNow() {
 async function tasksRun(app: string, force: boolean) {
   const a = APPS[app];
   const now = jlmNow();
-  const r = await db.from(a.prefix + 'tasks').select('title,assignee,stage,due_date,due_time,deleted').eq('deleted', false).eq('due_date', now.day);
+  const r = await must(db.from(a.prefix + 'tasks').select('title,assignee,stage,due_date,due_time,deleted').eq('deleted', false).eq('due_date', now.day));
   const due = (r.data || []).filter((t: any) => {
     if ((t.stage || 'בעבודה') !== 'בעבודה') return false;
     if (force) return true;
@@ -377,7 +382,7 @@ async function users(act: string, app: string, me: Who, b: Record<string, any>) 
   return out({ ok: true, row });
 }
 
-Deno.serve(async (req) => {
+async function handle(req: Request) {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   let b: Record<string, any>;
   try { b = await req.json(); } catch { return out({ error: 'bad_request' }, 400); }
@@ -395,7 +400,7 @@ Deno.serve(async (req) => {
 
   // אירוע מהמסד (טריגר) — בסוד שהמסד יצר ושמר ב-sh_keys; אף אחד אינו מקליד אותו
   if (act === 'hook') {
-    const h = await db.from('sh_keys').select('value').eq('key', 'hook').maybeSingle();
+    const h = await must(db.from('sh_keys').select('value').eq('key', 'hook').maybeSingle());
     if (!h.data || !same(String(b.hook || ''), String(h.data.value))) return out({ error: 'perm' }, 403);
     if (b.kind === 'k_entry') {
       const amt = Number(b.amount) || 0;
@@ -458,7 +463,7 @@ Deno.serve(async (req) => {
     return r.error ? out({ error: 'db' }, 500) : out({ on: (r.data || []).length > 0 });
   }
   if (act === 'unreg') {
-    await db.from('sh_push').delete().eq('app', app).eq('device', String(b.device || '')).eq('user_key', me.client_id);
+    await must(db.from('sh_push').delete().eq('app', app).eq('device', String(b.device || '')).eq('user_key', me.client_id));
     return out({ ok: true });
   }
   if (act === 'seen') {
@@ -486,11 +491,14 @@ Deno.serve(async (req) => {
   // מי הפעיל התראות — מספר המכשירים הרשומים לכל משתמש; למנהל בלבד
   if (act === 'devices') {
     if (me.role !== 'admin') return out({ error: 'perm' }, 403);
-    const r = await db.from('sh_push').select('user_key,token').eq('app', app);
+    const r = await must(db.from('sh_push').select('user_key,token').eq('app', app));
     const m: Record<string, number> = {}, tk = new Set<string>();
     for (const x of r.data || []) { if (tk.has(x.token)) continue; tk.add(x.token); m[x.user_key] = (m[x.user_key] || 0) + 1; }
     return out({ devices: m });
   }
   if ((act === 'users_list' || act === 'users_save') && app !== 'hanhala-ruchanit') return users(act, app, me, b);
   return out({ error: 'bad_action' }, 400);
+}
+Deno.serve(async (req) => {
+  try { return await handle(req); } catch (e) { console.error('[sh-gate]', e); return out({ error: 'server' }, 500); }
 });
