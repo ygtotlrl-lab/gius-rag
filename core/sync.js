@@ -175,7 +175,12 @@ function tombBoot() { _tombPrunePending = true; }
 var _ctxEpoch = 0;
 function ctxEpoch() { return _ctxEpoch; }
 // נקרא לפני הטעינה החדשה — קידום אחריה משאיר את המחזור הרץ סבור שהוא עדיין בהקשר שלו.
-function ctxSwitch() { _ctxEpoch++; return _ctxEpoch; }
+// ומה שנדחה בגלל ההרשאה של הקודם נשלח שוב, בשם מי שנכנס.
+function ctxSwitch() {
+  _ctxEpoch++;
+  if (Object.keys(_pendDenied).length) { _pendDenied = {}; try { setTimeout(rtyNote, 0); } catch (e) { } }
+  return _ctxEpoch;
+}
 // הקורא לוכד את הערך בכניסה ומוסר אותו כאן, ואינו קורא את הגלובלי פעמיים.
 function ctxStale(ep) { return ep !== _ctxEpoch; }
 
@@ -294,6 +299,7 @@ function runSave(fn, msg) {
 
 // ── ממתין לסנכרון ──
 var PEND_LATE_MS = 24 * 60 * 60 * 1000; // סף ההתרעה
+var MSG_PEND_DENIED = 'יעלו כשייכנס משתמש מורשה';
 var PEND_MAX = 800; // תקרת המפה — הגנה מפני צמיחה בלי גבול
 var _pendMap = null;
 var _pendAlertDismissed = 0;
@@ -459,6 +465,19 @@ function pendClearMany(keys) {
 // כשל סמכותי — הכתיבה לא נכנסה, וסימון שנשאר היה מקבע את המונה ואת הניסיון החוזר לנצח.
 function pendFailed(key) { pendClear(key); }
 
+// ── ממתין למורשה ──
+// שורה שהמשתמש המחובר אינו רשאי לכתוב (נכתבה בידי מי שהיה לפניו באותו מכשיר) אינה פסולה — היא נשארת ממתינה,
+// ואינה נשלחת שוב בשמו: רק בהחלפת משתמש, בעלייה, או אחרי ההשהיה — הסשן החדש או ההרשאה יכולים להגיע אחרי ההחלפה.
+var PEND_DENY_MS = 10 * 60 * 1000;
+var _pendDenied = {}, _pendDenySaid = {}, _pendDenyTimer = null; // key ⟵ הרגע שממנו מותר לנסות שוב; בזיכרון בלבד
+function pendDenied(key) { return _pendDenied[key] > Date.now() && pendHas(key); }
+function pendDeniedAll() { var ks = Object.keys(pendAll()); return ks.length > 0 && ks.every(pendDenied); }
+function pendDeny(key) {
+  if (!_pendDenyTimer) _pendDenyTimer = setTimeout(function () { _pendDenyTimer = null; rtyNote(); }, PEND_DENY_MS + 1000);
+  _pendDenied[key] = Date.now() + PEND_DENY_MS;
+  pendReveal(key);
+}
+
 // prefix מגביל לקטגוריה אחת — דחיפה של מפתח אחד אינה מאשרת את השאר.
 // שורה שנכתבה ב-t0 או אחריו נשארת ממתינה — הכתיבה האחרונה שלה לא הייתה בדחיפה (`_pendTouch`).
 function pendConfirmPush(prefix, t0) {
@@ -521,6 +540,7 @@ function pendCounterText() {
   if (!n || !pendDrawCount()) return head;
   var late = pendLateCount();
   var s = (head && !(late && off) ? head + ' · ' : '') + pendPhrase(n);
+  if (pendDeniedAll()) s += ' · ' + MSG_PEND_DENIED;
   var old = pendOldest();
   if (old) s += ' · מלפני ' + pendFmtAge(Date.now() - old);
   return s;
@@ -581,7 +601,7 @@ function pendRender() {
 function pendRenderAlert() {
   var late = pendLateCount();
   if (!late || (_pendAlertDismissed && (Date.now() - _pendAlertDismissed) < 6 * 60 * 60 * 1000)) { alertHide('pend'); return; }
-  alertShow('pend', pendPhrase(late) + ' מעל 24 שעות — בדוק חיבור לאינטרנט. הנתונים שמורים במכשיר בלבד.', pendAlertDismiss);
+  alertShow('pend', pendPhrase(late) + ' מעל 24 שעות — ' + (pendDeniedAll() ? MSG_PEND_DENIED : 'בדוק חיבור לאינטרנט') + '. הנתונים שמורים במכשיר בלבד.', pendAlertDismiss);
 }
 
 // רענון תקופתי — סף ה-24 שעות חייב להיחצות גם כשהמשתמש לא נגע בכלום.
@@ -603,6 +623,7 @@ var RTY_MAX_MS  = 60000;
 var _rtyTimer = null, _rtyDelay = RTY_BASE_MS, _rtyBusy = false, _rtyWired = false;
 
 function _rtyPending() {
+  if (pendDeniedAll()) return false; // אין מה לשלוח בשם המשתמש הזה
   try { return !!(typeof app.RTY_CFG !== 'undefined' && app.RTY_CFG && app.RTY_CFG.pending && app.RTY_CFG.pending()); }
   catch (e) { return false; }
 }
@@ -803,10 +824,14 @@ function pushRow(t, rows) {
 // עותק שאינו תקף אינו נדחף — הוא נרשם ונזרק בעידן, ושורה ממנו הייתה מחזירה נתון שנמחק או נופלת על הסכימה.
 // עד שעידן הענן נקרא בעלייה הזו — אין ראיה שהקוד אינו ישן, והדחיפה ממתינה וקוראת שוב.
 // בקשה בלי סשן, או בסשן שפג — anon אינו נושא הרשאה בשום טבלה (42501 «permission denied»), ואסימון פגום או שפג נדחה ב-PGRST301/302/303 («JWT expired»).
-// זו אינה הכרעה על השורה, ולא «new row violates row-level security» — שם המשתמש המחובר אינו רשאי, וזו הכרעה.
+// זו אינה הכרעה על השורה, ולא «new row violates row-level security» — שם המשתמש המחובר אינו רשאי (`userDenied`).
 function noSession(e) {
   var c = String((e && e.code) || ''), m = String((e && e.message) || '');
   return (c === '42501' && /permission denied for/.test(m)) || /^PGRST30[123]$/.test(c) || /jwt expired/i.test(m);
+}
+// המסד ענה שהמשתמש המחובר אינו רשאי לכתוב את השורה — הכרעה עליו, ולא על השורה.
+function userDenied(e) {
+  return String((e && e.code) || '') === '42501' && /row-level security/.test(String((e && e.message) || ''));
 }
 function pushTable(t, ctx) {
   if (_eraCloud === undefined) { eraKick(); return Promise.resolve({ ok: false, still: [], n: 0 }); }
@@ -814,11 +839,15 @@ function pushTable(t, ctx) {
     if (!_eraHoldSaid) { _eraHoldSaid = true; console.warn('[push] העותק המקומי אינו תקף — הדחיפה ממתינה לעידן'); }
     return Promise.resolve({ ok: false, still: [], n: 0 });
   }
+  var ep0 = ctxEpoch();
   var seq0 = _pendSeq; // המצב שנשלח — כל כתיבה אחרי הרגע הזה אינה בדחיפה הזו
   return pushPending(t, ctx).then(function (rows) {
     if (!rows) return { ok: false, still: [], n: 0 };
-    if (!rows.length) return { ok: true, still: [], n: 0 };
-    var still = [], n = 0, bad = 0, i = 0, later = false, rejected = [], why = '';
+    // מה שממתין למורשה אינו נשלח, ונמסר כממתין — אחרת הניקוי שאחרי הדחיפה היה מוריד את הסימון.
+    var still = rows.map(function (r) { return app.PUSH_CFG.key(t, r); }).filter(pendDenied);
+    if (still.length) rows = rows.filter(function (r) { return !pendDenied(app.PUSH_CFG.key(t, r)); });
+    if (!rows.length) return { ok: !still.length, still: still, n: 0 };
+    var n = 0, bad = 0, i = 0, later = false, rejected = [], why = '';
     // השורה עלתה — אבל אם נכתבה שוב מאז שנלקח המצב, הסימון נשאר, והדחיפה הבאה שולחת את החדש.
     function won(row) {
       var k = app.PUSH_CFG.key(t, row);
@@ -832,6 +861,14 @@ function pushTable(t, ctx) {
       console.warn('[push] ' + t, e && (e.message || e));
       // בלי סשן תקף — הכתיבה לא הוכרעה: השורה נשארת ממתינה ונדחפת אחרי הכניסה, כמו בכשל רשת.
       if (isNetErr(e) || noSession(e)) { if (k != null) { still.push(k); pendReveal(k); } }
+      else if (userDenied(e)) {
+        if (k != null) {
+          still.push(k);
+          if (!ctxStale(ep0)) pendDeny(k); // תשובה למשתמש שכבר הוחלף אינה דוחה את מי שבא אחריו
+          if (!_pendDenySaid[k]) { _pendDenySaid[k] = 1; rejected.push(k); }
+        }
+        if (!why) why = errMsg(e);
+      }
       else { bad++; if (k != null) { pendFailed(k); rejected.push(k); } if (!why) why = errMsg(e); }
     }
     // המנה נדחתה ואיננו יודעים איזו שורה פגומה — כל שורה נשלחת לבדה, והפגומה אינה חוסמת את התקינות.
@@ -851,7 +888,7 @@ function pushTable(t, ctx) {
         .then(batch);
     }
     return batch().then(function () {
-      // כשל סמכותי מוריד את הסימון — והסיבה נרשמת ביומן, שורה אחת לטבלה: בלעדיה השורה נעלמת בשקט ואיש אינו יודע.
+      // הדחייה והסיבה נרשמות ביומן, שורה אחת לטבלה — בלעדיה השורה נעלמת או ממתינה בשקט ואיש אינו יודע; ממתין למורשה — פעם אחת לעלייה.
       if (rejected.length) { try { logAction('push_reject', t, rejected.length, { keys: rejected.slice(0, 100), error: why }); } catch (e) { } }
       // בלי קידום החותמת הדחיפה נשארת בלתי-נראית למכשירים האחרים — הם מושכים רק כשהיא מתקדמת.
       if (n) plTouch();
