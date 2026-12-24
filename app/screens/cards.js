@@ -17,7 +17,7 @@ import { phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa } from
 import { $, checked, collectedForPledge, dmyDate, donorById, donorLeft, donorMatches, donorPaid,
          donorTotal, emptyBox, emptyHint, gSortPledges, gSortTxns, ils, initials, insert, leftForPledge,
          lookupLabels, monthAmount, nullable, pendRowKey, pledgeById, pledgeStatus, pledgesOfDonor, selectHTML,
-         donorNextDate, dateById, datesOf, dateOthers, dateUnlink, gSortDonors, softDelete, monthKeyOf, monthLabel, statusClass, clearedTag, isSo, soMonths, soPaidMonths, txnMuted, txnPaid, txnSoLabel, txnWhen, txnsOfDonor, txnsOfPledge, update, val } from '../domain.js';
+         donorNextDate, dateById, datesByMonth, dateOthers, dateUnlink, gSortDonors, softDelete, monthKeyOf, monthLabel, statusClass, clearedTag, isSo, soMonths, soPaidMonths, txnMuted, txnPaid, txnSoLabel, txnWhen, txnsOfDonor, txnsOfPledge, update, val } from '../domain.js';
 
 // ── הרשימה ──
 // אריחים — שלושה בשורה במסך רחב, אחד בטלפון. הכרטיס הפתוח — בחלון משלו מעל הרשימה (cardWinHTML);
@@ -233,7 +233,7 @@ function cardInfoHTML(d) {
   if (d.role) rows.push(['תפקיד', esc(d.role)]);
   if (d.ambassador) rows.push(['שגריר', esc(d.ambassador)]);
   if (d.birth_date) rows.push(['יום הולדת', esc(hebFull(d.birth_date)) + ' <small>' + esc(dmyDate(d.birth_date)) + '</small>']);
-  datesOf(d.client_id).forEach(function (x) {
+  datesByMonth(d.client_id).forEach(function (x) {
     var others = dateOthers(x, d.client_id);
     rows.push([dateKindLabel(x.kind) + (x.label ? ' — ' + x.label : ''), esc(hebFull(x.ddate)) + ' <small>' + esc(dmyDate(x.ddate)) + '</small>' +
       (x.show && x.show !== x.label ? '<br><small>מוצג במסך: ' + esc(x.show) + '</small>' : '') +
@@ -465,7 +465,7 @@ function saveDates(id) {
 function formDonor(d) {
   var amb = lookupLabels(LK_AMBASSADOR);
   _dxOwner = d ? d.client_id : ''; _dxAlso = []; _dxEdit = -1; _dxOff = [];
-  _dates = d ? datesOf(d.client_id).map(function (x) {
+  _dates = d ? datesByMonth(d.client_id).map(function (x) {
     return { client_id: x.client_id, kind: x.kind, label: x.label || '', show: x.show || '', ddate: String(x.ddate).slice(0, 10), also: dateOthers(x, d.client_id).map(function (o) { return o.client_id; }) };
   }) : [];
   openModal(d ? TTL_DONOR_EDIT : TTL_DONOR_NEW,

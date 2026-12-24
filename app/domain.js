@@ -1,6 +1,6 @@
 // app/domain.js — הסנכרון, הכתיבה המקומית, הנגזרות ורכיבי הממשק
 import { hebDate, hebDayLabel, hebNext } from '../core/hebrew.js';
-import { DAY_MONTHS, dayNoon, dayToday, sortCompare } from '../core/util.js';
+import { DAY_MONTHS, dayAdd, dayNoon, dayToday, sortCompare } from '../core/util.js';
 import { PL_STAMP_KEY, _rowsPaged, ctxEpoch, ctxStale, errToast, idEq, mergeCore,
          newClientId, pendAll, pendClearMany, pendHas, pendMark, pendMarkMany, pendRender,
          pullStale, pushDirty, schedulePush, tombInherit, tombKill } from '../core/sync.js';
@@ -83,6 +83,12 @@ var DONOR_DATE_KINDS = { family: 'יום הולדת במשפחה', yahrzeit: 'י
 function datesOf(donorId) {
   return state.dates.filter(function (x) { return (x.donor_ids || []).indexOf(donorId) >= 0; })
     .sort(function (a, b) { return sortCompare(String(a.created_at || ''), String(b.created_at || '')) || sortCompare(a.client_id, b.client_id); });
+}
+// סדר התצוגה בכרטיס ובטופס שלו — לפי הלוח העברי: החודש הנוכחי ראשון (גם ימים שבו שכבר עברו), אחריו אחד־עשר החודשים הבאים, ובכל חודש לפי היום
+function datesByMonth(donorId) {
+  var from = dayNoon(dayAdd(dayToday(), 1 - (hebDate(dayNoon(dayToday())).day || 1)));
+  return datesOf(donorId).map(function (x) { return [hebNext(x.ddate, from) || '9999', x]; })
+    .sort(function (a, b) { return sortCompare(a[0], b[0]); }).map(function (p) { return p[1]; });
 }
 function dateById(id) { return state.dates.filter(function (x) { return x.client_id === id; })[0] || null; }
 // השם לתצוגה במסך — מה שנכתב בו (`show`), ובלעדיו השם שבתאריך עצמו; וביום נישואין בלי שם — שמות הכרטיסים
@@ -791,7 +797,7 @@ function donorMatches(q, aff, mode, pf) {
   return gSortDonors(list, mode);
 }
 
-export { clearedTag, isSo, soMonths, soPaidMonths, txnMuted, txnPaid, pauseBtnHTML, pauseTagHTML, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, DONOR_DATE_KINDS, dateById, dateShow, datesOf, dateOthers, dateUnlink, $, applyMirrorToState, checked, collectedForPledge, datalistHTML, dmyDate, donorById,
+export { clearedTag, isSo, soMonths, soPaidMonths, txnMuted, txnPaid, pauseBtnHTML, pauseTagHTML, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, DONOR_DATE_KINDS, dateById, datesByMonth, dateShow, datesOf, dateOthers, dateUnlink, $, applyMirrorToState, checked, collectedForPledge, datalistHTML, dmyDate, donorById,
          donorFieldHTML, donorLeft, donorMatches, donorName, donorNewCancel, donorNewSave, donorPaid,
          donorTotal, emptyBox, emptyHint, gSortDonors, gSortGroups, gSortPlan, planGroup, gSortPledges,
          gSortNotes, gSortTasks, gSortTxns, ils, initials, insert, leftForPledge, listDef, lookupById, lookupLabels,

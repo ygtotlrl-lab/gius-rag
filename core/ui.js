@@ -119,7 +119,7 @@ function shellBare(on) {
 // מציין הטעינה של הדף (view-boot) יורד מ-#view עם הציור הראשון. כאן הוא חוזר מיד מעל המסך — לפני שהדפדפן צייר — ונשאר עד שהגופן והתמונות
 // שבמסך מוכנים, ולפחות BOOT_MIN_MS מתחילת הטעינה: אותו זמן בכל פתיחה, ולכל היותר BOOT_MAX_MS. במעטפת המותקנת הזמן הקבוע — שלה
 // (SPLASH_MIN_MS), ומסך הפתיחה שלה מחכה עד שזה ירד: מסך אחד, ולא שניים זה אחרי זה.
-var BOOT_MIN_MS = 1200, BOOT_MAX_MS = 3000;
+var BOOT_MIN_MS = 1000, BOOT_MAX_MS = 3000;
 function _bootReveal(el) {
   document.body.appendChild(el);
   var after = function (ms) { return new Promise(function (r) { setTimeout(r, Math.max(0, ms - performance.now())); }); };

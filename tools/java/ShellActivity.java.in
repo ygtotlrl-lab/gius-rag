@@ -66,7 +66,7 @@ public abstract class ShellActivity extends Activity {
     // מסך הפתיחה — האייקון במרכז על רקע לבן, SPLASH_MIN_MS בכל פתיחה, ועד שהמסך הראשון מוכן: #view מלא, ובלי מציין הטעינה של הדף —
     // לא בתוכו ולא מעליו (view-boot, שיורד כשהגופן והתמונות מוכנים). אות שלא מגיע — המסך יורד ממילא אחרי SPLASH_MAX_MS.
     // ביציאה הסמל גדל מעט ונמוג אל האפליקציה (SPLASH_OUT_MS).
-    private static final long SPLASH_MIN_MS = 1200;
+    private static final long SPLASH_MIN_MS = 1000;
     private static final long SPLASH_OUT_MS = 220;
     private static final long SPLASH_MAX_MS = 3000;
     private long splashAt = 0;
