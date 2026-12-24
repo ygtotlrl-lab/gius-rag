@@ -63,7 +63,8 @@ public abstract class ShellActivity extends Activity {
     // נדלק כשדף אמיתי כלשהו צויר — כך שגיאה מאוחרת אינה מוחקת אפליקציה חיה.
     private boolean loadedOnce = false;
 
-    // מסך הפתיחה — האייקון במרכז על רקע לבן, SPLASH_MIN_MS בכל פתיחה, ועד שהמסך הראשון מוכן: #view מלא, ובלי מציין הטעינה של הדף —
+    // מסך הפתיחה — שלנו, ולא של המערכת: מאנדרואיד 12 המערכת מציגה את הסמל רק בחלק מהפתיחות, ובשאר — לבן ריק. שלה יורד מיד עם
+    // הציור הראשון, ובאותו מקום ובאותו גודל עומד שלנו: האייקון במרכז על רקע לבן, SPLASH_MIN_MS בכל פתיחה, ועד שהמסך הראשון מוכן: #view מלא, ובלי מציין הטעינה של הדף —
     // לא בתוכו ולא מעליו (view-boot, שיורד כשהגופן והתמונות מוכנים). אות שלא מגיע — המסך יורד ממילא אחרי SPLASH_MAX_MS.
     // ביציאה הסמל גדל מעט ונמוג אל האפליקציה (SPLASH_OUT_MS).
     private static final long SPLASH_MIN_MS = 1000;
@@ -74,6 +75,36 @@ public abstract class ShellActivity extends Activity {
     private static final String SPLASH_READY_JS =
         "(function(){var v=document.getElementById('view');return !!v&&v.childElementCount>0&&!document.querySelector('.view-loading');})()";
     private boolean shellReady = false;
+    private android.widget.FrameLayout splashView;
+    private android.widget.ImageView splashIcon;
+
+    private void splashShow() {
+        splashView = new android.widget.FrameLayout(this);
+        splashView.setBackgroundColor(Color.WHITE);
+        splashView.setClickable(true);
+        splashIcon = new android.widget.ImageView(this);
+        splashIcon.setImageResource(getResources().getIdentifier("ic_splash", "drawable", getPackageName()));
+        int side = Math.round(288 * getResources().getDisplayMetrics().density);
+        splashView.addView(splashIcon, new android.widget.FrameLayout.LayoutParams(side, side, android.view.Gravity.CENTER));
+        // מעל כל החלון, גם מתחת לשורות המערכת — כמו מסך הפתיחה של המערכת, כך שהסמל אינו קופץ ביניהם
+        ((android.view.ViewGroup) getWindow().getDecorView()).addView(splashView, new android.view.ViewGroup.LayoutParams(-1, -1));
+        splashWait();
+    }
+
+    private void splashWait() {
+        if (splashView == null) return;
+        long left = SPLASH_MIN_MS - (android.os.SystemClock.uptimeMillis() - splashAt);
+        if (!shellReady || left > 0) {
+            splashView.postDelayed(new Runnable() { @Override public void run() { splashWait(); } }, Math.max(left, SPLASH_POLL_MS / 2));
+            return;
+        }
+        final android.widget.FrameLayout v = splashView;
+        splashView = null;
+        splashIcon.animate().scaleX(1.12f).scaleY(1.12f).setDuration(SPLASH_OUT_MS);
+        v.animate().alpha(0f).setDuration(SPLASH_OUT_MS).withEndAction(new Runnable() {
+            @Override public void run() { ((android.view.ViewGroup) v.getParent()).removeView(v); }
+        });
+    }
 
     private void splashPoll() {
         if (shellReady || webView == null) return;
@@ -90,17 +121,8 @@ public abstract class ShellActivity extends Activity {
         splashAt = android.os.SystemClock.uptimeMillis();
         SplashScreen splash = SplashScreen.installSplashScreen(this);
         super.onCreate(savedInstanceState);
-        splash.setKeepOnScreenCondition(new SplashScreen.KeepOnScreenCondition() {
-            @Override public boolean shouldKeepOnScreen() {
-                return !shellReady || android.os.SystemClock.uptimeMillis() - splashAt < SPLASH_MIN_MS;
-            }
-        });
         splash.setOnExitAnimationListener(new SplashScreen.OnExitAnimationListener() {
-            @Override public void onSplashScreenExit(final SplashScreenViewProvider p) {
-                // בפתיחה מהתראה יש מכשירים שהמערכת מציגה בהם מסך פתיחה בלי סמל — רק הרקע נמוג
-                try { p.getIconView().animate().scaleX(1.12f).scaleY(1.12f).setDuration(SPLASH_OUT_MS); } catch (RuntimeException e) { android.util.Log.w("Shell", "splash icon", e); }
-                p.getView().animate().alpha(0f).setDuration(SPLASH_OUT_MS).withEndAction(new Runnable() { @Override public void run() { p.remove(); } });
-            }
+            @Override public void onSplashScreenExit(final SplashScreenViewProvider p) { p.remove(); }
         });
 
         webView = new WebView(this);
@@ -109,6 +131,7 @@ public abstract class ShellActivity extends Activity {
         // בלי רטט בלחיצה ארוכה — הרטט של בחירת טקסט ב-WebView אינו שייך לאפליקציה; הבחירה עצמה נשארת
         webView.setHapticFeedbackEnabled(false);
         setContentView(webView);
+        splashShow();
         webView.postDelayed(new Runnable() { @Override public void run() { shellReady = true; } }, SPLASH_MAX_MS);
 
         WebSettings s = webView.getSettings();

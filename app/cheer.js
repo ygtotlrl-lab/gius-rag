@@ -23,9 +23,10 @@ function flagHTML() {
 
 function bonusHTML(b) {
   var p = Math.max(0, Math.min(100, b.got / b.goal * 100));
-  return '<div class="bonus">' + (b.got >= b.goal ? flagHTML() : '') + '<div class="bn-tube"><i style="height:' + p.toFixed(1) + '%"></i></div>' +
-    '<div class="bn-bulb">' + icon('trophy') + '</div>' +
-    '<div class="bn-txt"><span>יעד בונוס</span><b>' + ils(b.got) + '</b><small>מתוך ' + ils(b.goal) + '</small></div></div>';
+  return '<div class="bonus' + (b.got >= b.goal ? ' done' : '') + '"><div class="bn-th">' + (b.got >= b.goal ? flagHTML() : '') +
+    '<span class="bn-goal">' + ils(b.goal) + '</span><span class="bn-lab">יעד<br>בונוס</span>' +
+    '<div class="bn-tube"><i style="height:' + p.toFixed(1) + '%"></i></div><div class="bn-bulb">' + icon('trophy') + '</div>' +
+    '<b class="bn-got">' + ils(b.got) + '</b></div></div>';
 }
 
 // ── קונפטי ── בכל כניסה לאפליקציה כשעמדנו ביעד החודש, וברגע שהיעד או הבונוס מושגים.
