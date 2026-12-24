@@ -304,12 +304,12 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .bn-got{inset-inline:0;bottom:calc(max(var(--p),14px) + 3px);text-align:center;font-size:var(--fs-1);direction:ltr}
 .bn-got.in{bottom:auto;top:calc(100% - var(--p) + 8px);color:var(--card)}
 .bn-lab{right:24px;top:calc(50% - 19px);transform:translateY(-50%);font-size:var(--fs-2);text-align:center}
-.bonus.done .bn-th .bn-flag{position:absolute;bottom:calc(100% - 3px);margin:0;height:80px}
-.g-pair:has(.bonus.done){padding-top:80px}
+.bonus.done .bn-th .bn-flag{position:absolute;bottom:calc(100% - 3px);margin:0;height:48px}
+.g-pair:has(.bonus.done){padding-top:14px}
 .has-bonus .gauge-val{font-size:clamp(24px,7vw,38px)}
-.bn-flag{position:relative;width:3px;height:80px;border-radius:2px;background:var(--flag-pole);margin:3px 0 -2px}
-.bn-flag::before{content:"";position:absolute;left:-2px;top:-3px;width:7px;height:7px;border-radius:50%;background:var(--flag-pole)}
-.bn-flag i{position:absolute;top:6px;left:calc(3px + var(--x));width:2.4px;height:52px;background:url(img/moshiach.svg) calc(var(--x) * -1) 0/72px 52px no-repeat;animation:fg-wave 1.5s ease-in-out var(--d) infinite alternate}
+.bn-flag{position:relative;width:2px;height:48px;border-radius:2px;background:var(--flag-pole);margin:3px 0 -2px}
+.bn-flag::before{content:"";position:absolute;left:-1.5px;top:-3px;width:5px;height:5px;border-radius:50%;background:var(--flag-pole)}
+.bn-flag i{position:absolute;top:3px;left:calc(2px + var(--x));width:2.4px;height:32px;background:url(img/moshiach.svg) calc(var(--x) * -1) 0/44px 32px no-repeat;animation:fg-wave 1.5s ease-in-out var(--d) infinite alternate}
 .bn-flag i::after{content:"";position:absolute;inset:0;background:#000;opacity:.02;animation:fg-dim 1.5s ease-in-out var(--d) infinite alternate}
 @keyframes fg-wave{from{transform:translateY(calc(var(--a) * -1))}to{transform:translateY(var(--a))}}
 @keyframes fg-dim{from{opacity:0}to{opacity:.13}}

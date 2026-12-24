@@ -12,11 +12,11 @@ function bonusOf(collected, target, goal) {
 
 // דגל משיח — עומד מעל המדחום כשהבונוס הושלם. הבד (`app/img/moshiach.svg`) חתוך לרצועות של שתי נקודות, וכל אחת עולה ויורדת
 // מעט אחרי שלפניה: כך הגל עובר מהמוט לקצה.
-var FLAG_N = 36, FLAG_STRIP = 2;
+var FLAG_N = 22, FLAG_STRIP = 2;
 function flagHTML() {
   var h = '';
   for (var i = 0; i < FLAG_N; i++) {
-    h += '<i style="--x:' + (i * FLAG_STRIP) + 'px;--a:' + (0.4 + i * 0.1).toFixed(1) + 'px;--d:' + (i * 0.06 - 3).toFixed(2) + 's"></i>';
+    h += '<i style="--x:' + (i * FLAG_STRIP) + 'px;--a:' + (0.3 + i * 0.1).toFixed(1) + 'px;--d:' + (i * 0.06 - 3).toFixed(2) + 's"></i>';
   }
   return '<div class="bn-flag" role="img" aria-label="דגל משיח">' + h + '</div>';
 }
