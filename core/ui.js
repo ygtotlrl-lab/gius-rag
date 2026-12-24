@@ -193,6 +193,9 @@ function swBusy() {
   if (!document.hidden && Date.now() - _swKeyAt < SW_IDLE_MS) return true;
   if (document.body.classList.contains('locked')) return true;
   var a = document.activeElement;
+  // כניסה עם Google באמצע (core/gauth.js) — או שהכפתור של Google נלחץ, והחלון שלו פתוח
+  var ga = document.querySelector('.ga-screen:not(.ga-hidden)');
+  if (ga && (ga.classList.contains('is-busy') || (a && a.tagName === 'IFRAME' && ga.contains(a)))) return true;
   if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && !(a.type === 'hidden')) return true;
   var fs = document.querySelectorAll('input, textarea, select, [contenteditable="true"]');
   for (var i = 0; i < fs.length; i++) {

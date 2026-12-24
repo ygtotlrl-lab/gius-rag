@@ -18,6 +18,8 @@ var MSG_NOT_LISTED = 'הכתובת {1} אינה ברשימת המשתמשים ש
 var MSG_SESSION_RENEW = 'החיבור פג — יש להיכנס שוב.';
 var MSG_SIGNIN_FAIL = 'הכניסה לא הושלמה — נסו שוב';
 var MSG_GSI_FAIL = 'הכניסה עם Google לא נטענה — רעננו את הדף ונסו שוב';
+var MSG_ROW_NET = 'אין תשובה מהשרת — נסו שוב';
+var ROW_TRIES = 3, ROW_WAIT_MS = 1200;
 var MSG_NEEDS_NET = 'הכניסה הראשונה דורשת חיבור לרשת';
 
 function _app() { return self.APP || {}; }
@@ -88,9 +90,11 @@ function _screen(show) {
       '<div class="ga-err" id="ga-err" role="alert"></div></div>';
     document.body.appendChild(el);
   }
-  el.classList.remove('ga-hidden');
+  el.classList.remove('ga-hidden', 'is-busy');
   return el;
 }
+// כניסה באמצע — עד שהמסך יורד או חוזר לכפתור: גרסה חדשה שמשתלטת אינה מרעננת את הדף (swBusy), אחרת התשובה של Google הולכת לאיבוד ונכנסים פעמיים
+function _busy(on) { var el = document.getElementById('ga-screen'); if (el) el.classList.toggle('is-busy', !!on); }
 function _err(msg) { var e = document.getElementById('ga-err'); if (e) e.textContent = msg || ''; }
 
 // ── הכניסה עצמה ──
@@ -146,9 +150,9 @@ async function _gsiButton(sb, done) {
   self.google.accounts.id.initialize({
     client_id: _clientId(), ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true,
     callback: async function (resp) {
-      _err('');
+      _err(''); _busy(true);
       var res = await sb.auth.signInWithIdToken({ provider: 'google', token: resp.credential });
-      if (res.error) { console.warn('[gauth] gsi', res.error); _err(MSG_SIGNIN_FAIL); return; }
+      if (res.error) { console.warn('[gauth] gsi', res.error); _busy(false); _err(MSG_SIGNIN_FAIL); return; }
       done();
     }
   });
@@ -242,6 +246,8 @@ async function gauthGate() {
       // ומי שהוסר מהרשימה, או שהסשן שלו נדחה, יוצא אל מסך הכניסה כשהתשובה מגיעה
       if (c && c.login === email) { _user = c; _touch(); _verifyLater(sb, s, email); return _ready(); }
       var got = await _row(sb, email);
+      // הכניסה הצליחה והבדיקה ברשימה לא נענתה — מנסים שוב, ולא מחזירים למסך הכניסה
+      for (var n = 0; got.net && n < ROW_TRIES; n++) { await new Promise(function (r) { setTimeout(r, ROW_WAIT_MS); }); got = await _row(sb, email); }
       if (got.jwt) {
         var ok = false;
         if (!renewed) { renewed = true; try { ok = !(await sb.auth.refreshSession()).error; } catch (e) { ok = false; } }
@@ -261,6 +267,7 @@ async function gauthGate() {
       }
     }
     _screen(true);
+    if (s && got && got.net) _err(MSG_ROW_NET);
     await new Promise(function (resolve) {
       // בדפדפן — הכפתור של Google בלבד: עד שהספרייה נטענת — ספינר, ולא הכפתור שלנו. הכפתור שלנו — רק כשהספרייה לא נטענה.
       var b = document.getElementById('ga-go'), host = document.getElementById('ga-gsi');
@@ -274,19 +281,22 @@ async function gauthGate() {
         b.style.display = '';
       });
       b.onclick = async function () {
-        b.disabled = true; _err('');
-        try { if (await _signIn(sb)) resolve(); } finally { b.disabled = false; }
+        b.disabled = true; _err(''); _busy(true);
+        var ok = false;
+        try { ok = await _signIn(sb); } finally { b.disabled = false; if (!ok) _busy(false); }
+        if (ok) resolve();
       };
     });
   }
 }
 
-// יציאה — המכשיר יורד מרשימת ההתראות, והסשן יורד בשרת ובמכשיר; quiet — בלי טעינה מחדש (הקורא מציג)
+// יציאה — המכשיר יורד מרשימת ההתראות, והסשן שלו יורד בשרת ובמכשיר — שלו בלבד (scope local): בלעדיו יורדים כל הסשנים
+// של אותו חשבון, בכל המכשירים ובכל האפליקציות שבאותו פרויקט; quiet — בלי טעינה מחדש (הקורא מציג)
 async function gauthSignOut(quiet) {
   var sb = _sb();
   await pushSignOut();
   _user = null; _cache(null); lsRemove(_k('seen'));
-  try { await sb.auth.signOut(); } catch (e) { try { await sb.auth.signOut({ scope: 'local' }); } catch (x) { /* */ } }
+  try { await sb.auth.signOut({ scope: 'local' }); } catch (e) { /* */ }
   if (!quiet) location.reload();
 }
 // לשער ההתראות — אסימון הסשן
