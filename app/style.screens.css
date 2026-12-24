@@ -66,15 +66,13 @@
   main{padding:var(--sp-7);padding-bottom:var(--sp-7)}
 }
 @media (min-width:900px){.grid2{grid-template-columns:1fr 1fr}}
-/* מסך רחב — המד במרכז הכרטיס, והרשימה צמודה לשוליים השמאליים (העמודה השלישית ב-RTL). */
+/* מסך רחב — הרשימה צמודה לשוליים השמאליים, והמד (ועם הבונוס — המד והמדחום) במרכז השטח שנותר מימינה. */
 @media (min-width:900px){
-  .gauge-row{grid-template-columns:1fr minmax(0,400px) 1fr;gap:var(--sp-6)}
-  .gauge{grid-column:2}
-  .gauge-row.has-bonus{grid-template-columns:minmax(0,1fr) minmax(0,530px) minmax(0,1fr)}
-  .has-bonus .g-pair{grid-column:2;max-width:530px}
-  .has-bonus .gauge{grid-column:1}
+  .gauge-row{grid-template-columns:minmax(0,1fr) 280px;gap:var(--sp-6)}
+  .gauge{width:100%;max-width:400px;justify-self:center}
+  .has-bonus .g-pair{max-width:530px}
   .has-bonus .bn-bulb{width:50px;height:50px}
-  .g-list{grid-column:3;justify-self:end;width:min(100%,280px)}
+  .g-list{width:100%}
 }
 @media (min-width:1200px){.hero-stats{grid-template-columns:repeat(4,1fr)}}
 @media (min-width:640px){.f2{grid-template-columns:1fr 1fr}}
