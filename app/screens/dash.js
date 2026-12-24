@@ -4,15 +4,15 @@ import { stIcon } from '../../core/icons.js';
 import { bar } from '../../core/chart.js';
 import { pendTag } from '../../core/sync.js';
 import { APP_FIRST_MONTH, MONTH_SHORT, STAGES } from '../constants.js';
+import { bonusHTML, bonusOf, cheerLevel } from '../cheer.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { dayToday } from '../../core/util.js';
 import { isSo, donorName, emptyBox, gSortGroups, gSortTxns, ils, monthAmount, monthLabel, monthTxnsInit,
-         assigneeNames, pendRowKey, pledgeById, shiftMonth, sum, targetFor, targetYear, txnSoLabel, txnWhen } from '../domain.js';
+         assigneeNames, pendRowKey, pledgeById, shiftMonth, sum, targetBonus, targetFor, targetYear, txnSoLabel, txnWhen } from '../domain.js';
 
 // הסף בהודעת המומנטום הוא «גדול או שווה» — «גדול» משנה בשקט את ההודעה בקצה הטווח.
 function momentumMsg(pct) {
-  if (pct >= 100) return momentumHTML('trophy', 'עמדנו ביעד!');
   if (pct >= 75) return momentumHTML('medal1', 'כמעט שם — דחיפה אחרונה!');
   if (pct >= 50) return momentumHTML('medal2', 'מעל המחצית — ממשיכים!');
   if (pct >= 25) return momentumHTML('medal3', 'רבע דרך — מומנטום!');
@@ -145,6 +145,8 @@ function viewDash() {
   var target = targetFor(m);
   var remaining = Math.max(0, target - collected);
   var pct = target > 0 ? collected / target * 100 : 0;
+  var goal = targetBonus(), bon = bonusOf(collected, target, goal);
+  cheerLevel(collected, target, goal);
 
   var h = '<section class="card">' +
     '<div class="monthnav">' +
@@ -152,15 +154,18 @@ function viewDash() {
       '<b>' + esc(monthLabel(m)) + '</b>' +
       '<button class="btn ghost sm ic" data-act="month" data-d="1" aria-label="חודש הבא">' + icon('next') + '</button>' +
     '</div>' +
-    '<div class="gauge-row">' + gaugeHTML(collected, target > 0 ? pct : 0) +
+    '<div class="gauge-row' + (bon ? ' has-bonus' : '') + '">' +
+      (bon ? '<div class="g-pair">' + gaugeHTML(collected, pct) + bonusHTML(bon) + '</div>' : gaugeHTML(collected, target > 0 ? pct : 0)) +
       '<dl class="g-list">' +
         gStat('dash', 'אחוזים', target > 0 ? Math.round(pct) + '%' : '—') +
         gStat('target', 'יעד', target > 0 ? ils(target) : 'לא הוגדר') +
-        gStat('wait', 'סכום שנותר', target > 0 ? ils(remaining) : '—') +
+        (bon ? gStat('wait', 'נותר לבונוס', ils(Math.max(0, bon.goal - bon.got)))
+          : gStat('wait', 'סכום שנותר', target > 0 ? ils(remaining) : '—')) +
         gStat('cash', 'מספר תשלומים', String(txns.length)) +
       '</dl>' +
     '</div>' +
-    '<div class="momentum">' + momentumMsg(target > 0 ? pct : 0) + '</div>' +
+    // הבאנר — עד היעד בלבד; משעמדנו בו הסכום הירוק והמדחום אומרים הכל
+    (pct >= 100 ? '' : '<div class="momentum">' + momentumMsg(target > 0 ? pct : 0) + '</div>') +
   '</section>';
 
   h += yearHTML(m);

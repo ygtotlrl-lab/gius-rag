@@ -14,12 +14,13 @@ import { actWire, alertClose, ask, closeAsk, closeModal, comboFocus, comboInput,
 import { KV_TABLE, MORE, MSG_DELETE_ACT, MSG_REMOVE_ACT, MSG_DEL_DONOR, MSG_DEL_LOOKUP,
          MSG_DEL_NOTE, MSG_DEL_DED, MSG_DEL_PAY, MSG_DEL_PLAN, MSG_DEL_PLEDGE, MSG_DEL_TASK,
          MSG_NEED_VALUE, MSG_VALUE_EXISTS, PUSH_TABLES, SUPABASE_ANON_KEY, SUPABASE_URL, TABLES,
-         TABS, APP_FIRST_MONTH, MSG_DELETED, MSG_GOAL_DEFAULT_SAVED, MSG_GOAL_RESET, MSG_GOAL_SAVED, MSG_REMOVED, MSG_SAVED_OK, MSG_TASK_SAVED, TTL_MORE } from './constants.js';
+         TABS, APP_FIRST_MONTH, MSG_DELETED, MSG_GOAL_BONUS_SAVED, MSG_GOAL_DEFAULT_SAVED, MSG_GOAL_RESET, MSG_GOAL_SAVED, MSG_REMOVED, MSG_SAVED_OK, MSG_TASK_SAVED, TTL_MORE } from './constants.js';
 import { S, shell, state } from './state.js';
 import { $, applyMirrorToState, donorById, donorNewCancel, donorNewSave, listDef, lookupById,
          lookupPut, lookupRows, mirrorHasData, monthKeyOf, pendRowKey, pledgeById, rowPendingKey,
          shiftMonth, softDelete, stripRows, syncNow, tableMeta, update, viewBare } from './domain.js';
 import { icon } from './icons.js';
+import { cheerCheck } from './cheer.js';
 import { viewDash } from './screens/dash.js';
 import { journalBody, journalShare, viewJournal } from './screens/journal.js';
 import { DATEPAIR_ACTIONS } from '../core/datepair.js';
@@ -29,7 +30,7 @@ import { formPlan, formSuggest, planShare, savePlan, saveSuggest, viewPlan } fro
 import { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep, taskSubToggle, tasksBodyHTML, tasksShare, tasksStarRefresh, tasksStarred, viewTasks } from './screens/tasks.js';
 import { closeNoteFull, formNote, noteColorPick, viewNotes } from './screens/notes.js';
 import { formCfg, formDed, formEv, saveCfg, saveDed, saveEv, scrAllToggle, scrPause, scrVipPause, scrLinkCopy, scrLiveMount, scrViewPut, scrWeekAll, viewScreen } from './screens/screen.js';
-import { formTarget, formTargetDefault, lookupForm, saveTarget, saveTargetDefault,
+import { formTarget, formTargetBonus, formTargetDefault, lookupForm, saveTarget, saveTargetBonus, saveTargetDefault,
          viewSettings } from './screens/settings.js';
 
 // ── החיווט ──
@@ -219,6 +220,7 @@ function render() {
   if (state.screen === 'tasks') tasksStarRefresh();
   // קופצים לראש רק במעבר מסך — render נקראת גם מהבדיקה המחזורית, וגלילה ללא תנאי הייתה מקפיצה את המסך באמצע עבודה.
   if (state.screen !== S.lastViewKey) { window.scrollTo(0, 0); S.lastViewKey = state.screen; }
+  cheerCheck();
 }
 
 // כניסה למסך — לוח הבקרה והתכנית בחודש של היום; הכרטיסים בלי סינון, לפי א״ב ובלי כרטיס פתוח.
@@ -486,6 +488,8 @@ var DOM_ACTIONS = {
   'target-clear': function (el) {
     return softDelete('gr_targets', el.dataset.id).then(function () { return afterSave(MSG_GOAL_RESET); }).catch(errToast);
   },
+  'target-bonus': function () { formTargetBonus(); },
+  'target-bonus-save': function () { return runSave(saveTargetBonus, MSG_GOAL_BONUS_SAVED); },
   'target-default': function () { formTargetDefault(false); },
   'target-year': function () { formTargetDefault(true); },
   'target-default-save': function (el) { return runSave(function () { return saveTargetDefault(!!el.dataset.year); }, MSG_GOAL_DEFAULT_SAVED); },

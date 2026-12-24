@@ -1,11 +1,11 @@
 // app/screens/settings.js — ההגדרות: שש הרשימות והיעד החודשי
 import { dragDef, esc, lookupDragApply, lookupSeed, openModal, toast } from '../../core/ui.js';
 import { readNum } from '../../core/util.js';
-import { KV_TABLE, LISTS, MSG_AMOUNT_POSITIVE, MSG_MONTH_GOAL, MSG_PICK_VALID_MONTH, TTL_ADD_PRE, TTL_EDIT_PRE, TTL_GOAL_DEFAULT, TTL_GOAL_YEAR } from '../constants.js';
+import { KV_TABLE, LISTS, MSG_AMOUNT_POSITIVE, MSG_MONTH_GOAL, MSG_PICK_VALID_MONTH, TTL_ADD_PRE, TTL_EDIT_PRE, TTL_GOAL_BONUS, TTL_GOAL_DEFAULT, TTL_GOAL_YEAR } from '../constants.js';
 import { gauthCardHTML } from '../../core/gauth.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
-import { $, TARGET_DEFAULT_KEY, TARGET_YEAR_KEY, targetYear, emptyBox, ils, insert, listDef, lookupRows, monthAmount, monthLabel, monthTxnsInit, num, sum,
+import { $, TARGET_BONUS_KEY, targetBonus, TARGET_DEFAULT_KEY, TARGET_YEAR_KEY, targetYear, emptyBox, ils, insert, listDef, lookupRows, monthAmount, monthLabel, monthTxnsInit, num, sum,
          targetDefault, targetOwn, upsertBy, val } from '../domain.js';
 
 // ── הרשימות ──
@@ -39,7 +39,7 @@ function viewSettings() {
 
   // ── היעד החודשי ──
   // יעד קבוע לכל החודשים, וחודש שנקבע לו יעד משלו — גובר עליו.
-  var dflt = targetDefault();
+  var dflt = targetDefault(), bonus = targetBonus();
   var tg = state.targets.slice().sort(function (a, b) { return a.target_month < b.target_month ? 1 : -1; });
   var yr = targetYear();
   h += '<section class="card"><h2>יעד חודשי ושנתי</h2>' +
@@ -49,6 +49,9 @@ function viewSettings() {
     '<div class="row" data-act="target-default">' +
       '<div class="main"><b>יעד קבוע</b><small>חל על כל חודש שאין לו יעד משלו</small></div>' +
       '<div class="end">' + (dflt > 0 ? ils(dflt) : '— לא הוגדר —') + '</div></div>' +
+    '<div class="row" data-act="target-bonus">' +
+      '<div class="main"><b>יעד בונוס</b><small>מעבר ליעד החודש — נפתח בדשבורד כשעומדים ביעד</small></div>' +
+      '<div class="end">' + (bonus > 0 ? ils(bonus) : '— לא הוגדר —') + '</div></div>' +
     '<div class="sec-t tg-own">חודשים עם יעד משלהם<span class="cnt">' + tg.length + '</span>' +
       '<button class="btn sm" data-act="target-set">' + icon('plus') + 'יעד לחודש</button></div>';
   if (!tg.length) h += '<div class="hint">אין עדיין יעד לחודש מסוים — כל החודשים ביעד הקבוע</div>';
@@ -109,4 +112,16 @@ function saveTargetDefault(year) {
   return upsertBy(KV_TABLE, { key: year ? TARGET_YEAR_KEY : TARGET_DEFAULT_KEY, value: JSON.stringify(n) });
 }
 
-export { formTarget, formTargetDefault, lookupForm, saveTarget, saveTargetDefault, viewSettings };
+// יעד הבונוס — ריק מבטל אותו
+function formTargetBonus() {
+  openModal(TTL_GOAL_BONUS,
+    '<label class="fld"><span>סכום</span><input class="inp" data-amt id="tgb-amount" inputmode="decimal" value="' + (targetBonus() || '') + '"></label>' +
+    '<div class="hint">מעבר ליעד החודש, בכל חודש. ריק — בלי יעד בונוס.</div>',
+    '<button class="btn ghost" data-act="modal-close">ביטול</button>' +
+    '<button class="btn" data-act="target-bonus-save" data-ksave>' + icon('save') + 'שמירה</button>');
+}
+function saveTargetBonus() {
+  return upsertBy(KV_TABLE, { key: TARGET_BONUS_KEY, value: JSON.stringify(Math.max(0, readNum($('#tgb-amount'), 0))) });
+}
+
+export { formTarget, formTargetBonus, formTargetDefault, lookupForm, saveTarget, saveTargetBonus, saveTargetDefault, viewSettings };

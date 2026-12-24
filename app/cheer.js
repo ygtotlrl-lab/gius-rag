@@ -1,0 +1,84 @@
+// ═══════════════ יעד הבונוס והקונפטי ═══════════════
+// הבונוס — מעבר ליעד החודש: המדחום נפתח ליד המד רק כשעמדנו ביעד, ומתמלא ממה שנגבה מעליו.
+import { dayToday } from '../core/util.js';
+import { icon } from './icons.js';
+import { state } from './state.js';
+import { $, ils, monthKeyOf } from './domain.js';
+
+// goal — יעד הבונוס, got — מה שנגבה מעבר ליעד; null — לא הוגדר בונוס, או שעוד לא עמדנו ביעד
+function bonusOf(collected, target, goal) {
+  return goal > 0 && target > 0 && collected >= target ? { goal: goal, got: collected - target } : null;
+}
+
+function bonusHTML(b) {
+  var p = Math.max(0, Math.min(100, b.got / b.goal * 100));
+  return '<div class="bonus"><div class="bn-tube"><i style="height:' + p.toFixed(1) + '%"></i></div>' +
+    '<div class="bn-bulb">' + icon('trophy') + '</div>' +
+    '<div class="bn-txt"><span>יעד בונוס</span><b>' + ils(b.got) + '</b><small>מתוך ' + ils(b.goal) + '</small></div></div>';
+}
+
+// ── קונפטי ── בכל כניסה לאפליקציה כשעמדנו ביעד החודש, וברגע שהיעד או הבונוס מושגים.
+// כניסה — עלייה, או חזרה אחרי שהאפליקציה הייתה ברקע יותר מדקה: חזרה מחיוג או משיתוף אינה כניסה.
+var CHEER_AWAY_MS = 60000;
+var _fresh = true, _level = 0, _wait = false, _hidAt = 0;
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) { _hidAt = Date.now(); return; }
+  if (_hidAt && Date.now() - _hidAt > CHEER_AWAY_MS) { _fresh = true; cheerCheck(); }
+});
+
+// הדשבורד מוסר את המצב בכל ציור: 0 — לפני היעד · 1 — היעד הושג · 2 — גם הבונוס. רק החודש של היום.
+var _now = 0;
+function cheerLevel(collected, target, goal) {
+  if (state.month !== monthKeyOf(dayToday())) return;
+  _now = target > 0 && collected >= target ? (goal > 0 && collected >= target + goal ? 2 : 1) : 0;
+}
+function cheerCheck() {
+  if (state.screen !== 'dash' || state.month !== monthKeyOf(dayToday()) || _wait) return;
+  if (!_now) { _level = 0; return; }
+  if (!_fresh && _now <= _level) { _level = _now; return; }
+  _wait = true;
+  (function ready() {
+    // מסך הפתיחה עוד מכסה — ממתינים שיירד
+    if (document.hidden || document.querySelector('.view-loading')) { setTimeout(ready, 200); return; }
+    setTimeout(function () {
+      _wait = false;
+      if (state.screen !== 'dash' || !_now) return;
+      _fresh = false; _level = _now;
+      confetti();
+    }, 400);
+  })();
+}
+
+function confetti() {
+  if ($('#confetti') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  var c = document.createElement('canvas'), g = c.getContext('2d');
+  if (!g) return;
+  var w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1);
+  c.id = 'confetti'; c.setAttribute('aria-hidden', 'true'); c.width = w * d; c.height = h * d;
+  g.scale(d, d);
+  var cs = getComputedStyle(document.documentElement);
+  var cols = ['--brand-fill', '--accent-2', '--bonus', '--ok', '--stage-low'].map(function (k) { return cs.getPropertyValue(k).trim(); });
+  var ps = [];
+  for (var i = 0, n = w < 640 ? 130 : 220; i < n; i++) ps.push({ x: Math.random() * w, y: -20 - Math.random() * h * 0.7, v: h * (0.62 + Math.random() * 0.4),
+    s: (Math.random() - 0.5) * 60, a: Math.random() * 6, r: (Math.random() - 0.5) * 9, t: Math.random() * 6, c: cols[i % cols.length], o: i % 4 === 0 });
+  document.body.appendChild(c);
+  var t0 = performance.now(), LEN = 2600;
+  (function frame(now) {
+    var t = Math.max(0, now - t0) / 1000;
+    if (t * 1000 > LEN) { c.remove(); return; }
+    g.clearRect(0, 0, w, h);
+    g.globalAlpha = Math.min(1, (LEN / 1000 - t) / 0.5);
+    ps.forEach(function (p) {
+      g.save();
+      g.translate(p.x + p.s * t + Math.sin(p.t + t * 3) * 12, p.y + p.v * t);
+      g.rotate(p.a + p.r * t);
+      g.fillStyle = p.c;
+      if (p.o) { g.beginPath(); g.arc(0, 0, 4, 0, 7); g.fill(); }
+      else { g.scale(1, Math.cos(p.t + t * 7) * 0.7 + 0.3); g.fillRect(-4.5, -3, 9, 6); }
+      g.restore();
+    });
+    requestAnimationFrame(frame);
+  })(t0);
+}
+
+export { bonusHTML, bonusOf, cheerCheck, cheerLevel };
