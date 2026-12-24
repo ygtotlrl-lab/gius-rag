@@ -10,13 +10,13 @@ import { snapShare } from '../../core/snap.js';
 import { bar } from '../../core/chart.js';
 import { sectionIcon } from './dash.js';
 import { $, dmyDate, donorById, donorFieldHTML, donorName, emptyBox, gSortPlan, ils, insert,
-         lookupLabels, monthLabel, nextSort, nullable, pendRowKey, planActual, planGroup, planOfMonth, pledgesOfDonor,
+         lookupLabels, monthLabel, nextSort, nullable, pendRowKey, planActual, planGroup, planOfMonth, planPaid, pledgesOfDonor,
          pauseBtnHTML, pauseTagHTML, selectHTML, settingJson, sum, update, upsertBy, val, monthTxnsInit, monthAmount, pledgeById } from '../domain.js';
 
 function viewPlan() {
   var m = state.planMonth, list = gSortPlan(planOfMonth(m));
   var live = list.filter(function (r) { return !r.irrelevant; });
-  var exp = sum(live, function (r) { return r.expected; }), act = sum(live, planActual);
+  var exp = sum(live, function (r) { return r.expected; }), act = planPaid(m);
   var h = '<section class="card">' +
     '<div class="monthnav">' +
       '<button class="btn ghost sm ic" data-act="plan-month" data-d="-1" aria-label="חודש קודם"' + (m <= APP_FIRST_MONTH ? ' disabled' : '') + '>' + icon('prev') + '</button>' +
@@ -96,11 +96,11 @@ function suggestHTML(m) {
     }).join('') + '</div></section>';
 }
 
-// כותרת קטגוריה — שם · מונה · בפועל / צפי · אחוז; «לא רלוונטי» אינו נספר.
+// כותרת קטגוריה — שם · מונה · בפועל / צפי · אחוז; «לא רלוונטי» אינו נספר בצפי, ומה שנכנס בו נספר בבפועל.
 function planHeadHTML(list, amb) {
   var grp = list.filter(function (x) { return planGroup(x) === amb; });
-  var ge = 0, ga = 0;
-  grp.forEach(function (x) { if (!x.irrelevant) { ge += +x.expected || 0; ga += planActual(x); } });
+  var ge = 0, ga = planPaid(state.planMonth, amb);
+  grp.forEach(function (x) { if (!x.irrelevant) ge += +x.expected || 0; });
   return '<span class="nm">' + esc(amb) + '</span><span class="cnt">' + grp.length + '</span>' +
     '<span class="sum">' + ils(ga) + ' / ' + ils(ge) + (ge > 0 ? ' · ' + Math.round(ga / ge * 100) + '%' : '') + '</span>';
 }
@@ -109,12 +109,12 @@ function planHeadHTML(list, amb) {
 function planRowHTML(r, img) {
   var a = planActual(r), id = esc(r.client_id);
   var pct = r.expected > 0 ? Math.min(100, Math.round(a / r.expected * 100)) : (a > 0 ? 100 : 0);
-  return '<div class="pr' + (r.kind === 'התרמה' ? ' k-raise' : '') + (r.irrelevant ? ' irr' : '') + '">' +
+  return '<div class="pr' + (r.kind === 'התרמה' ? ' k-raise' : '') + (r.irrelevant ? ' irr' + (a > 0 ? ' paid' : '') : '') + '">' +
     '<div class="pr-main"' + (img ? '' : ' data-act="plan-edit" data-id="' + id + '"') + '>' +
       '<b>' + esc(donorName(r.donor_client_id)) + (img ? '' : pendTag(pendRowKey('gr_plan_items', r.client_id))) + (r.irrelevant ? pauseTagHTML('לא רלוונטי') : '') + '</b>' +
       '<small>' + esc([r.kind || '', r.ambassador || '', r.care_date ? 'טיפול ' + dmyDate(r.care_date) : '', r.note].filter(Boolean).join(' · ')) + '</small>' +
     '</div>' +
-    '<span class="pr-fig"><b>' + ils(a) + '</b> / ' + ils(r.expected) + '</span>' +
+    '<span class="pr-fig"><b>' + ils(a) + '</b>' + (r.irrelevant && a > 0 ? '' : ' / ' + ils(r.expected)) + '</span>' +
     '<div class="pr-bar"><i class="' + (pct >= 100 ? 'full' : '') + '" style="width:' + pct + '%"></i></div>' +
     (img ? '' : pauseBtnHTML('plan-irr', 'data-id="' + id + '"', r.irrelevant, 'סימון כלא רלוונטי', 'סימון כרלוונטי')) +
   '</div>';

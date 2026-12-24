@@ -18,8 +18,8 @@ function bonusHTML(b) {
 }
 
 // ── קונפטי ── בכל כניסה לאפליקציה כשעמדנו ביעד החודש, וברגע שהיעד או הבונוס מושגים.
-// כניסה — עלייה, או חזרה אחרי שהאפליקציה הייתה ברקע יותר מדקה: חזרה מחיוג או משיתוף אינה כניסה.
-var CHEER_AWAY_MS = 60000;
+// כניסה — עלייה, או חזרה אחרי שהאפליקציה הייתה ברקע יותר מחמש דקות: חזרה מחיוג או משיתוף אינה כניסה.
+var CHEER_AWAY_MS = 300000;
 var _fresh = true, _level = 0, _wait = false, _hidAt = 0;
 document.addEventListener('visibilitychange', function () {
   if (document.hidden) { _hidAt = Date.now(); return; }
@@ -59,10 +59,10 @@ function confetti() {
   var cs = getComputedStyle(document.documentElement);
   var cols = ['--brand-fill', '--accent-2', '--bonus', '--ok', '--stage-low'].map(function (k) { return cs.getPropertyValue(k).trim(); });
   var ps = [];
-  for (var i = 0, n = w < 640 ? 130 : 220; i < n; i++) ps.push({ x: Math.random() * w, y: -20 - Math.random() * h * 0.7, v: h * (0.62 + Math.random() * 0.4),
+  for (var i = 0, n = w < 640 ? 200 : 340; i < n; i++) ps.push({ x: Math.random() * w, y: -20 - Math.random() * h * 1.7, v: h * (0.5 + Math.random() * 0.25),
     s: (Math.random() - 0.5) * 60, a: Math.random() * 6, r: (Math.random() - 0.5) * 9, t: Math.random() * 6, c: cols[i % cols.length], o: i % 4 === 0 });
   document.body.appendChild(c);
-  var t0 = performance.now(), LEN = 2600;
+  var t0 = performance.now(), LEN = 5000;
   (function frame(now) {
     var t = Math.max(0, now - t0) / 1000;
     if (t * 1000 > LEN) { c.remove(); return; }
