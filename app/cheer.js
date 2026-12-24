@@ -10,9 +10,24 @@ function bonusOf(collected, target, goal) {
   return goal > 0 && target > 0 && collected >= target ? { goal: goal, got: collected - target } : null;
 }
 
+// דגל משיח — עומד מעל המדחום כשהבונוס הושלם. הבד חתוך לרצועות, וכל אחת עולה ויורדת מעט אחרי שלפניה: כך הגל עובר מהמוט לקצה.
+var FLAG_N = 32, FLAG_W = 64, FLAG_H = 40;
+function flagHTML() {
+  var w = FLAG_W / FLAG_N, cloth = '<rect class="fg-c" width="' + FLAG_W + '" height="' + FLAG_H + '"/>' +
+    '<g class="fg-i"><path d="M20 20.5 17.5 9.5l7 4.6L32 6.5l7.5 7.6 7-4.6L44 20.5z"/><path d="M20 22.2h24v2.3H20z"/>' +
+    '<circle cx="17.5" cy="8.4" r="1.7"/><circle cx="32" cy="5" r="1.9"/><circle cx="46.5" cy="8.4" r="1.7"/>' +
+    '<text x="32" y="36.6" text-anchor="middle">משיח</text></g>', h = '';
+  for (var i = 0; i < FLAG_N; i++) {
+    h += '<g class="fg-s" style="--a:' + (0.4 + i * 0.1).toFixed(1) + 'px;animation-delay:' + (i * 0.07 - 3).toFixed(2) + 's">' +
+      '<svg x="' + (5 + i * w) + '" y="6" width="' + (w + 0.4) + '" height="' + FLAG_H + '" viewBox="' + (i * w) + ' 0 ' + (w + 0.4) + ' ' + FLAG_H + '">' + cloth +
+      '<rect class="fg-d" style="animation-delay:' + (i * 0.07 - 3).toFixed(2) + 's" x="' + (i * w) + '" width="' + (w + 0.4) + '" height="' + FLAG_H + '"/></svg></g>';
+  }
+  return '<svg class="bn-flag" viewBox="0 0 74 72" role="img" aria-label="דגל משיח"><rect class="fg-p" x="2" y="3" width="3" height="69" rx="1.5"/><circle class="fg-p" cx="3.5" cy="3" r="3"/>' + h + '</svg>';
+}
+
 function bonusHTML(b) {
   var p = Math.max(0, Math.min(100, b.got / b.goal * 100));
-  return '<div class="bonus"><div class="bn-tube"><i style="height:' + p.toFixed(1) + '%"></i></div>' +
+  return '<div class="bonus">' + (b.got >= b.goal ? flagHTML() : '') + '<div class="bn-tube"><i style="height:' + p.toFixed(1) + '%"></i></div>' +
     '<div class="bn-bulb">' + icon('trophy') + '</div>' +
     '<div class="bn-txt"><span>יעד בונוס</span><b>' + ils(b.got) + '</b><small>מתוך ' + ils(b.goal) + '</small></div></div>';
 }
