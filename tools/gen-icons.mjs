@@ -661,6 +661,22 @@ for (const [base, size] of [['icon-192', 192], ['icon-512', 512],
 putWeb('icon-maskable-512', encodePng(512, 512, tile(512, FG_FRAC)));
 // הסמל הקטן בהתראה מהדפדפן — אותה צללית של המעטפת, 80 מתוך 96: הדפדפן צובע לפי השקיפות, ואריח מלא יוצא ריבוע.
 putWeb('badge-96', statSil(96, 80));
+// מסך הפתיחה, של המעטפת ושל הדף: הסמל בלבד, בצבעו על הלבן — בלי אריח ובלי עיגול. סמל לבן על אריח צבעוני — בהיפוך: צבע האריח, ובשקיפות
+// לפי כמה הנקודה לבנה. הגודל — לפי השטח ולא לפי הצלע, כך שסמל רחב וסמל מרובע נראים באותו גודל; 288dp — הקנבס של אנדרואיד.
+const SPLASH_DP = 288, SPLASH_SIDE = 124, SPLASH_LONG = 156;
+function splashMark(S, scale) {
+  const ma = markAspect(), r = Math.max(ma.w, ma.h) / Math.min(ma.w, ma.h);
+  const px = tileSquare(S, Math.min(SPLASH_SIDE * Math.sqrt(r), SPLASH_LONG) * scale / S);
+  const B = [px[0], px[1], px[2]], ch = B.indexOf(Math.min(...B));
+  if (B[ch] > 250) return px;
+  for (let k = 0; k < S * S; k++) {
+    const al = Math.max(0, Math.min(1, (px[k * 4 + ch] - B[ch]) / (255 - B[ch])));
+    for (let c = 0; c < 3; c++) px[k * 4 + c] = B[c];
+    px[k * 4 + 3] = Math.round(255 * al);
+  }
+  return px;
+}
+putWeb('splash', encodePng(SPLASH_DP * 3, SPLASH_DP * 3, splashMark(SPLASH_DP * 3, 3)));
 // כל מי שמפנה לנכס בשמו מתעדכן כאן — הפניה שלא עודכנה מצביעה על קובץ שנמחק, והתמונה נעלמת בלי שגיאה.
 const jsUnder = (d) => !existsSync(join(ROOT, d)) ? [] : readdirSync(join(ROOT, d), { withFileTypes: true })
   .flatMap((e) => e.isDirectory() ? jsUnder(d + '/' + e.name) : /\.(js|html)$/.test(e.name) ? [d + '/' + e.name] : []);
@@ -695,18 +711,10 @@ for (const [d, scale] of DENS) {
 // הסמל הקטן (שורת המצב) — הסמל בלבד, בלבן על שקוף, 20dp מתוך 24dp: חזית המשגר נושאת שוליים של adaptive-icon,
 // ובשורת המצב הייתה יוצאת זעירה; אנדרואיד צובע אותו לבד, ולכן רק האלפא קובעת.
 const STAT_DP = 24, STAT_INNER = 20;
-// מסך הפתיחה: האייקון בעיגול — אותו עיגול ובאותו גודל כמו במסך הפתיחה של הדף (`.view-boot`): נכס ה-maskable ב-240dp, חתוך
-// לעיגול של 160dp, במרכז קנבס של 288dp; אנדרואיד מציג את מה שבעיגול של 192dp, והוא נכנס בו כולו, על הלבן של המסך.
-const SPLASH_DP = 288, SPLASH_ART = 240, SPLASH_CIRCLE = 160;
 for (const [d, scale] of DENS) {
-  const dir = join(RES, 'drawable-' + d);
+  const dir = join(RES, 'drawable-' + d), S = Math.round(SPLASH_DP * scale);
   mkdirSync(dir, { recursive: true });
   put(join(dir, 'ic_stat.png'), statSil(Math.round(STAT_DP * scale), Math.round(STAT_INNER * scale)));
-  const S = Math.round(SPLASH_DP * scale), T = Math.round(SPLASH_ART * scale), t = tile(T, FG_FRAC), px = Buffer.alloc(S * S * 4);
-  const D = SPLASH_CIRCLE * scale, circle = roundRect((T - D) / 2, (T - D) / 2, D, D, D / 2);
-  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) t[(y * T + x) * 4 + 3] = Math.round(255 * cover(circle, x, y));
-  const o = Math.floor((S - T) / 2);
-  for (let y = 0; y < T; y++) t.copy(px, ((y + o) * S + o) * 4, y * T * 4, (y + 1) * T * 4);
-  put(join(dir, 'ic_splash.png'), encodePng(S, S, px));
+  put(join(dir, 'ic_splash.png'), encodePng(S, S, splashMark(S, scale)));
 }
 console.log(`gen-icons — ${wrote} קבצים נכתבו (${basename(ROOT)})`);

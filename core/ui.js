@@ -117,20 +117,20 @@ function shellBare(on) {
 
 // ── מסך הפתיחה — זמן קבוע, והמסך הראשון נחשף בבת אחת ──
 // מציין הטעינה של הדף (view-boot) יורד מ-#view עם הציור הראשון. כאן הוא חוזר מיד מעל המסך — לפני שהדפדפן צייר — ונשאר עד שהגופן והתמונות
-// שבמסך מוכנים, ולפחות BOOT_MIN_MS מתחילת הטעינה: אותו זמן בכל פתיחה, ולכל היותר BOOT_MAX_MS. במעטפת המותקנת הזמן הקבוע — שלה
+// שבמסך מוכנים, ולפחות BOOT_MIN_MS מתחילת הטעינה: אותו זמן בכל פתיחה, ולכל היותר BOOT_MAX_MS, והיציאה (BOOT_OUT_MS) בתוך הזמן הזה. במעטפת המותקנת הזמן הקבוע — שלה
 // (SPLASH_MIN_MS), ומסך הפתיחה שלה מחכה עד שזה ירד: מסך אחד, ולא שניים זה אחרי זה.
-var BOOT_MIN_MS = 1000, BOOT_MAX_MS = 3000;
+var BOOT_MIN_MS = 1000, BOOT_MAX_MS = 3000, BOOT_OUT_MS = 380;
 function _bootReveal(el) {
   document.body.appendChild(el);
   var after = function (ms) { return new Promise(function (r) { setTimeout(r, Math.max(0, ms - performance.now())); }); };
   var imgs = [].map.call(document.querySelectorAll('#view img:not([loading="lazy"])'), function (i) { return i.decode ? i.decode().catch(function () { /* תמונה שלא נטענה אינה מעכבת */ }) : null; });
   var shell = /; wv\)/.test(navigator.userAgent || '');
-  var wait = Promise.all([document.fonts ? document.fonts.ready : null, shell ? null : after(BOOT_MIN_MS)].concat(imgs));
-  Promise.race([wait, after(BOOT_MAX_MS)]).then(function () {
+  var wait = Promise.all([document.fonts ? document.fonts.ready : null, shell ? null : after(BOOT_MIN_MS - BOOT_OUT_MS)].concat(imgs));
+  Promise.race([wait, after(BOOT_MAX_MS - BOOT_OUT_MS)]).then(function () {
     requestAnimationFrame(function () { requestAnimationFrame(function () {
       if (shell) { el.remove(); return; }
       el.classList.add('out');
-      setTimeout(function () { el.remove(); }, 420);
+      setTimeout(function () { el.remove(); }, BOOT_OUT_MS + 40);
     }); });
   });
 }
