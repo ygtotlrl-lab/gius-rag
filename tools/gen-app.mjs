@@ -282,7 +282,7 @@ function filePaths() {
 </paths>
 `;
 }
-// ערכת מסך הפתיחה — האריח המלא בצבעיו (ic_splash, מ-gen-icons) במרכז, על רקע לבן, בלי עיגול סביבו; ואחריה ערכת המעטפת.
+// ערכת מסך הפתיחה — האייקון בעיגול (ic_splash, מ-gen-icons) במרכז, על רקע לבן; ואחריה ערכת המעטפת.
 function splashTheme(A) {
   return `<?xml version="1.0" encoding="utf-8"?>
 <!-- ${MARK} -->

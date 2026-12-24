@@ -130,7 +130,7 @@ function _bootReveal(el) {
     requestAnimationFrame(function () { requestAnimationFrame(function () {
       if (shell) { el.remove(); return; }
       el.classList.add('out');
-      setTimeout(function () { el.remove(); }, 260);
+      setTimeout(function () { el.remove(); }, 420);
     }); });
   });
 }

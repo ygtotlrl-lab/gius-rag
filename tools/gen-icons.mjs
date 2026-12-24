@@ -695,14 +695,16 @@ for (const [d, scale] of DENS) {
 // הסמל הקטן (שורת המצב) — הסמל בלבד, בלבן על שקוף, 20dp מתוך 24dp: חזית המשגר נושאת שוליים של adaptive-icon,
 // ובשורת המצב הייתה יוצאת זעירה; אנדרואיד צובע אותו לבד, ולכן רק האלפא קובעת.
 const STAT_DP = 24, STAT_INNER = 20;
-// מסך הפתיחה: האריח המלא, בצבעיו, במרכז קנבס של 288dp — בלי רקע אייקון אנדרואיד מציג רק את מה שבעיגול של 192dp,
-// והאריח (128dp) נכנס בו כולו, על הלבן של המסך; כך אין עיגול שחותך את האריח ואין הפוך צבעים.
-const SPLASH_DP = 288, SPLASH_TILE = 128;
+// מסך הפתיחה: האייקון בעיגול — אותו עיגול ובאותו גודל כמו במסך הפתיחה של הדף (`.view-boot`): נכס ה-maskable ב-240dp, חתוך
+// לעיגול של 160dp, במרכז קנבס של 288dp; אנדרואיד מציג את מה שבעיגול של 192dp, והוא נכנס בו כולו, על הלבן של המסך.
+const SPLASH_DP = 288, SPLASH_ART = 240, SPLASH_CIRCLE = 160;
 for (const [d, scale] of DENS) {
   const dir = join(RES, 'drawable-' + d);
   mkdirSync(dir, { recursive: true });
   put(join(dir, 'ic_stat.png'), statSil(Math.round(STAT_DP * scale), Math.round(STAT_INNER * scale)));
-  const S = Math.round(SPLASH_DP * scale), T = Math.round(SPLASH_TILE * scale), t = tile(T, null), px = Buffer.alloc(S * S * 4);
+  const S = Math.round(SPLASH_DP * scale), T = Math.round(SPLASH_ART * scale), t = tile(T, FG_FRAC), px = Buffer.alloc(S * S * 4);
+  const D = SPLASH_CIRCLE * scale, circle = roundRect((T - D) / 2, (T - D) / 2, D, D, D / 2);
+  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) t[(y * T + x) * 4 + 3] = Math.round(255 * cover(circle, x, y));
   const o = Math.floor((S - T) / 2);
   for (let y = 0; y < T; y++) t.copy(px, ((y + o) * S + o) * 4, y * T * 4, (y + 1) * T * 4);
   put(join(dir, 'ic_splash.png'), encodePng(S, S, px));

@@ -62,9 +62,10 @@ public abstract class ShellActivity extends Activity {
     // מסך הפתיחה — שלנו, ולא של המערכת: מאנדרואיד 12 המערכת מציגה את הסמל רק בחלק מהפתיחות, ובשאר — לבן ריק. שלה יורד מיד עם
     // הציור הראשון, ובאותו מקום ובאותו גודל עומד שלנו: האייקון במרכז על רקע לבן, SPLASH_MIN_MS בכל פתיחה, ועד שהמסך הראשון מוכן: #view מלא, ובלי מציין הטעינה של הדף —
     // לא בתוכו ולא מעליו (view-boot, שיורד כשהגופן והתמונות מוכנים). אות שלא מגיע — המסך יורד ממילא אחרי SPLASH_MAX_MS.
-    // ביציאה הסמל גדל מעט ונמוג אל האפליקציה (SPLASH_OUT_MS).
+    // ביציאה, בשני שלבים: הסמל גדל מעט ונמוג אל הלבן (SPLASH_LOGO_MS), ורק אז הלבן נמוג אל האפליקציה (SPLASH_OUT_MS).
     private static final long SPLASH_MIN_MS = 1000;
-    private static final long SPLASH_OUT_MS = 220;
+    private static final long SPLASH_LOGO_MS = 220;
+    private static final long SPLASH_OUT_MS = 160;
     private static final long SPLASH_MAX_MS = 3000;
     private long splashAt = 0;
     private static final long SPLASH_POLL_MS = 100;
@@ -96,8 +97,8 @@ public abstract class ShellActivity extends Activity {
         }
         final android.widget.FrameLayout v = splashView;
         splashView = null;
-        splashIcon.animate().scaleX(1.12f).scaleY(1.12f).setDuration(SPLASH_OUT_MS);
-        v.animate().alpha(0f).setDuration(SPLASH_OUT_MS).withEndAction(new Runnable() {
+        splashIcon.animate().alpha(0f).scaleX(1.12f).scaleY(1.12f).setDuration(SPLASH_LOGO_MS);
+        v.animate().alpha(0f).setStartDelay(SPLASH_LOGO_MS).setDuration(SPLASH_OUT_MS).withEndAction(new Runnable() {
             @Override public void run() { ((android.view.ViewGroup) v.getParent()).removeView(v); }
         });
     }
