@@ -115,6 +115,32 @@ function shellBare(on) {
   v.parentElement.classList.toggle('is-bare', !!on);
 }
 
+// ── המסך הראשון נחשף בבת אחת ──
+// מציין הטעינה של הדף (view-boot) יורד מ-#view עם הציור הראשון. כאן הוא חוזר מיד מעל המסך — לפני שהדפדפן צייר — ונשאר עד שהגופן והתמונות
+// שבמסך מוכנים, ולכל היותר BOOT_MS; בלי זה הטלפון עלול לצייר רכיב צף אחד, ואת שאר המסך אחריו.
+var BOOT_MS = 1500;
+function _bootReveal(el) {
+  document.body.appendChild(el);
+  var imgs = [].map.call(document.querySelectorAll('#view img:not([loading="lazy"])'), function (i) { return i.decode ? i.decode().catch(function () { /* תמונה שלא נטענה אינה מעכבת */ }) : null; });
+  var wait = Promise.all([document.fonts ? document.fonts.ready : null].concat(imgs));
+  Promise.race([wait, new Promise(function (r) { setTimeout(r, BOOT_MS); })]).then(function () {
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      el.classList.add('out');
+      setTimeout(function () { el.remove(); }, 200);
+    }); });
+  });
+}
+(function () {
+  var v = document.getElementById('view'), el = v && v.querySelector('.view-boot');
+  if (!el || !self.MutationObserver) return;
+  var ob = new MutationObserver(function () {
+    if (v.contains(el)) return;
+    ob.disconnect();
+    _bootReveal(el);
+  });
+  ob.observe(v, { childList: true, subtree: true });
+})();
+
 // ── הרשמת service worker ──
 // updateViaCache: 'none' — ברירת המחדל מתירה לדפדפן להשוות את sw.js מול עותק ישן שלו במטמון ה-HTTP.
 // ההשתלטות הראשונה אינה עדכון — claim() של העובד הראשון יורה controllerchange על דף שכבר מריץ את החדש; ערך קצר ל-SW_APPLY_MS יורה לפני ההשתלטות ויגרום לרענון שני.

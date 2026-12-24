@@ -173,6 +173,9 @@ html .is-busy{opacity:var(--op-4);cursor:wait}
    כדי שהמעבר מהמסך של אנדרואיד לדף לא יזיז את הסמל ולא ישנה את חדותו. */
 .view-boot{position:fixed;inset:0;z-index:var(--z-6);min-height:0;background:#fff}
 .view-boot .view-logo{width:240px;height:240px;border-radius:0;clip-path:circle(80px);animation:none}
+/* מעל המסך הראשון, עד שהוא מוכן (_bootReveal) — כמעט אטום, כדי שהדפדפן יצייר את מה שמתחתיו לפני שהוא נחשף */
+body>.view-boot{opacity:.999;transition:opacity .15s}
+body>.view-boot.out{opacity:0;pointer-events:none}
 /* ── הקליפה החשופה ──
    הקוד חושף את המסגרת רק יחד עם מסך שמשתמש בה — מסגרת גלויה לפני המסך הראשון מהבהבת מעליו.
    שתי מחלקות — גוברות על ה-display שהאפליקציה נותנת למסגרת במחלקה אחת. */

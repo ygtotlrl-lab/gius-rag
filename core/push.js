@@ -69,10 +69,11 @@ function pushBlocked() {
   return pushSupported() && Notification.permission === 'denied';
 }
 
-// keep — הבקשה נשלחת גם כשהדף יורד לרקע או נסגר (keepalive)
-async function _post(body, keep) {
+// keep — הבקשה נשלחת גם כשהדף יורד לרקע או נסגר (keepalive) · okSend — נבדק אחרי שהזהות נקראה ולפני השליחה; false — אינה יוצאת
+async function _post(body, keep, okSend) {
   var a = {};
   try { a = _cfg().auth ? (await _cfg().auth()) || {} : {}; } catch (e) { a = {}; }
+  if (okSend && !okSend()) return { error: 'user' };
   var k = self.APP.supabase.key;
   var j = null;
   try {
@@ -327,5 +328,5 @@ var PUSH_ACTIONS = {
   'push-later': function () { _laterNow = true; _promptHide(); }
 };
 
-export { _post as gatePost, PUSH_ACTIONS, bellHTML, pushBlocked, pushDevice, pushDevices, pushDisable, pushEnable, pushIsOn, pushModal, pushOnServer, pushOpenSettings,
+export { _post as gatePost, _me as pushUser, PUSH_ACTIONS, bellHTML, pushBlocked, pushDevice, pushDevices, pushDisable, pushEnable, pushIsOn, pushModal, pushOnServer, pushOpenSettings,
          pushPrompt, pushRefresh, pushSignOut, pushSupported, pushTest, pushVerify };
