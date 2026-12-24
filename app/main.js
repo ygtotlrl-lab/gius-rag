@@ -24,7 +24,7 @@ import { viewDash } from './screens/dash.js';
 import { journalBody, journalShare, viewJournal } from './screens/journal.js';
 import { DATEPAIR_ACTIONS } from '../core/datepair.js';
 import { cardDial, cardNoteSave, datesToggle, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, dxShowAuto, dxShowFree, cardRowsHTML, cardShare, formDonor, methodPick, payPledgePick, formPay, formPledge, pSoSync, saveDonor, savePay, savePledge, soSync,
-         soFreeToggle, soUneqToggle, viewCards } from './screens/cards.js';
+         soClrDraw, soClrPick, soFreeToggle, soUneqToggle, viewCards } from './screens/cards.js';
 import { formPlan, formSuggest, planShare, savePlan, saveSuggest, viewPlan } from './screens/plan.js';
 import { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep, taskSubToggle, tasksBodyHTML, tasksShare, tasksStarRefresh, tasksStarred, viewTasks } from './screens/tasks.js';
 import { closeNoteFull, formNote, noteColorPick, viewNotes } from './screens/notes.js';
@@ -510,8 +510,8 @@ document.addEventListener('input', function (e) {
   if (el.dataset.inp === 'dtp-time') dtInput(el);
   if (el.dataset.inp === 'j-body') { journalBody(el); return; }
   if (el.dataset.inp === 'dx-label') { dxShowAuto(); return; }
-  if (el.dataset.inp === 'pay-so') soSync();
-  if (el.dataset.inp === 'p-so' || el.id === 'p-amount') pSoSync();
+  if (el.dataset.inp === 'pay-so') { soSync(); soClrDraw('t'); }
+  if (el.dataset.inp === 'p-so' || el.id === 'p-amount') { pSoSync(); soClrDraw('p'); }
 });
 
 // Enter בשורת תת-משימה פותח את הבאה — ואינו שומר את הטופס
@@ -537,9 +537,12 @@ document.addEventListener('change', function (e) {
   if (el.dataset.chg === 'when-date') {
     var mInp = document.getElementById(el.dataset.m);
     if (mInp && el.value) mInp.value = monthKeyOf(el.value);
+    soClrDraw(el.dataset.m.split('-')[0]);
     return;
   }
   // שייכות — בטופס הכרטיס; נשמרת עם השמירה.
+  if (el.dataset.chg === 'when-month') { soClrDraw(el.dataset.px); return; }
+  if (el.dataset.chg === 'so-clr') { soClrPick(el); return; }
   if (el.dataset.chg === 'aff-pick') { var ch = el.closest('.chip'); if (ch) ch.classList.toggle('on', el.checked); return; }
   if (el.dataset.chg === 'pay-pledge') { payPledgePick(el); return; }
 });

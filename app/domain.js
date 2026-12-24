@@ -500,7 +500,7 @@ function txnsOfPledge(id) { return state.txns.filter(function (t) { return idEq(
 
 function txnsOfDonor(id) { return state.txns.filter(function (t) { return idEq(t.donor_client_id, id); }); }
 
-function collectedForPledge(id) { return sum(txnsOfPledge(id), function (t) { return t.amount; }); }
+function collectedForPledge(id) { return sum(txnsOfPledge(id), txnPaid); }
 
 function leftForPledge(p) { return Math.max(0, num(p.amount) - collectedForPledge(p.client_id)); }
 
@@ -517,24 +517,40 @@ function statusClass(s) { return s === 'בוצע' ? 'ok' : s === 'חלקי' ? 'w
 // היתרה היא סכום היתרות של ההתחייבויות — תשלום עודף על אחת אינו מקזז התחייבות אחרת.
 function donorTotal(id) { return sum(pledgesOfDonor(id), function (p) { return p.amount; }); }
 
-function donorPaid(id) { return sum(txnsOfDonor(id), function (t) { return t.amount; }); }
+function donorPaid(id) { return sum(txnsOfDonor(id), txnPaid); }
 
 function donorLeft(id) { return sum(pledgesOfDonor(id), function (p) { return leftForPledge(p); }); }
 
 // החודש של תשלום — שדה משלו ולא נגזר מהתאריך: תשלום בלי תאריך עדיין שייך לחודש שבו נרשם.
-// הו״ק — גם החודשים שאחרי החודש שבו נרשם, עד סוף השנה הלועזית: כל פעימה נספרת בחודש שלה.
+// הו״ק — רק חודש שסומן בו «נסלק», בחודש שלו, ובדשבורד — עד סוף השנה הלועזית שבה נרשם.
 function monthTxns(m) {
   return state.txns.filter(function (t) {
-    if (t.txn_month === m) return true;
-    var n = +t.installments || 0, i = soIndex(t, m);
-    return n > 1 ? i >= 1 && i < n : t.method === METHOD_SO && i >= 1;
+    if (!isSo(t)) return t.txn_month === m;
+    return !!m && String(t.txn_month || '').slice(0, 4) === m.slice(0, 4) && soPaidMonths(t).indexOf(m) >= 0;
   });
 }
-// מספר הפעימה של תשלום הו״ק בחודש m — 0 בחודש שבו נרשם; −1 בשנה לועזית אחרת או לפניו
-function soIndex(t, m) {
-  if (!t.txn_month || !m || t.txn_month.slice(0, 4) !== m.slice(0, 4)) return -1;
-  var i = +m.slice(5, 7) - +t.txn_month.slice(5, 7);
-  return i >= 0 ? i : -1;
+
+// ── הו״ק ──
+function isSo(t) { return +t.installments > 1 || t.method === METHOD_SO; }
+// החודשים של ההוראה — חודש לכל פעימה מהחודש שבו נרשמה, גם מעבר לסוף השנה; וללא הגבלה — עד סוף השנה הלועזית.
+function soMonths(t) {
+  var m = t.txn_month, n = +t.installments > 1 ? +t.installments : 0, out = [];
+  if (!m) return out;
+  if (!n) n = 13 - +m.slice(5, 7);
+  for (var i = 0; i < n; i++) out.push(shiftMonth(m, i));
+  return out;
+}
+// החודשים שסומנו «נסלק» (`cleared_months`)
+function soPaidMonths(t) {
+  var c = t.cleared_months || [];
+  return soMonths(t).filter(function (m) { return c.indexOf(m) >= 0; });
+}
+// הסכום שהתקבל — תשלום רגיל במלואו, ובהו״ק — הפעימות של החודשים שסומנו; ממנו הנגבה והיתרה בהתחייבות ובכרטיס.
+function txnPaid(t) {
+  if (!isSo(t)) return num(t.amount);
+  var p = soPaidMonths(t), n = +t.installments || 0;
+  if (n > 1 && p.length === n) return num(t.amount);
+  return Math.round(sum(p, function (m) { return monthAmount(t, m); }) * 100) / 100;
 }
 
 // כל תשלום נספר בדשבורד וביעד, מלבד מה שסומן «תשלום לא יזום» (`not_initiated`); הכרטיס מציג הכל.
@@ -542,26 +558,31 @@ function isInitiated(t) { return !t.not_initiated; }
 
 function monthTxnsInit(m) { return monthTxns(m).filter(isInitiated); }
 
-// הו״ק — התשלום כולו נזקף להתחייבות, ולכל חודש נזקפת הפעימה שלו, עד סוף השנה הלועזית שבה נרשם.
+// הסכום של תשלום בחודש — ובהו״ק הפעימה שלו; בלי חודש — הפעימה הראשונה.
 // פעימות שאינן שוות — הראשונה נשמרת (`first_installment`) וגוברת על החלוקה השווה, והשאר מתחלק שווה.
-// בלי חודש — הפעימה הראשונה (בכרטיס ובציר התשלומים).
 function monthAmount(t, m) {
   var n = +t.installments || 0;
   if (!(n > 1)) return num(t.amount);
   var first = +t.first_installment > 0 ? num(t.first_installment) : Math.round(num(t.amount) / n * 100) / 100;
   if (!m || m === t.txn_month) return first;
-  var i = soIndex(t, m);
-  if (i < 1 || i >= n) return 0;
   return Math.round((num(t.amount) - first) / (n - 1) * 100) / 100;
 }
 
 // פירוט הו״ק לתצוגה — הפעימות והסכום לפעימה; בפעימות שאינן שוות — הפעימות והראשונה; ריק לתשלום רגיל.
-// ללא הגבלה — הו״ק בלי פעימות: הסכום לחודש, ונספר בכל חודש עד סוף השנה הלועזית.
+// ללא הגבלה — הו״ק בלי פעימות: הסכום לחודש.
 function txnSoLabel(t) {
   var n = +t.installments || 0;
   if (!(n > 1)) return t.method === METHOD_SO ? 'ללא הגבלה · ' + ils(num(t.amount)) + ' לחודש' : '';
   return +t.first_installment > 0 ? n + ' פעימות · ראשונה ' + ils(num(t.first_installment)) : n + ' × ' + ils(monthAmount(t));
 }
+
+// תגית הסליקה בשורת תשלום — בהו״ק כמה חודשים נסלקו, ובתשלום רגיל רק כשטרם נסלק.
+function clearedTag(t) {
+  if (!isSo(t)) return t.cleared ? '' : '<span class="rc-tag">טרם נסלק</span>';
+  var k = soPaidMonths(t).length, n = +t.installments || 0;
+  return '<span class="rc-tag">' + (!k ? 'טרם נסלק' : n > 1 ? 'נסלקו ' + k + ' מתוך ' + n : k === 1 ? 'נסלק חודש אחד' : 'נסלקו ' + k + ' חודשים') + '</span>';
+}
+function txnMuted(t) { return isSo(t) ? !soPaidMonths(t).length : !t.cleared; }
 
 // מתי — התאריך, ובלעדיו החודש; תשלום בלי חודש הוא מה שנגבה לפני המעבר לאפליקציה.
 function txnWhen(t) {
@@ -770,7 +791,7 @@ function donorMatches(q, aff, mode, pf) {
   return gSortDonors(list, mode);
 }
 
-export { pauseBtnHTML, pauseTagHTML, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, DONOR_DATE_KINDS, dateById, dateShow, datesOf, dateOthers, dateUnlink, $, applyMirrorToState, checked, collectedForPledge, datalistHTML, dmyDate, donorById,
+export { clearedTag, isSo, soMonths, soPaidMonths, txnMuted, txnPaid, pauseBtnHTML, pauseTagHTML, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, DONOR_DATE_KINDS, dateById, dateShow, datesOf, dateOthers, dateUnlink, $, applyMirrorToState, checked, collectedForPledge, datalistHTML, dmyDate, donorById,
          donorFieldHTML, donorLeft, donorMatches, donorName, donorNewCancel, donorNewSave, donorPaid,
          donorTotal, emptyBox, emptyHint, gSortDonors, gSortGroups, gSortPlan, planGroup, gSortPledges,
          gSortNotes, gSortTasks, gSortTxns, ils, initials, insert, leftForPledge, listDef, lookupById, lookupLabels,

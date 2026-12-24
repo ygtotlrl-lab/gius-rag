@@ -7,7 +7,7 @@ import { APP_FIRST_MONTH, MONTH_SHORT, STAGES } from '../constants.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { dayToday } from '../../core/util.js';
-import { donorName, emptyBox, gSortGroups, gSortTxns, ils, monthAmount, monthLabel, monthTxnsInit,
+import { isSo, donorName, emptyBox, gSortGroups, gSortTxns, ils, monthAmount, monthLabel, monthTxnsInit,
          assigneeNames, pendRowKey, pledgeById, shiftMonth, sum, targetFor, targetYear, txnSoLabel, txnWhen } from '../domain.js';
 
 // הסף בהודעת המומנטום הוא «גדול או שווה» — «גדול» משנה בשקט את ההודעה בקצה הטווח.
@@ -172,7 +172,7 @@ function viewDash() {
 
   h += '<section class="card"><h2>משימות בעבודה</h2>' + tasksHTML() + '</section>';
 
-  // תשלום שלא סומן «סליקה בפועל» — שקוף מעט; הוא נספר בנגבה כמו כל תשלום.
+  // תשלום שלא סומן «סליקה בפועל» — שקוף מעט; הוא נספר בנגבה כמו כל תשלום; בהו״ק — רק חודש שנסלק מגיע לכאן.
   // שלושה אחרונים, והשאר בלחיצה — הרשימה המלאה ארוכה מדי לראש הלוח.
   var list = gSortTxns(txns), shown = state.dashPayAll ? list : list.slice(0, 3);
   h += '<section class="card"><h2>תשלומי החודש<span class="cnt">' + list.length + '</span></h2>';
@@ -185,7 +185,7 @@ function viewDash() {
       return { date: own ? t.txn_date || t.txn_month : m, dateText: own ? txnWhen(t) : monthLabel(m), n: Math.round(monthAmount(t, m)), method: t.method || '', ico: icon(methodIcon(t.method)),
         who: esc(donorName(t.donor_client_id)) + pendTag(pendRowKey('gr_txns', t.client_id)),
         sub: esc((p && (p.pledge_type || p.section)) || '—') + (txnSoLabel(t) ? ' · ' + esc(txnSoLabel(t)) : ''),
-        tag: t.cleared ? '' : '<span class="rc-tag">טרם נסלק</span>', muted: !t.cleared, act: 'card-go', id: t.donor_client_id };
+        tag: isSo(t) || t.cleared ? '' : '<span class="rc-tag">טרם נסלק</span>', muted: !isSo(t) && !t.cleared, act: 'card-go', id: t.donor_client_id };
     }));
   }
   if (list.length > 3) h += '<button class="btn ghost pay-more" data-act="dash-pay-all" aria-expanded="' + (state.dashPayAll ? 'true' : 'false') + '">' +

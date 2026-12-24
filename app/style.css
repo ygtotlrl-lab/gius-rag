@@ -503,6 +503,12 @@ button.cp-av[aria-expanded="true"]{box-shadow:0 0 0 3px rgba(255,255,255,.35)}
   border:1px solid var(--border);background:var(--card);border-radius:var(--r-6);padding:var(--sp-2) var(--sp-5)}
 .chip input{accent-color:var(--brand-fill);margin:0}
 .chip.on{background:var(--brand-soft);border-color:var(--brand-ink);color:var(--brand-ink);font-weight:650}
+/* הו״ק — תיבה לכל חודש, וכותרת קטנה לכל שנה */
+.so-clr{padding:var(--sp-4) var(--sp-5);border-radius:var(--r-4);background:var(--brand-soft)}
+.so-clr[hidden]{display:none}
+.so-y{display:block;margin:var(--sp-2) 0;color:var(--text-2)}
+.so-clr .chip{background:var(--card)}
+.so-clr .hint{display:block;margin-top:var(--sp-3)}
 /* התחייבות — הפירוט הוא העיקר: הסעיף והסוג בתגיות קטנות, והסטטוס בצד השני · הפירוט גדול ומודגש ·
    פס נגבה מתוך הסכום, ומתחתיו הנגבה והנותר · לחיצה פורשת את התשלומים — «קבלה» של הליבה, תחת כותרת «תשלומים». */
 .pl{background:var(--card);border:1px solid var(--border);border-radius:var(--r-5);margin-bottom:var(--sp-4);overflow:hidden}
