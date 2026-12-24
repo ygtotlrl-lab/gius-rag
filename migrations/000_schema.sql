@@ -97,6 +97,7 @@ create table if not exists public.sh_sync_log (
 
 create index if not exists sh_backup_key_created_idx ON public.sh_backup USING btree (key, created_at DESC);
 create index if not exists sh_history_table_key_idx ON public.sh_history USING btree (table_name, row_key, changed_at DESC);
+create index if not exists sh_history_changed_at_idx ON public.sh_history USING btree (changed_at);
 
 CREATE OR REPLACE FUNCTION public.bk_fn_def(p_name text)
  RETURNS text
@@ -382,6 +383,66 @@ AS $function$
 $function$;
 revoke all on function public.sh_usage_add(text, text, text, text, date, integer, integer) from public, anon, authenticated, service_role;
 grant execute on function public.sh_usage_add(text, text, text, text, date, integer, integer) to service_role;
+-- דוח השימוש — הפעולות (sh_history), הזמן והכניסות (sh_usage) והמכשירים (sh_logins), לכל אדם, אפליקציה ושעה; נקרא רק מהפונקציה sh-usage.
+-- שורה: a פעולות [אפליקציה, אדם, שעה, סוג, מספר] · u זמן [אפליקציה, אדם, שעה, סוג, שניות, כניסות, מכשיר] · l כניסה אחרונה [אפליקציה, אדם, שעה, סוג, מכשיר]; שעה — מספר השעות מ-1970.
+-- אדם — בלי כתובת מייל: גיבוב, והשם בנפרד (names). החתמת שעון — של מי שהוחתם.
+CREATE OR REPLACE FUNCTION public.sh_usage_report(p_from timestamp with time zone, p_to timestamp with time zone)
+ RETURNS json
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  with apps(prefix, app) as (values ('gr\_','gius-rag')),
+  nm as materialized (
+    select 'gius-rag' as app, client_id::text as ukey, lower(login) as login, full_name, md5(lower(login)) as hid from public.gr_users
+  ),
+  h as (
+    select a.app, h.changed_at, h.actor, h.devkind,
+      case when h.via = 'gate' and h.table_name = 'hr_clock' then coalesce(h.new_row->>'user_key', h.new_row->>'by_key') end as clock_key,
+      case when h.via = 'gate' then 'gate'
+           when h.via in ('model', 'db', 'automation') or (h.via is null and h.actor in ('postgres', 'service_role', 'supabase_admin')) then 'model'
+           else 'app' end as src
+    from public.sh_history h join apps a on h.table_name like a.prefix || '%'
+    where h.changed_at >= p_from and h.changed_at < p_to
+      and coalesce(h.row_key, '') <> 'last_changed'
+      and not (h.table_name like '%\_settings%' and h.row_key like '%@%')
+      and h.table_name not like '%\_locks'
+      and h.table_name <> 'hr_devices'
+      and not (h.op = 'UPDATE' and (h.old_row - 'updated_at') = (h.new_row - 'updated_at'))
+  ),
+  hg as (
+    select app, extract(epoch from date_trunc('hour', changed_at))::bigint / 3600 as hr, src, clock_key,
+      case when src = 'app' then lower(actor) end as actor,
+      case when clock_key is not null then 'app' when src = 'app' then coalesce(devkind, 'pc') else src end as kind, count(*) as n
+    from h group by 1, 2, 3, 4, 5, 6
+  ),
+  a as (
+    select g.app, g.hr, g.kind, g.n,
+      case when g.clock_key is not null then coalesce((select n.hid from nm n where n.app = g.app and n.ukey = g.clock_key), md5(g.clock_key))
+           when g.src <> 'app' then g.src
+           else coalesce((select n.hid from nm n where n.app = g.app and n.login = g.actor limit 1), md5(coalesce(g.actor, '?'))) end as who
+    from hg g
+  ),
+  u as (
+    select s.app, extract(epoch from s.hour)::bigint / 3600 as hr, s.devkind as kind, s.active_seconds as sec, s.opens, left(md5(s.device), 10) as dev,
+      coalesce((select n.hid from nm n where n.app = s.app and n.ukey = s.user_key), md5(s.user_key)) as who
+    from public.sh_usage s where s.hour >= p_from and s.hour < p_to and s.app in (select app from apps)
+  ),
+  l as (
+    select l.app, extract(epoch from date_trunc('hour', l.last_at))::bigint / 3600 as hr, left(md5(l.device), 10) as dev,
+      case when l.devname like 'האפליקציה המותקנת%' then 'app' when l.devname ~ '(Windows|Mac|Linux)' then 'pc' else 'mobile' end as kind,
+      coalesce((select n.hid from nm n where n.app = l.app and (n.ukey = l.user_key or n.login = lower(l.login)) limit 1), md5(l.user_key)) as who
+    from public.sh_logins l where l.last_at >= p_from and l.last_at < p_to and l.app in (select app from apps)
+  )
+  select json_build_object(
+    'a', coalesce((select json_agg(json_build_array(app, who, hr, kind, n)) from a), '[]'::json),
+    'u', coalesce((select json_agg(json_build_array(app, who, hr, kind, sec, opens, dev)) from u), '[]'::json),
+    'l', coalesce((select json_agg(json_build_array(app, who, hr, kind, dev)) from l), '[]'::json),
+    'names', (select coalesce(json_object_agg(hid, full_name), '{}'::json) from (select distinct on (hid) hid, full_name from nm order by hid, length(full_name) desc) x)
+  )
+$function$;
+revoke all on function public.sh_usage_report(timestamp with time zone, timestamp with time zone) from public, anon, authenticated, service_role;
+grant execute on function public.sh_usage_report(timestamp with time zone, timestamp with time zone) to service_role;
 
 revoke all on table public.sh_backup from anon, authenticated;
 grant all on table public.sh_backup to service_role;
