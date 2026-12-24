@@ -292,16 +292,15 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .gauge-val.st-mid{color:var(--brand-ink)}
 .gauge-val.st-done{color:var(--ok)}
 /* יעד הבונוס — מדחום ליד המד, אחרי שעמדנו ביעד: המד קטן מעט וזז ימינה */
-.g-pair{display:grid;grid-template-columns:minmax(0,1fr) 106px;gap:var(--sp-5);width:100%;max-width:480px;justify-self:center;padding-block:0 28px}
+.g-pair{display:grid;grid-template-columns:minmax(0,1fr) 98px;gap:var(--sp-6);width:100%;max-width:480px;justify-self:center;padding-block:0 28px}
 /* המדחום בגובה הטבעת בדיוק — מראש הקשת ועד קצותיה (15 ו-215 מתוך 220 בציור שלה): היעד מעליו, מה שנצבר מתחתיו, והשם בצדו */
 .bonus{position:relative}
-.bn-th{position:absolute;top:6.8%;bottom:2.3%;left:82px;width:0;display:flex;flex-direction:column;align-items:center}
+.bn-th{position:absolute;top:6.8%;bottom:2.3%;left:62px;width:0;display:flex;flex-direction:column;align-items:center}
 .bn-tube{flex:1;min-height:0;width:22px;border-radius:11px 11px 0 0;background:color-mix(in srgb,var(--bonus) 18%,var(--card));display:flex;align-items:flex-end;margin-bottom:-6px;overflow:hidden}
 .bn-tube i{display:block;width:100%;min-height:14px;border-radius:6px 6px 0 0;background:var(--bonus);transition:height var(--dur-5) var(--ease)}
 .bn-bulb{flex:none;width:38px;height:38px;border-radius:50%;background:var(--bonus);color:var(--card);display:grid;place-items:center;position:relative}
 .bn-bulb .ico{width:20px;height:20px}
 .bn-got,.bn-lab{position:absolute;white-space:nowrap;line-height:1.2;color:var(--bonus);font-weight:800;font-variant-numeric:tabular-nums}
-.bn-goal{display:block;margin-top:2px}
 .bn-got{top:calc(100% + 4px);font-size:var(--fs-4)}
 .bn-lab{right:18px;top:calc(50% - 19px);transform:translateY(-50%);font-size:var(--fs-2);text-align:center}
 .bonus.done .bn-th .bn-flag{position:absolute;bottom:calc(100% - 3px);margin:0;height:80px}

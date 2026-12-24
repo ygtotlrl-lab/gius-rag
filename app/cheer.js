@@ -24,7 +24,7 @@ function flagHTML() {
 function bonusHTML(b) {
   var p = Math.max(0, Math.min(100, b.got / b.goal * 100));
   return '<div class="bonus' + (b.got >= b.goal ? ' done' : '') + '"><div class="bn-th">' + (b.got >= b.goal ? flagHTML() : '') +
-    '<span class="bn-lab">יעד<br>בונוס<b class="bn-goal">' + ils(b.goal) + '</b></span>' +
+    '<span class="bn-lab">יעד<br>בונוס</span>' +
     '<div class="bn-tube"><i style="height:' + p.toFixed(1) + '%"></i></div><div class="bn-bulb">' + icon('trophy') + '</div>' +
     '<b class="bn-got">' + ils(b.got) + '</b></div></div>';
 }
