@@ -417,10 +417,10 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 @media (min-width:640px){ .cp-pair{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start} }
 .cp-info,.cp-notes{display:block;min-width:0;border:1px solid var(--border);border-radius:var(--r-5);padding:var(--sp-5);background:var(--card)}
 .cp-info>span{display:block;font-weight:800;color:var(--brand-ink);font-size:var(--fs-3);margin-bottom:var(--sp-3)}
-.cp-info dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--sp-2) var(--sp-5);margin:0;font-size:var(--fs-3)}
-.cp-info dt{color:var(--text-3);font-weight:600}
+.cp-info dl{display:grid;grid-template-columns:fit-content(56%) minmax(0,1fr);gap:var(--sp-2) var(--sp-5);margin:0;font-size:var(--fs-3)}
+.cp-info dt{color:var(--text-3);font-weight:600;overflow-wrap:anywhere}
 .cp-info dd{margin:0;color:var(--text);overflow-wrap:anywhere}
-.cp-info dd small{color:var(--text-3)}
+.cp-info dd small{color:var(--text-3);white-space:nowrap}
 .cp-info a{color:var(--brand-ink);text-decoration:none;unicode-bidi:isolate}
 .cp-notes .rich.inp{border:0;padding:0;background:none;box-shadow:none}
 .cp-notes>span{display:block;font-weight:800;color:var(--brand-ink);font-size:var(--fs-3);margin-bottom:var(--sp-3)}
