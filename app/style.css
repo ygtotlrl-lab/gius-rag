@@ -22,7 +22,7 @@
   --bad:#b3361e; --bad-soft:#f8e1da;
   --gold:#a8760a; --gold-soft:#f7ecc9;
   /* צהוב־חרדל לשלב 25–50% במד — צהוב בהיר אינו נקרא על לבן. */
-  --stage-low:#b58a00; --bonus:#8b6a9e; --flag:#ffd21f; --flag-ink:#1b3f94; --flag-pole:#8a94a6;
+  --stage-low:#b58a00; --bonus:#8b6a9e; --flag-pole:#8a94a6;
   --radius:22px; --radius-sm:var(--r-4);
   --shadow:0 1px 2px rgba(30,38,51,.05), 0 8px 24px rgba(30,38,51,.06);
   --shadow-lg:0 12px 40px rgba(30,38,51,.18);
@@ -44,7 +44,7 @@
       --warn:#e8b25c; --warn-soft:#352a17;
       --bad:#f08a72; --bad-soft:#3a1f19;
       --gold:#e6c35c; --gold-soft:#352d15;
-      --stage-low:#e8c547; --bonus:#b99ccb; --flag:#ffd21f; --flag-ink:#1b3f94; --flag-pole:#8a94a6;
+      --stage-low:#e8c547; --bonus:#b99ccb; --flag-pole:#8a94a6;
       --nc-sand:#3a3024; --nc-terra:#43281f; --nc-sage:#2c3324; --nc-sky:#243139; --nc-rose:#3d262a; --nc-plum:#342b39;
       --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.28);
       --shadow-lg:0 12px 40px rgba(0,0,0,.5);
@@ -303,13 +303,10 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .bn-txt b{font-size:var(--fs-4);font-weight:800;color:var(--bonus)}
 .bn-txt small{font-size:var(--fs-1);font-weight:600;color:var(--text-3)}
 .has-bonus .gauge-val{font-size:clamp(24px,7vw,38px)}
-.bn-flag{width:74px;height:72px;overflow:visible;transform:translateX(33.5px);margin-bottom:-2px}
-.fg-p{fill:var(--flag-pole)}
-.fg-c{fill:var(--flag)}
-.fg-i{fill:var(--flag-ink)}
-.fg-i text{font-family:'Frank Ruhl Libre',serif;font-weight:800;font-size:14px}
-.fg-d{fill:#000;opacity:.02;animation:fg-dim 1.5s ease-in-out infinite alternate}
-.fg-s{animation:fg-wave 1.5s ease-in-out infinite alternate}
+.bn-flag{position:relative;width:3px;height:80px;border-radius:2px;background:var(--flag-pole);margin:3px 0 -2px}
+.bn-flag::before{content:"";position:absolute;left:-2px;top:-3px;width:7px;height:7px;border-radius:50%;background:var(--flag-pole)}
+.bn-flag i{position:absolute;top:6px;left:calc(3px + var(--x));width:2.4px;height:52px;background:url(img/moshiach.svg) calc(var(--x) * -1) 0/72px 52px no-repeat;animation:fg-wave 1.5s ease-in-out var(--d) infinite alternate}
+.bn-flag i::after{content:"";position:absolute;inset:0;background:#000;opacity:.02;animation:fg-dim 1.5s ease-in-out var(--d) infinite alternate}
 @keyframes fg-wave{from{transform:translateY(calc(var(--a) * -1))}to{transform:translateY(var(--a))}}
 @keyframes fg-dim{from{opacity:0}to{opacity:.13}}
 #confetti{position:fixed;inset:0;width:100%;height:100%;z-index:99;pointer-events:none}
