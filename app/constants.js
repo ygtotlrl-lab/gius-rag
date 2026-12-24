@@ -134,14 +134,13 @@ var MSG_DEL_TASK = 'למחוק את המשימה?';
 var MSG_DEL_NOTE = 'למחוק את הפתק?';
 var MSG_DEL_DED = 'למחוק את ההקדשה?';
 var MSG_DEL_LOOKUP = 'להסיר את הערך מהרשימה? רשומות שכבר משתמשות בו יישארו כמות שהן.';
-var MSG_MONTH_GOAL = 'יעד חודשי';
 
 // ── עמידות אחסון מקומי ──
 var KV_TABLE = 'gr_settings';
 
 // ── PUSH_CFG ──
 // הסדר שומר על המפתח הזר — כרטיסים לפני התחייבויות ושורות תכנית, התחייבויות לפני תשלומים, והלוואות לפני תנועותיהן;
-var PUSH_TABLES = ['gr_donors', 'gr_dates', 'gr_pledges', 'gr_txns', 'gr_plan_items', 'gr_tasks', 'gr_targets',
+var PUSH_TABLES = ['gr_donors', 'gr_dates', 'gr_pledges', 'gr_txns', 'gr_plan_items', 'gr_tasks',
                    'gr_notes', KV_TABLE, 'gr_lookups', 'gr_journal', 'gr_screen'];
 
 // strip — עמודות שאינן נשמרות במראה ואינן נדחפות: עמודה שירדה מהמסד (`dates` — עברה ל-`gr_dates`) ונשארה בעותק של מכשיר מפילה כל דחיפה של השורה.
@@ -153,7 +152,6 @@ var TABLES = [
   { t: 'gr_txns',         key: 'client_id', soft: true },
   { t: 'gr_plan_items',   key: 'client_id', soft: true },
   { t: 'gr_tasks',        key: 'client_id', soft: true },
-  { t: 'gr_targets',      key: 'client_id', soft: true },
   { t: 'gr_notes',        key: 'client_id', soft: true },
   { t: KV_TABLE,         key: 'key',       soft: false },
   { t: 'gr_lookups',      key: 'client_id', soft: true },
@@ -186,8 +184,6 @@ var MSG_DELETED = 'נמחק';
 var MSG_SAVED_OK = 'נשמר';
 var MSG_TASK_SAVED = 'המשימה נשמרה';
 var MSG_REMOVED = 'הוסר';
-var MSG_GOAL_SAVED = 'היעד נשמר';
-var MSG_GOAL_RESET = 'החודש חזר ליעד הקבוע';
 var MSG_GOAL_DEFAULT_SAVED = 'היעד הקבוע נשמר';
 var MSG_GOAL_BONUS_SAVED = 'יעד הבונוס נשמר';
 
@@ -195,8 +191,8 @@ export { TASK_SECTIONS, TASK_SOON_DAYS, MSG_TASK_DONE_PRE, MSG_TASK_DONE_POST, M
          LK_DOMAIN, LK_METHOD, LK_PTYPE, LK_SECTION, MORE,
          METHOD_SO, MSG_AMOUNT_POSITIVE, MSG_SO_COUNT, MSG_SO_FIRST, MSG_SO_FIRST_OVER, MSG_DELETE_ACT, MSG_REMOVE_ACT, MSG_DEL_DONOR,
          MSG_DEL_LOOKUP, MSG_DEL_NOTE, MSG_DEL_DED, MSG_DEL_PAY, MSG_DEL_PLAN, MSG_DEL_PLEDGE,
-         MSG_DEL_TASK, MSG_DONOR_CREATED, MSG_MONTH_GOAL, MSG_NEED_DATE,
+         MSG_DEL_TASK, MSG_DONOR_CREATED, MSG_NEED_DATE,
          APP_FIRST_MONTH, MSG_PICK_DATE, MSG_NO_PHONE, MSG_PHONE_PRE, MSG_PHONE_NUM, MSG_PHONE_IL, MSG_NEED_NAME, LOAN_KINDS, MONTH_SHORT, MSG_CK_AMT, MSG_CK_COUNT, MSG_CK_FIRST, MSG_CK_SUM_PRE, MSG_LOAN_KIND, MSG_NEED_TITLE, MSG_NEED_VALUE, MSG_PICK_AMB, MSG_PICK_DONOR, MSG_PICK_SEC,
          MSG_PICK_TYPE, MSG_PLEDGE_NO_AMB, MSG_PICK_VALID_MONTH, MSG_VALUE_EXISTS, NOTE_COLORS, PLAN_KINDS,
          PUSH_TABLES, STAGES, SUPABASE_ANON_KEY, SUPABASE_URL, TABLES, TABS,
-         TTL_MORE, TTL_EDIT_PRE, TTL_ADD_PRE, TTL_GOAL_DEFAULT, TTL_GOAL_BONUS, MSG_GOAL_BONUS_SAVED, TTL_GOAL_YEAR, TTL_DONOR_EDIT, TTL_DONOR_NEW, TTL_PLEDGE_EDIT, TTL_PLEDGE_NEW, TTL_PAY_EDIT, TTL_PAY_NEW, TTL_PLAN_EDIT, TTL_PLAN_NEW, TTL_TASK_EDIT, TTL_TASK_NEW, MSG_SAVE_ACT, MSG_DELETED, MSG_SAVED_OK, MSG_TASK_SAVED, MSG_REMOVED, MSG_GOAL_SAVED, MSG_GOAL_RESET, MSG_GOAL_DEFAULT_SAVED };
+         TTL_MORE, TTL_EDIT_PRE, TTL_ADD_PRE, TTL_GOAL_DEFAULT, TTL_GOAL_BONUS, MSG_GOAL_BONUS_SAVED, TTL_GOAL_YEAR, TTL_DONOR_EDIT, TTL_DONOR_NEW, TTL_PLEDGE_EDIT, TTL_PLEDGE_NEW, TTL_PAY_EDIT, TTL_PAY_NEW, TTL_PLAN_EDIT, TTL_PLAN_NEW, TTL_TASK_EDIT, TTL_TASK_NEW, MSG_SAVE_ACT, MSG_DELETED, MSG_SAVED_OK, MSG_TASK_SAVED, MSG_REMOVED, MSG_GOAL_DEFAULT_SAVED };

@@ -22,7 +22,7 @@ var state = {
   dashPayAll: false,
   planMonth: '',
   planOpen: {},
-  donors: [], pledges: [], txns: [], plan: [], tasks: [], targets: [],
+  donors: [], pledges: [], txns: [], plan: [], tasks: [],
   journal: [],
   notes: [],
   dates: [],

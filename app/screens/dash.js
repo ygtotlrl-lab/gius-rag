@@ -9,7 +9,7 @@ import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { dayToday } from '../../core/util.js';
 import { isSo, donorName, emptyBox, gSortGroups, gSortTxns, ils, monthAmount, monthLabel, monthTxnsInit,
-         assigneeNames, pendRowKey, pledgeById, shiftMonth, sum, targetBonus, targetFor, targetYear, txnSoLabel, txnWhen } from '../domain.js';
+         assigneeNames, pendRowKey, pledgeById, shiftMonth, sum, targetBonus, targetDefault, targetYear, txnSoLabel, txnWhen } from '../domain.js';
 
 // הסף בהודעת המומנטום הוא «גדול או שווה» — «גדול» משנה בשקט את ההודעה בקצה הטווח.
 function momentumMsg(pct) {
@@ -99,7 +99,7 @@ function kShort(v) { return v >= 1e6 ? (Math.round(v / 1e5) / 10) + 'M' : v >= 1
 // היעד השנתי — מה שנגבה מתחילת השנה מול יעד השנה, פס ההתקדמות, ועמודה לכל חודש מול היעד החודשי
 function yearHTML(m) {
   var ms = yearMonths(m), goal = targetYear();
-  var rows = ms.map(function (k) { return { m: k, v: sum(monthTxnsInit(k), function (t) { return monthAmount(t, k); }), t: targetFor(k) }; });
+  var rows = ms.map(function (k) { return { m: k, v: sum(monthTxnsInit(k), function (t) { return monthAmount(t, k); }), t: targetDefault() }; });
   var got = sum(rows, function (r) { return r.v; }), pct = goal > 0 ? got / goal * 100 : 0;
   var max = Math.max.apply(null, rows.map(function (r) { return Math.max(r.v, r.t); }).concat([1]));
   return '<section class="card yr"><h2>היעד השנתי · ' + esc(m.slice(0, 4)) + '</h2>' +
@@ -142,7 +142,7 @@ function viewDash() {
   var m = state.month;
   var txns = monthTxnsInit(m);
   var collected = sum(txns, function (t) { return monthAmount(t, m); });
-  var target = targetFor(m);
+  var target = targetDefault();
   var remaining = Math.max(0, target - collected);
   var pct = target > 0 ? collected / target * 100 : 0;
   var goal = targetBonus(), bon = bonusOf(collected, target, goal);

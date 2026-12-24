@@ -269,7 +269,6 @@ function applyMirrorToState() {
   state.txns    = liveRows('gr_txns');
   state.plan    = liveRows('gr_plan_items');
   state.tasks   = liveRows('gr_tasks');
-  state.targets = liveRows('gr_targets');
   state.journal = liveRows('gr_journal');
   state.notes   = liveRows('gr_notes');
   state.scrRows = liveRows('gr_screen');
@@ -596,7 +595,7 @@ function txnWhen(t) {
   return t.txn_month ? monthLabel(t.txn_month) : 'לפני המעבר';
 }
 
-// היעד הקבוע — מפתח בטבלת ההגדרות, וחל על כל חודש שאין לו יעד משלו.
+// היעד הקבוע — מפתח בטבלת ההגדרות, וחל על כל חודש.
 var TARGET_DEFAULT_KEY = 'target_default';
 
 function targetDefault() {
@@ -611,11 +610,6 @@ function targetBonus() {
   return r ? num(r.value) : 0;
 }
 
-function targetOwn(m) {
-  for (var i = 0; i < state.targets.length; i++) if (state.targets[i].target_month === m) return state.targets[i];
-  return null;
-}
-
 // ערך JSON מטבלת ההגדרות — מפתח אחד, ובלעדיו (או בערך פגום) — ברירת המחדל
 function settingJson(key, dflt) {
   var r = findRow(liveRows(KV_TABLE), 'key', key);
@@ -627,8 +621,6 @@ function assigneeList() {
   return Array.isArray(v) ? v.filter(function (x) { return x && x.name; }) : [];
 }
 function assigneeNames() { return assigneeList().map(function (x) { return x.name; }); }
-
-function targetFor(m) { var t = targetOwn(m); return t ? num(t.amount) : targetDefault(); }
 
 // היעד השנתי — מפתח משלו (`target_year`), ויעד השנה כולה מול מה שנגבה מינואר ועד החודש
 var TARGET_YEAR_KEY = 'target_year';
@@ -826,4 +818,4 @@ export { clearedTag, isSo, soMonths, soPaidMonths, txnMuted, txnPaid, pauseBtnHT
          lookupPut, lookupRows, mirrorHasData, monthAmount, monthKeyOf, monthLabel, monthTxns, monthTxnsInit, nextSort, nullable,
          nowISO, num, ok, pendRowKey, planActual, planPaid, planOfMonth, pledgeById, pledgeStatus, pledgesOfDonor,
          rowPendingKey, selectHTML, shiftMonth, softDelete, statusClass, stripRows, sum, syncNow,
-         tableMeta, TARGET_BONUS_KEY, TARGET_DEFAULT_KEY, targetBonus, TARGET_YEAR_KEY, targetYear, txnSoLabel, txnWhen, targetDefault, targetFor, targetOwn, txnsOfDonor, txnsOfPledge, uniqSorted, update, upsertBy, val, viewBare };
+         tableMeta, TARGET_BONUS_KEY, TARGET_DEFAULT_KEY, targetBonus, TARGET_YEAR_KEY, targetYear, txnSoLabel, txnWhen, targetDefault, txnsOfDonor, txnsOfPledge, uniqSorted, update, upsertBy, val, viewBare };

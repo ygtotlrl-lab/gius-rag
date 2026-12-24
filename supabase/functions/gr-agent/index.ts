@@ -13,7 +13,7 @@ const P = 'gr_';
 // הטבלאות שקלוד רשאי לכתוב בהן, והמפתח של כל אחת; וטבלאות לקריאה בלבד
 const WRITE: Record<string, string> = {
   donors: 'client_id', dates: 'client_id', pledges: 'client_id', txns: 'client_id', plan_items: 'client_id', journal: 'client_id',
-  tasks: 'client_id', lookups: 'client_id', notes: 'client_id', targets: 'client_id', settings: 'key',
+  tasks: 'client_id', lookups: 'client_id', notes: 'client_id', settings: 'key',
 };
 const READ = new Set([...Object.keys(WRITE), 'users']);
 const OPS = new Set(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'like', 'ilike', 'in', 'is']);
@@ -59,7 +59,7 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {} } },
   { name: 'query', description: 'קריאה מטבלה, עם סינון, מיון ומגבלה. רשומות שנמחקו מחיקה רכה מוסתרות, אלא אם include_deleted. ביומן העבודה (journal) — רק של המשתמש המחובר.',
     inputSchema: { type: 'object', required: ['table'], properties: {
-      table: { type: 'string', description: 'donors · dates · pledges · txns · plan_items · journal · tasks · lookups · notes · targets · settings · users' },
+      table: { type: 'string', description: 'donors · dates · pledges · txns · plan_items · journal · tasks · lookups · notes · settings · users' },
       select: { type: 'string', description: 'עמודות מופרדות בפסיק, ברירת מחדל *' },
       filters: { type: 'array', items: { type: 'object', required: ['column', 'op', 'value'], properties: {
         column: { type: 'string' }, op: { type: 'string', enum: [...OPS] }, value: {} } } },
@@ -87,8 +87,7 @@ const SCHEMA = [
   'tasks: client_id*, title*, stage, assignee, domain, due_date (date), due_time, repeat (jsonb), subtasks (jsonb), starred, note, sort',
   'lookups: client_id*, kind* (section · ptype · method · affiliation · ambassador · domain), label*, sort',
   'notes: client_id*, title, body, color, sort',
-  'targets: client_id*, target_month* (YYYY-MM), amount',
-  'settings: key*, value (JSON כמחרוזת)',
+  'settings: key*, value (JSON כמחרוזת) — והיעדים בה: target_default (חודשי, אחד לכל החודשים) · target_year (שנתי) · target_bonus (מעבר ליעד החודש)',
   'users (קריאה בלבד): login, full_name, role, active',
   'בכל טבלה גם: updated_at · deleted · deleted_at · deleted_by — השער ממלא אותם.',
 ].join('\n');

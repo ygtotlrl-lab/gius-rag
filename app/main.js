@@ -14,7 +14,7 @@ import { actWire, alertClose, ask, closeAsk, closeModal, comboFocus, comboInput,
 import { KV_TABLE, MORE, MSG_DELETE_ACT, MSG_REMOVE_ACT, MSG_DEL_DONOR, MSG_DEL_LOOKUP,
          MSG_DEL_NOTE, MSG_DEL_DED, MSG_DEL_PAY, MSG_DEL_PLAN, MSG_DEL_PLEDGE, MSG_DEL_TASK,
          MSG_NEED_VALUE, MSG_VALUE_EXISTS, PUSH_TABLES, SUPABASE_ANON_KEY, SUPABASE_URL, TABLES,
-         TABS, APP_FIRST_MONTH, MSG_DELETED, MSG_GOAL_BONUS_SAVED, MSG_GOAL_DEFAULT_SAVED, MSG_GOAL_RESET, MSG_GOAL_SAVED, MSG_REMOVED, MSG_SAVED_OK, MSG_TASK_SAVED, TTL_MORE } from './constants.js';
+         TABS, APP_FIRST_MONTH, MSG_DELETED, MSG_GOAL_BONUS_SAVED, MSG_GOAL_DEFAULT_SAVED, MSG_REMOVED, MSG_SAVED_OK, MSG_TASK_SAVED, TTL_MORE } from './constants.js';
 import { S, shell, state } from './state.js';
 import { $, applyMirrorToState, donorById, donorNewCancel, donorNewSave, listDef, lookupById,
          lookupPut, lookupRows, mirrorHasData, monthKeyOf, pendRowKey, pledgeById, rowPendingKey,
@@ -30,7 +30,7 @@ import { formPlan, formSuggest, planShare, savePlan, saveSuggest, viewPlan } fro
 import { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep, taskSubToggle, tasksBodyHTML, tasksShare, tasksStarRefresh, tasksStarred, viewTasks } from './screens/tasks.js';
 import { closeNoteFull, formNote, noteColorPick, viewNotes } from './screens/notes.js';
 import { formCfg, formDed, formEv, saveCfg, saveDed, saveEv, scrAllToggle, scrPause, scrVipPause, scrLinkCopy, scrLiveMount, scrViewPut, scrWeekAll, viewScreen } from './screens/screen.js';
-import { formTarget, formTargetBonus, formTargetDefault, lookupForm, saveTarget, saveTargetBonus, saveTargetDefault,
+import { formTargetBonus, formTargetDefault, lookupForm, saveTargetBonus, saveTargetDefault,
          viewSettings } from './screens/settings.js';
 
 // ── החיווט ──
@@ -483,11 +483,6 @@ var DOM_ACTIONS = {
   },
 
   // ── הגדרות: יעד ──
-  'target-set': function (el) { formTarget(el.dataset.month || state.month); },
-  'target-save': function () { return runSave(saveTarget, MSG_GOAL_SAVED); },
-  'target-clear': function (el) {
-    return softDelete('gr_targets', el.dataset.id).then(function () { return afterSave(MSG_GOAL_RESET); }).catch(errToast);
-  },
   'target-bonus': function () { formTargetBonus(); },
   'target-bonus-save': function () { return runSave(saveTargetBonus, MSG_GOAL_BONUS_SAVED); },
   'target-default': function () { formTargetDefault(false); },
