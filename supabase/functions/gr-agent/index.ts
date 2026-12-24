@@ -78,7 +78,7 @@ const TOOLS = [
 
 // מבנה הטבלאות — כמו ב-migrations/000_schema.sql; * — חובה
 const SCHEMA = [
-  'donors: client_id*, name*, ambassador, phone, role, birth_date (date), notes, affiliations (text[]), starred, is_general',
+  'donors: client_id*, name*, ambassador, phone, role, birth_date (date), notes, affiliations (text[]), starred (VIP), is_general, screen_on (VIP ששוחרר למסך התצוגה; ברירת המחדל — מושהה)',
   'dates: client_id*, kind* (family — יום הולדת במשפחה · yahrzeit — יארצייט · wed — יום נישואין · other), ddate* (date, הלועזי של האירוע המקורי), donor_ids* (text[] — כל הכרטיסים שהתאריך שלהם), label (של מי / פירוט), show (שם אחר למסך התצוגה — רק כשהוא שונה מ-label; ריק — במסך מוצג label)',
   'pledges: client_id*, donor_client_id*, section* (קטגוריה), pledge_type*, detail, ambassador*, amount (≥0, 0 — ללא סכום), note',
   'txns: client_id*, donor_client_id* (של ההתחייבות), pledge_client_id*, amount* (>0), txn_month* (YYYY-MM), txn_date (date), method, installments (≥2 בהו״ק · ריק בהו״ק — ללא הגבלה), first_installment, cleared_months (text[] של YYYY-MM — בהו״ק: החודשים שנסלקו; רק הם נספרים כנגבו, בכרטיס כולם ובדשבורד עד סוף השנה הלועזית של txn_month), cleared (תשלום רגיל — נסלק), not_initiated, note. הו״ק היא שורה אחת לכל ההוראה (method «הו״ק», amount — הסכום הכולל, ובללא הגבלה — הסכום לחודש), ולא שורה לכל חודש; כשחודש נסלק — מוסיפים אותו ל-cleared_months',

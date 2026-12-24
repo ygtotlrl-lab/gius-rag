@@ -3,7 +3,7 @@
 // מושהים כברירת מחדל, ונכנסים למסך רק כשמשחררים אותם ליום שלהם (kind 'ev', hidden: false), בשורה שלהם או ב«השבוע במסך»;
 // ובאירוע — גם שעות ליום אחד. הקדשה ידנית (`gr_screen`, kind 'ded') — במסך מרגע שנרשמה.
 // השם של תאריך — «שם לתצוגה במסך», ובלעדיו השם שבתאריך (`dateShow`); תאריך בלי שום שם — מושהה, ובמקום השם «חסר פרטים».
-// «לזכות השותפים» שבתחתית המסך — הכרטיסים שמסומנים VIP. דף התצוגה — בריפו הדפים, דרך השער gr-gate, באותו חישוב.
+// «לזכות השותפים» שבתחתית המסך — כרטיסי VIP, מושהים כברירת מחדל: רק מי ששוחרר למסך (`gr_donors.screen_on`), ומשוחרר עד שמשהים אותו. דף התצוגה — בריפו הדפים, דרך השער gr-gate, באותו חישוב.
 import { comboValue, esc, openModal, toast } from '../../core/ui.js';
 import { dayAdd, dayNoon, dayToday } from '../../core/util.js';
 import { hebNext, hebrewDate } from '../../core/hebrew.js';
@@ -93,6 +93,7 @@ function scrSlides(day) {
   });
 }
 function scrVip() { return gSortDonors(state.donors.filter(function (d) { return d.starred && !d.is_general; }), 'abc'); } // א״ב — כמו בדף התצוגה
+function scrVipOn() { return scrVip().filter(function (d) { return d.screen_on; }); }
 
 // השם בהקדשה — כמו בשאר המסכים: חיפוש כרטיס או שם חופשי
 comboDef('donor-screen', { val: true, max: 30,
@@ -126,10 +127,22 @@ function viewScreen() {
   h += list.length ? '<div class="scr-list">' + list.map(scrRowHTML).join('') + '</div>' : emptyHint('אין במסך ביום הזה — רק «' + cfg.board + '»');
   h += '</section>' + scrWeekHTML();
   var vip = scrVip();
-  h += '<section class="card"><h2>' + esc(cfg.board || SCR_DEFAULT.board) + '<span class="cnt">' + vip.length + '</span></h2>' +
-    (vip.length ? '<p class="scr-vip">' + vip.map(function (d) { return esc(d.name); }).join(' · ') + '</p>'
+  h += '<section class="card"><h2>' + esc(cfg.board || SCR_DEFAULT.board) + '<span class="cnt">' + scrVipOn().length + '</span></h2>' +
+    (vip.length ? '<div class="scr-list">' + vip.map(scrVipRowHTML).join('') + '</div>'
                 : emptyHint('אין כרטיסי VIP — מסמנים בכוכב בטופס הכרטיס')) + '</section>';
   return h;
+}
+// שותף — שחרור או השהייה; השחרור אינו ליום אחד אלא עד שמשהים
+function scrVipRowHTML(d) {
+  return '<div class="scr-row k-vip' + (d.screen_on ? '' : ' off') + '">' +
+    '<button class="scr-main" data-act="card-go" data-id="' + esc(d.client_id) + '">' +
+      '<span class="scr-top"><span class="scr-k">VIP</span>' + (d.screen_on ? '' : pauseTagHTML('מושהה')) + '</span>' +
+      '<b>' + esc(d.name) + '</b></button>' +
+    pauseBtnHTML('scr-vip', 'data-id="' + esc(d.client_id) + '"', !d.screen_on, 'השהייה', 'שחרור למסך') + '</div>';
+}
+function scrVipPause(id) {
+  var d = donorById(id);
+  return d ? update('gr_donors', id, { screen_on: !d.screen_on }) : Promise.resolve();
 }
 // בעל הכרטיס — בכל שורה, גם כשהשם שבמסך הוא שמו; בתאריך משותף — כל הכרטיסים
 function scrOwnerHTML(s) {
@@ -220,7 +233,7 @@ function scrLiveMount() {
   if (!box) return;
   var code = settingJson(SCR_CODE_KEY, ''), cfg = scrCfg();
   if (!code) { box.innerHTML = '<button class="jn-act" data-act="scr-link">' + icon('link') + 'יצירת הקישור למסך</button>'; return; }
-  var ver = JSON.stringify([cfg, state.scrRows.map(function (r) { return r.updated_at; }), scrVip().map(function (d) { return d.name; })]);
+  var ver = JSON.stringify([cfg, state.scrRows.map(function (r) { return r.updated_at; }), scrVipOn().map(function (d) { return d.name; })]);
   if (!_live) {
     _live = document.createElement('iframe');
     _live.title = 'עכשיו במסך'; _live.setAttribute('tabindex', '-1'); _live.setAttribute('loading', 'lazy');
@@ -377,4 +390,4 @@ function scrLinkCopy() {
     .then(function () { toast(MSG_SCR_COPIED, null, 'good'); }, function () { toast(MSG_SCR_COPY_FAIL, null, 'warn'); });
 }
 
-export { formCfg, formDed, formEv, saveCfg, saveDed, saveEv, scrAllToggle, scrPause, scrLinkCopy, scrLiveMount, scrViewPut, scrWeekAll, viewScreen };
+export { formCfg, formDed, formEv, saveCfg, saveDed, saveEv, scrAllToggle, scrPause, scrVipPause, scrLinkCopy, scrLiveMount, scrViewPut, scrWeekAll, viewScreen };

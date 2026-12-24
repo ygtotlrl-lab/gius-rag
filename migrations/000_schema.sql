@@ -473,6 +473,8 @@ create table if not exists public.gr_donors (
   ambassador text,
   starred boolean not null default false,
   is_general boolean not null default false,
+  -- מסך התצוגה — כרטיס VIP ששוחרר ל«לזכות השותפים»; ברירת המחדל — מושהה
+  screen_on boolean not null default false,
   constraint gr_donors_pkey PRIMARY KEY (client_id),
   constraint gr_donors_name_req CHECK ((COALESCE(deleted, false) OR (name <> ''::text)))
 );

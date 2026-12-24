@@ -28,7 +28,7 @@ import { cardDial, cardNoteSave, datesToggle, datesAdd, datesAlsoRm, datesDel, d
 import { formPlan, formSuggest, planShare, savePlan, saveSuggest, viewPlan } from './screens/plan.js';
 import { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep, taskSubToggle, tasksBodyHTML, tasksShare, tasksStarRefresh, tasksStarred, viewTasks } from './screens/tasks.js';
 import { closeNoteFull, formNote, noteColorPick, viewNotes } from './screens/notes.js';
-import { formCfg, formDed, formEv, saveCfg, saveDed, saveEv, scrAllToggle, scrPause, scrLinkCopy, scrLiveMount, scrViewPut, scrWeekAll, viewScreen } from './screens/screen.js';
+import { formCfg, formDed, formEv, saveCfg, saveDed, saveEv, scrAllToggle, scrPause, scrVipPause, scrLinkCopy, scrLiveMount, scrViewPut, scrWeekAll, viewScreen } from './screens/screen.js';
 import { formTarget, formTargetDefault, lookupForm, saveTarget, saveTargetDefault,
          viewSettings } from './screens/settings.js';
 
@@ -423,6 +423,7 @@ var DOM_ACTIONS = {
   'scr-del': function (el) { return delAsk(MSG_DEL_DED, 'gr_screen', el.dataset.id); },
   'scr-ev': function (el) { formEv(el.dataset.key); },
   'scr-pause': function (el) { return scrPause(el.dataset.key, el.dataset.id, el.dataset.day).then(function () { render(); }).catch(errToast); },
+  'scr-vip': function (el) { return scrVipPause(el.dataset.id).then(function () { render(); }).catch(errToast); },
   'scr-week-all': function () { return scrWeekAll().then(function () { render(); }).catch(errToast); },
   'scr-ev-save': function (el) { return runSave(function () { return saveEv(el.dataset.key); }, MSG_SAVED_OK); },
   'scr-cfg': function () { formCfg(); },

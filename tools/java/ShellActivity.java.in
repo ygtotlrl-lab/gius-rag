@@ -23,6 +23,7 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 import androidx.core.splashscreen.SplashScreen;
+import androidx.core.splashscreen.SplashScreenViewProvider;
 //@@share
 import android.content.ClipData;
 import android.provider.MediaStore;
@@ -62,14 +63,16 @@ public abstract class ShellActivity extends Activity {
     // נדלק כשדף אמיתי כלשהו צויר — כך שגיאה מאוחרת אינה מוחקת אפליקציה חיה.
     private boolean loadedOnce = false;
 
-    // מסך הפתיחה — האייקון במרכז על רקע לבן, לפחות SPLASH_MIN_MS ועד שהמסך הראשון צויר: #view מלא, ובלי מציין הטעינה של הדף.
-    // אות שלא מגיע — המסך יורד ממילא אחרי SPLASH_MAX_MS.
-    private static final long SPLASH_MIN_MS = 1000;
+    // מסך הפתיחה — האייקון במרכז על רקע לבן, SPLASH_MIN_MS בכל פתיחה, ועד שהמסך הראשון מוכן: #view מלא, ובלי מציין הטעינה של הדף —
+    // לא בתוכו ולא מעליו (view-boot, שיורד כשהגופן והתמונות מוכנים). אות שלא מגיע — המסך יורד ממילא אחרי SPLASH_MAX_MS.
+    // ביציאה הסמל גדל מעט ונמוג אל האפליקציה (SPLASH_OUT_MS).
+    private static final long SPLASH_MIN_MS = 1200;
+    private static final long SPLASH_OUT_MS = 220;
     private static final long SPLASH_MAX_MS = 3000;
     private long splashAt = 0;
     private static final long SPLASH_POLL_MS = 100;
     private static final String SPLASH_READY_JS =
-        "(function(){var v=document.getElementById('view');return !!v&&v.childElementCount>0&&!v.querySelector('.view-loading');})()";
+        "(function(){var v=document.getElementById('view');return !!v&&v.childElementCount>0&&!document.querySelector('.view-loading');})()";
     private boolean shellReady = false;
 
     private void splashPoll() {
@@ -90,6 +93,13 @@ public abstract class ShellActivity extends Activity {
         splash.setKeepOnScreenCondition(new SplashScreen.KeepOnScreenCondition() {
             @Override public boolean shouldKeepOnScreen() {
                 return !shellReady || android.os.SystemClock.uptimeMillis() - splashAt < SPLASH_MIN_MS;
+            }
+        });
+        splash.setOnExitAnimationListener(new SplashScreen.OnExitAnimationListener() {
+            @Override public void onSplashScreenExit(final SplashScreenViewProvider p) {
+                // בפתיחה מהתראה יש מכשירים שהמערכת מציגה בהם מסך פתיחה בלי סמל — רק הרקע נמוג
+                try { p.getIconView().animate().scaleX(1.12f).scaleY(1.12f).setDuration(SPLASH_OUT_MS); } catch (RuntimeException e) { android.util.Log.w("Shell", "splash icon", e); }
+                p.getView().animate().alpha(0f).setDuration(SPLASH_OUT_MS).withEndAction(new Runnable() { @Override public void run() { p.remove(); } });
             }
         });
 

@@ -572,10 +572,9 @@ button.dx-c{cursor:pointer}
 .scr-live.port{max-width:340px;margin-inline:auto}
 .scr-now .ico{width:20px;height:20px;margin-inline-end:var(--sp-2);vertical-align:-3px}
 .scr-row.k-yahrzeit{border-inline-start-color:var(--slate-fill)}
-.scr-row.k-ded{border-inline-start-color:var(--gold)}
+.scr-row.k-ded,.scr-row.k-vip{border-inline-start-color:var(--gold)}
 .scr-k{flex:none;font-size:var(--fs-1);font-weight:700;color:var(--slate);background:var(--slate-soft);border-radius:999px;padding:2px 10px}
 .scr-h{font-size:var(--fs-2);color:var(--text-2);font-variant-numeric:tabular-nums}
-.scr-vip{margin:0;color:var(--text-2);line-height:1.8}
 .scr-wsub{margin:calc(-1 * var(--sp-3)) 0 var(--sp-5);color:var(--text-3);font-size:var(--fs-2)}
 .scr-wday{display:flex;align-items:baseline;gap:var(--sp-3);margin:var(--sp-4) 0 0;font-size:var(--fs-3);color:var(--brand-ink)}
 .scr-wday:first-child{margin-top:0}

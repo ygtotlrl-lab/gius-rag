@@ -174,8 +174,12 @@ html .is-busy{opacity:var(--op-4);cursor:wait}
 .view-boot{position:fixed;inset:0;z-index:var(--z-6);min-height:0;background:#fff}
 .view-boot .view-logo{width:240px;height:240px;border-radius:0;clip-path:circle(80px);animation:none}
 /* מעל המסך הראשון, עד שהוא מוכן (_bootReveal) — כמעט אטום, כדי שהדפדפן יצייר את מה שמתחתיו לפני שהוא נחשף */
-body>.view-boot{opacity:.999;transition:opacity .15s}
+body>.view-boot{opacity:.999;transition:opacity .22s ease-out}
 body>.view-boot.out{opacity:0;pointer-events:none}
+/* היציאה — הסמל גדל מעט ונמוג, כמו במעטפת */
+.view-boot .view-logo{transition:transform .22s ease-out}
+.view-boot.out .view-logo{transform:scale(1.12)}
+@media (prefers-reduced-motion:reduce){.view-boot.out .view-logo{transform:none}}
 /* ── הקליפה החשופה ──
    הקוד חושף את המסגרת רק יחד עם מסך שמשתמש בה — מסגרת גלויה לפני המסך הראשון מהבהבת מעליו.
    שתי מחלקות — גוברות על ה-display שהאפליקציה נותנת למסגרת במחלקה אחת. */

@@ -2,7 +2,7 @@
 // הקוד נבדק בכל בקשה מול `screen_code` שבהגדרות. השער מחזיר את היום כולו — ולא את הכרטיסים: רק מה שמוצג במסך.
 // החישוב כמו במסך הניהול שבאפליקציה (app/screens/screen.js): ימי ההולדת שבכרטיסים והתאריכים הנוספים (`gr_dates`) לפי התאריך העברי,
 // ותאריך של כמה כרטיסים — פעם אחת — כולם מושהים כברירת מחדל, ונכנסים רק כשמשוחררים ליום שלהם (kind 'ev', hidden: false — עם השעות);
-// וההקדשות הידניות של היום (kind 'ded'); תאריך בכרטיס בלי «שם לתצוגה במסך» — מוקפא; ו«לזכות השותפים» — כרטיסי VIP.
+// וההקדשות הידניות של היום (kind 'ded'); תאריך בכרטיס בלי «שם לתצוגה במסך» — מוקפא; ו«לזכות השותפים» — כרטיסי VIP ששוחררו למסך (screen_on).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const ORIGINS = ["https://ygtotlrl-lab.github.io"];
@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
       board: c.board != null ? String(c.board) : DEFAULT.board,
       texts: { ...DEFAULT.texts, ...(c.texts || {}) },
     };
-    const donors = await all("gr_donors", "client_id,name,birth_date,starred,is_general");
+    const donors = await all("gr_donors", "client_id,name,birth_date,starred,is_general,screen_on");
     const dates = await all("gr_dates", "client_id,kind,label,show,ddate,donor_ids");
     const rows = await all("gr_screen", "client_id,kind,sday,all_day,t_from,t_to,head,body,donor_client_id,ev_key,hidden");
     const live: Record<string, boolean> = {}, person: Record<string, boolean> = {}, nm: Record<string, string> = {};
@@ -117,7 +117,7 @@ Deno.serve(async (req) => {
       push("ded", r.head, r.body, r, false);
     }
     slides.sort((a: any, b: any) => (a.all_day ? "" : a.from) < (b.all_day ? "" : b.from) ? -1 : 1);
-    const vip = donors.filter((d) => d.starred && !d.is_general).map((d) => d.name).sort((a, b) => a.localeCompare(b, "he"));
+    const vip = donors.filter((d) => d.starred && d.screen_on && !d.is_general).map((d) => d.name).sort((a, b) => a.localeCompare(b, "he"));
     return out(req, { day, cfg, slides, vip });
   } catch (e) {
     console.error("[gr-gate]", e);
