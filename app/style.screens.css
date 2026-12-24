@@ -73,7 +73,7 @@
   .gauge-row.has-bonus{grid-template-columns:minmax(0,1fr) minmax(0,530px) minmax(0,1fr)}
   .has-bonus .g-pair{grid-column:2;max-width:530px}
   .has-bonus .gauge{grid-column:1}
-  .has-bonus .bn-bulb{width:46px;height:46px}
+  .has-bonus .bn-bulb{width:50px;height:50px}
   .g-list{grid-column:3;justify-self:end;width:min(100%,280px)}
 }
 @media (min-width:1200px){.hero-stats{grid-template-columns:repeat(4,1fr)}}

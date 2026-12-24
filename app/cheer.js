@@ -3,7 +3,7 @@
 import { dayToday } from '../core/util.js';
 import { icon } from './icons.js';
 import { state } from './state.js';
-import { $, ils, monthKeyOf } from './domain.js';
+import { $, monthKeyOf } from './domain.js';
 
 // goal — יעד הבונוס, got — מה שנגבה מעבר ליעד; null — לא הוגדר בונוס, או שעוד לא עמדנו ביעד
 function bonusOf(collected, target, goal) {
@@ -21,12 +21,19 @@ function flagHTML() {
   return '<div class="bn-flag" role="img" aria-label="דגל משיח">' + h + '</div>';
 }
 
+// הסכום שבתוך המדחום — באלפים (41K · 1.5K), מעוגל כלפי מטה, שלא יראה את היעד לפני שהושג
+function bonusShort(v) {
+  return v >= 10000 ? Math.floor(v / 1000) + 'K' : v >= 1000 ? Math.floor(v / 100) / 10 + 'K' : String(Math.floor(v));
+}
+
 function bonusHTML(b) {
   var p = Math.max(0, Math.min(100, b.got / b.goal * 100));
   return '<div class="bonus' + (b.got >= b.goal ? ' done' : '') + '"><div class="bn-th">' + (b.got >= b.goal ? flagHTML() : '') +
     '<span class="bn-lab">יעד<br>בונוס</span>' +
-    '<div class="bn-tube"><i style="height:' + p.toFixed(1) + '%"></i></div><div class="bn-bulb">' + icon('trophy') + '</div>' +
-    '<b class="bn-got">' + ils(b.got) + '</b></div></div>';
+    '<div class="bn-tube"><i style="height:' + p.toFixed(1) + '%"></i>' +
+    // מעל החלק המלא; וכשהוא כמעט עד הראש — בתוכו, בלבן
+    '<b class="bn-got' + (p > 62 ? ' in' : '') + '" style="--p:' + p.toFixed(1) + '%">' + bonusShort(b.got) + '</b></div>' +
+    '<div class="bn-bulb">' + icon('trophy') + '</div></div></div>';
 }
 
 // ── קונפטי ── בכל כניסה לאפליקציה כשעמדנו ביעד החודש, וברגע שהיעד או הבונוס מושגים.
