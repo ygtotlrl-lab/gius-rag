@@ -12,12 +12,13 @@
 /* ── שבירת מילה — מילה נשברת באמצעה רק כשאינה נכנסת בשורה שלמה (קישור, מייל, מספר ארוך), כדי שלא תחרוג מהמסך;
    ומילה ברכיב צר — הרכיב מקטין את הגופן עד שהיא נכנסת, ואינו שובר אותה ── */
 body{overflow-wrap:anywhere}
-/* ── אייקון בכפתור — ממורכז לגובה גם בכפתור שאינו flex, ולא על קו הכתב; ואינו נמעך כשהטקסט ארוך ── */
+/* ── מרכוז — אייקון, מספר ואות: לפי הצורה שנראית, ולא לפי קו הכתב או גובה השורה ──
+   אייקון — `.ico` בכפתור: גם כשאינו flex, ואינו נמעך כשהטקסט ארוך · מספר — `.cnt` · `.nb` בתגית (הריווח שמעל ומתחת כאן, והצדדים והצבע
+   באפליקציה), ו-`.nc` בעיגול · אות — `.lc`: ראשי תיבות בעיגול, ואות אחת — `centerLetters` מודדת אותה (ל · י · ק אינן בגובה השאר). */
 button .ico,button svg{flex:none;vertical-align:middle}
-/* ── מספר בתגית ובעיגול — ממורכז לפי הספרות עצמן ולא לפי מידות השורה: בגופן יש מעל הספרות פחות אוויר מאשר מתחתיהן, והמספר עלה.
-   `.cnt` · `.nb` — תגית (הריווח שמעל ומתחת כאן, והאפליקציה קובעת את הצדדים והצבע) · `.nc` — מספר בתוך עיגול ── */
 .cnt,.nb{display:inline-block;flex:none;line-height:1;text-align:center;padding-block:.35em}
-.nc{font-weight:inherit}
+.nc,.lc{font-weight:inherit}
+.lc{display:block;line-height:1;position:relative;top:-.02em}
 @supports (text-box:trim-both cap alphabetic){
   .cnt,.nb{text-box:trim-both cap alphabetic;padding-block:.48em}
   .nc{text-box:trim-both cap alphabetic}

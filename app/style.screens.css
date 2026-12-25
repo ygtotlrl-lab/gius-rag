@@ -56,7 +56,6 @@
   .brand{flex:none}
   .brand .brand-mark{display:block}
   .brand-t{width:8.6em;font-size:var(--fs-5);line-height:var(--lh-2)}
-  .brand-t small{font-size:var(--fs-1);line-height:var(--lh-2);margin:0}
   .hd-av{margin:0;margin-inline-start:auto;width:36px;height:36px}
   .tabbar{
       position:static;display:flex;gap:var(--sp-2);border:0;background:none;padding:0;height:auto;

@@ -77,7 +77,7 @@ function cardTileHTML(d) {
   var pct = total > 0 ? Math.round(paid / total * 1000) / 10 : 0;
   var tile = '<button class="ctile' + (d.is_general ? ' general' : '') + (d.starred ? ' star' : '') + (open ? ' open' : '') + '"' +
       ' data-act="card-toggle" data-id="' + esc(d.client_id) + '" aria-expanded="' + open + '">' +
-    '<span class="ct-hd"><span class="ct-av ' + (d.is_general ? 'tone-gen' : avTone(d.ambassador)) + '">' + esc(initials(d.name)) + '</span>' +
+    '<span class="ct-hd"><span class="ct-av ' + (d.is_general ? 'tone-gen' : avTone(d.ambassador)) + '"><b class="lc">' + esc(initials(d.name)) + '</b></span>' +
       '<span class="ct-name"><b>' + (d.starred ? '<span class="star-ic" aria-label="מסומן">' + icon('star') + '</span> ' : '') + esc(d.name) +
         pendTag(pendRowKey('gr_donors', d.client_id)) + '</b>' +
         '<small>' + esc(d.ambassador || d.role || '—') + '</small></span></span>' +
@@ -156,7 +156,7 @@ function cardOpenHTML(d) {
   var h = '<div class="copen cw-card">' +
     // הפס — «כרטיס איש קשר» (app/band.js): לחיצה על העיגול פותחת את השגריר, התפקיד והשייכויות;
     // חיוג ו-וואטסאפ — המספר עצמו בטופס הכרטיס בלבד, ובלי מספר הלחיצה אומרת שאין
-    contactBandHTML({ av: esc(initials(d.name)), avAct: chips.length ? 'card-who' : '', star: { on: d.starred, id: d.client_id }, name: d.name,
+    contactBandHTML({ av: '<b class="lc">' + esc(initials(d.name)) + '</b>', avAct: chips.length ? 'card-who' : '', star: { on: d.starred, id: d.client_id }, name: d.name,
       more: chips.length ? '<div class="cp-chips">' + chips.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>' : '',
       acts: [{ ic: 'call', l: 'חיוג', act: 'card-call', id: d.client_id }, { ic: 'whatsapp', l: 'וואטסאפ', act: 'card-wa', id: d.client_id },
              { ic: 'share', l: 'שיתוף', act: 'card-share', id: d.client_id }, { ic: 'edit', l: 'עריכה', act: 'donor-edit', id: d.client_id }],
@@ -262,7 +262,7 @@ function cardShare(id) {
   // התמונה נשלחת לתורם — בלי השגריר ובלי השייכויות, שהם פנימיים.
   var chips = [d.role, d.phone].filter(Boolean);
   var pl = gSortPledges(pledgesOfDonor(d.client_id));
-  var h = contactBandHTML({ av: esc(initials(d.name)), name: d.name,
+  var h = contactBandHTML({ av: '<b class="lc">' + esc(initials(d.name)) + '</b>', name: d.name,
       sub: chips.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + (d.notes ? '<em class="cb-note">' + richShow(d.notes) + '</em>' : ''),
       sum: donorSum(d, true) }) +
     '<div class="cp-bar"><h4>התחייבויות<span class="cnt">' + pl.length + '</span></h4></div>' +

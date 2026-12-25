@@ -75,19 +75,18 @@ tbody tr:last-child td{border-bottom:0}
 tfoot td{font-weight:700;border-top:1px solid var(--border);border-bottom:0;background:var(--card-2)}
 
 /* ── קליפה ── */
-/* הטלפון והטאבלט — כותרת נקייה על הרקע: התאריך קטן, שם המסך גדול, ועיגול החשבון בצד; בגלילה התאריך יוצא (top שלילי) ושם המסך נשאר. */
+/* הטלפון והטאבלט — כותרת נקייה על הרקע: שם המסך גדול, ומולו עיגול החשבון. */
 .topbar{
-  position:sticky;top:-34px;z-index:var(--z-2);background:var(--bg);
-  padding:var(--sp-6) calc(var(--sp-6) + 4px) var(--sp-2); padding-top:calc(16px + env(safe-area-inset-top));
-  display:flex;align-items:flex-end;gap:var(--sp-5);
+  position:sticky;top:0;z-index:var(--z-2);background:var(--bg);
+  padding:var(--sp-6) calc(var(--sp-6) + 4px) var(--sp-2); padding-top:calc(12px + env(safe-area-inset-top));
+  display:flex;align-items:center;gap:var(--sp-5);
 }
 /* התוכן נמוג מתחת לכותרת ואינו נחתך בקו */
 .topbar::after{content:"";position:absolute;inset-inline:0;top:100%;height:14px;background:linear-gradient(var(--bg),transparent);pointer-events:none}
 .brand{display:flex;align-items:center;gap:var(--sp-4);flex:1;min-width:0}
 .brand .brand-mark{display:none;width:30px;height:30px;flex:none}
 .brand-t{display:flex;flex-direction:column;min-width:0;font-weight:700;font-size:30px;line-height:42px;color:var(--brand-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brand-t small{font-weight:500;color:var(--text-3);font-size:var(--fs-2);line-height:18px;margin-bottom:4px}
-.hd-av{flex:none;width:40px;height:40px;margin-bottom:1px;border:0;border-radius:50%;padding:0;cursor:pointer;background:var(--brand-fill);color:var(--on-brand);font:700 var(--fs-3)/1 Heebo,sans-serif;display:grid;place-items:center}
+.hd-av{flex:none;width:40px;height:40px;border:0;border-radius:50%;padding:0;cursor:pointer;background:var(--brand-fill);color:var(--on-brand);font:700 var(--fs-3)/1 Heebo,sans-serif;display:grid;place-items:center}
 .hd-av:focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px}
 .tabbar .wide-only{display:none}
 .tabbar{
@@ -582,7 +581,6 @@ button.cp-av[aria-expanded="true"]{box-shadow:0 0 0 3px rgba(255,255,255,.35)}
 .copen-ft{margin-top:var(--sp-5)}
 /* הכותרות — Frank Ruhl Libre (שם המסך, כותרות הכרטיסים והחלונות), והגוף — Heebo; כלל אחד, כמו בשאר האפליקציות */
 .brand-t,.card > h2,.ln-list-h h2,.sheet-hd h3,.sec-t,.cs-title{font-family:"Frank Ruhl Libre",serif}
-.brand-t small{font-family:Heebo,sans-serif}
 /* בתוך כותרת — מונים וסכומים בגופן הגוף */
 .card > h2 .cnt,.card > h2 .sp,.ln-list-h .cnt,.sec-t .cnt,.sg-tot{font-family:Heebo,sans-serif}
 /* טלפון צר — כפתורי הבחירה מצטמצמים, כדי שארבעה ברוחב אחד ייכנסו */

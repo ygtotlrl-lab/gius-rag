@@ -8,7 +8,6 @@ import { lsOpen } from '../core/storage.js';
 import { MIRROR, mirrorKey, mirrorTables } from '../core/mirror.js';
 import { logAwait } from '../core/log.js';
 import { bootRun } from '../core/boot-run.js';
-import { HEB_DOW, hebDate } from '../core/hebrew.js';
 import { GAUTH_ACTIONS, gauthClientOpts, gauthGate, gauthHeaders, gauthUser } from '../core/gauth.js';
 import { actWire, alertClose, ask, closeAsk, closeModal, comboFocus, comboInput, comboMake, comboMore, comboPick, dragCancel, dragDown, dragMove,
          dragUp, esc, goTake, lookupSeed, modalDismiss, openModal, scrollKeep, scrollPut, shellBare, swApply, swHideUpdate, toast, uiNoDialog } from '../core/ui.js';
@@ -180,12 +179,6 @@ function tabOf(id) {
 function inMore(id) { return MORE.some(function (t) { return t.id === id; }); }
 
 
-// היום בראש המסך — היום בשבוע והתאריך העברי (האזרחי, לא מהשקיעה)
-function todayHTML() {
-  var d = new Date(), h = hebDate(d);
-  return esc('יום ' + HEB_DOW[d.getDay()] + (h.ok ? ' · ' + h.dayLabel + ' ' + h.monthName : ''));
-}
-
 function renderShell() {
   // המשניים נצבעים גם הם, ומוצגים רק במסך רחב — שם «עוד» נעלם והסרגל פורס את כל המסכים.
   var tabsHTML = TABS.concat(MORE).map(function (t) {
@@ -199,9 +192,9 @@ function renderShell() {
 
   shellBare(false);
   $('header.topbar').innerHTML =
-      '<div class="brand"><svg class="brand-mark" aria-hidden="true"><use href="#app-mark"/></svg><span class="brand-t"><small>' + todayHTML() + '</small>' + esc(t.title || t.label) + '</span></div>' +
+      '<div class="brand"><svg class="brand-mark" aria-hidden="true"><use href="#app-mark"/></svg><span class="brand-t">' + esc(t.title || t.label) + '</span></div>' +
       '<nav class="tabbar">' + tabsHTML + '</nav>' +
-      '<button class="hd-av" data-act="ga-account" aria-label="החשבון" title="החשבון">' + esc(initials((gauthUser() || {}).full_name)) + '</button>';
+      '<button class="hd-av" data-act="ga-account" aria-label="החשבון" title="החשבון"><b class="lc">' + esc(initials((gauthUser() || {}).full_name)) + '</b></button>';
   var fab = $('#app > .fab'), act = FAB_ACT[state.screen];
   if (!act) { if (fab) fab.remove(); return; }
   if (!fab) { $('#app').insertAdjacentHTML('beforeend', '<button class="fab" aria-label="הוספה">' + icon('plus') + '</button>'); fab = $('#app > .fab'); }

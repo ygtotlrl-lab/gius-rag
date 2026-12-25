@@ -318,7 +318,7 @@ function _accountInner() {
     return '<button type="button" class="ga-row' + (cls ? ' ' + cls : '') + '" data-act="' + act + '">' +
       '<span class="ga-ri">' + _ic(ic) + '</span><span class="ga-rl">' + label + '</span><span class="ga-chev" aria-hidden="true"></span></button>';
   };
-  return '<div class="ga-me"><span class="ga-av">' + esc(_initials(nm)) + '</span>' +
+  return '<div class="ga-me"><span class="ga-av"><b class="lc">' + esc(_initials(nm)) + '</b></span>' +
       '<span class="ga-who"><b>' + esc(nm) + '</b><small>' + esc(_user.login) + '</small></span>' +
       '<span class="ga-role">' + esc(ROLE_LABELS[_user.role] || '') + '</span></div>' +
     '<div class="ga-rows">' +

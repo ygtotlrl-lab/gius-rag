@@ -1087,7 +1087,28 @@ function appVersionHTML() {
     '<span class="app-ver-b">' + (_appBuild ? ' (' + _appBuild + ')' : '') + '</span></bdi></p>';
 }
 
-export { appVersionHTML, actRun, actWire, alertClose, alertHide, alertShow, amtFmt, amtSet, amtSync, ask, busy, cardWinHTML, closeAsk, closeModal, comboDef, comboFocus,
+// האות בעיגול — במרכז לפי הגליף עצמו: מידות השורה (ascent · descent) שונות בין גופנים ומחשבים, וכל מרכוז ב-CSS נשען עליהן.
+// כאן נמדדים קצות האות בפועל (measureText), והאות מוזזת כך שמרכזה במרכז העיגול.
+var _lcCtx = null;
+function centerLetters() {
+  var run = function () {
+    document.querySelectorAll('.lc').forEach(function (b) {
+      if ((b.textContent || '').length !== 1) return;
+      var cs = getComputedStyle(b), fs = parseFloat(cs.fontSize) || 16;
+      _lcCtx = _lcCtx || document.createElement('canvas').getContext('2d');
+      _lcCtx.font = cs.fontWeight + ' ' + fs + 'px ' + cs.fontFamily;
+      var m = _lcCtx.measureText(b.textContent || '');
+      if (!m.fontBoundingBoxAscent) return;
+      var base = (fs - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
+      var mid = base - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+      b.style.top = (fs / 2 - mid).toFixed(2) + 'px';
+    });
+  };
+  run();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
+}
+
+export { appVersionHTML, actRun, actWire, alertClose, alertHide, alertShow, amtFmt, amtSet, amtSync, ask, busy, cardWinHTML, centerLetters, closeAsk, closeModal, comboDef, comboFocus,
          comboHTML, comboInput, comboMake, comboMore, comboPick, comboSet, comboValue, dragCancel,
          dragDef, dragDown, goTake, dragMove, dragOrder, dragUp, esc, ksKey, lookupDragApply, lookupList,
          lookupSeed, lsToast, methodGridHTML, methodIcon, methodPick, modalDismiss, openModal, pullRender,
