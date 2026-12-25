@@ -201,6 +201,39 @@ function ensureCdnCached() {
 }
 ensureCdnCached(); // קוד עליון — רץ פעם אחת בכל עליית SW
 
+// ── התמונות של המסכים — ASSETS שב-sw.js של האפליקציה, ובלעדיו אין ──
+// יורדות פעם אחת, ובגרסה חדשה עוברות מהמטמון הקודם בלי הורדה; אינן מעכבות את ההתקנה, ותמונה שהשתנתה מתרעננת ברקע כשהיא מוצגת.
+var SW_ASSETS = (typeof ASSETS === 'undefined' ? [] : ASSETS).map(function (x) { return new URL(x, self.location).href; });
+
+function swCarryAssets(cache) {
+  if (!SW_ASSETS.length) return Promise.resolve();
+  return caches.keys().then(function (names) {
+    return Promise.all(names.map(function (name) {
+      return swOwnsCache(name).then(function (own) { return own ? caches.open(name) : null; });
+    }));
+  }).then(function (olds) {
+    return Promise.all(olds.filter(Boolean).map(function (old) {
+      return Promise.all(SW_ASSETS.map(function (url) {
+        return old.match(url, SW_SUB_OPTS).then(function (hit) { if (hit) return cache.put(url, hit); });
+      }));
+    }));
+  }).catch(function () {});
+}
+
+// מה שחסר — אחרי ההפעלה, ופעם אחת בכל עליית SW, בפתיחת הדף: בזמן ההתקנה המטמון החדש עוד ריק, והכל היה יורד שוב.
+var _swAssetsRun = null;
+function ensureAssetsCached() {
+  if (!SW_ASSETS.length) return Promise.resolve();
+  if (!_swAssetsRun) _swAssetsRun = caches.open(CACHE_NAME).then(function (cache) {
+    return Promise.all(SW_ASSETS.map(function (url) {
+      return cache.match(url, SW_SUB_OPTS).then(function (hit) {
+        if (!hit) return swCachePut(cache, url, {});
+      }).catch(function () {});
+    }));
+  }).catch(function () {});
+  return _swAssetsRun;
+}
+
 // ניווט מאותו מטמון כמו הקוד — דף מהרשת וקוד מהמטמון הם שתי גרסאות במסך אחד, ו-import של שם חסר עוצר את הדף.
 // הקליפה אינה מתרעננת כאן; גרסה חדשה נכנסת רק בהתקנת worker חדש. בלי קליפה (כניסה ראשונה) — מהרשת.
 // הקליפה — רק לנתיב הקליפה: דף אחר בתוך ה-scope (דף ציבורי) נטען מהרשת, ובלי רשת — דף האופליין, ולא האפליקציה.
@@ -270,7 +303,7 @@ self.addEventListener('install', function (event) {
         if (res && res.ok && res.type !== 'opaque') return swPut(cache, url, res);
       }).catch(function () {});
     }));
-    return Promise.all(jobs);
+    return Promise.all(jobs.concat(swCarryAssets(cache)));
   }).catch(function () {}));
   // ההשתלטות מיידית — מסלול שמחכה ללחיצה מותיר מכשיר על קוד ישן; הבאנר אינו התנאי להשתלטות.
   if (SW_CFG.skipWaiting) self.skipWaiting();
@@ -293,6 +326,7 @@ self.addEventListener('activate', function (event) {
     }).catch(function () {})
       .then(function () { return ensureCdnCached(); })
       .then(function () { return self.clients.claim(); })
+      .then(function () { ensureAssetsCached(); })
   );
 });
 
@@ -306,6 +340,7 @@ self.addEventListener('fetch', function (event) {
 
   if (request.mode === 'navigate') {
     event.respondWith(swNavigate(request, u));
+    event.waitUntil(ensureAssetsCached());
     return;
   }
   // scoped — ידית שנמדדה: רק נכסי ה-scope וה-CDN; כל השאר עובר לדפדפן כפי שהוא.

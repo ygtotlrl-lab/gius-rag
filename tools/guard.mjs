@@ -95,6 +95,11 @@ else {
     const ok = u === './' ? existsSync(join(ROOT, 'index.html')) : existsSync(p) && statSync(p).isFile();
     if (!ok) fails.push(`sw.js — «${u}» ברשימת המטמון ואינו קיים בעץ`);
   }
+  // תמונות המסכים (ASSETS) — קובץ שאינו קיים אינו יורד לעולם.
+  for (const m of (sw.match(/\bASSETS\s*=\s*\[([\s\S]*?)\]/) || ['', ''])[1].matchAll(/['"]([^'"]+)['"]/g)) {
+    checked++;
+    if (!existsSync(join(ROOT, m[1]))) fails.push(`sw.js — «${m[1]}» ב-\`ASSETS\` ואינו קיים בעץ`);
+  }
   // מודול שאינו במטמון נכשל בייבוא אופליין, והאפליקציה כולה אינה עולה.
   for (const f of appFiles) {
     checked++;
