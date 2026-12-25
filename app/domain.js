@@ -413,7 +413,8 @@ function syncPull() {
   S._pulling = true;
   // ההקשר נלכד בכניסה לפונקציה ונבדק לפני המיזוג — עידן שנזרק בין המשיכה לכתיבה מבטל את המחזור.
   var _ep = ctxEpoch();
-  return Promise.all(TABLES.map(function (m) {
+  // המשיכה והמיזוג — אחרי שהמילוי שבדשבורד נגמר: כל אחד מהם קוטע אותו
+  return shell.calm().then(function () { return Promise.all(TABLES.map(function (m) {
     // בלי סינון deleted — בלי ה-tombstones מחיקה ממכשיר אחר לא תגיע לכאן לעולם.
     // העימוד חובה: select('*') בבקשה אחת נחתך בשקט בתקרת db-max-rows.
     return _rowsPaged(function () {
@@ -422,7 +423,7 @@ function syncPull() {
       .then(function (rows) { return { m: m, res: rows ? { data: rows, error: null }
                                                        : { data: null, error: { message: 'rows:' + m.t } } }; },
             function (e) { return { m: m, res: { error: e } }; });
-  })).then(function (list) { return shell.calm().then(function () { return list; }); }).then(function (list) {
+  })); }).then(function (list) { return shell.calm().then(function () { return list; }); }).then(function (list) {
     if (ctxStale(_ep)) return { ok: false };
     var errs = [];
     list.forEach(function (x) {

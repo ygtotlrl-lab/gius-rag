@@ -3,7 +3,7 @@
 import { dayToday } from '../core/util.js';
 import { icon } from './icons.js';
 import { FLAG_DEF, FLAG_USE } from './flag.js';
-import { shell, state } from './state.js';
+import { state } from './state.js';
 import { $, monthKeyOf } from './domain.js';
 import { bonusShort, fillStart, inTube, motionDraw } from './motion.js';
 
@@ -35,7 +35,7 @@ function bonusHTML(b) {
 
 // ── הכניסה: מילוי הטבעת והמדחום (`motion.js`), והקונפטי ── המילוי בכל כניסה לאפליקציה, והקונפטי — בכל כניסה לאפליקציה כשעמדנו ביעד החודש, וברגע שהיעד או הבונוס מושגים.
 // כניסה — עלייה, או חזרה אחרי שהאפליקציה הייתה ברקע יותר מחמש דקות: חזרה מחיוג או משיתוף אינה כניסה.
-var CHEER_AWAY_MS = 300000, SYNC_WAIT_MS = 3000;
+var CHEER_AWAY_MS = 300000;
 var _fresh = true, _level = 0, _wait = false, _hidAt = 0;
 document.addEventListener('visibilitychange', function () {
   if (document.hidden) { _hidAt = Date.now(); return; }
@@ -55,18 +55,16 @@ function cheerCheck() {
   if (!cur || _wait) return;
   if (!_fresh && _now <= _level) { _level = _now; return; }
   _wait = true;
-  var t0 = Date.now();
   (function ready() {
     // מסך הפתיחה עוד מכסה — ממתינים שיירד
-    // ובעלייה — גם למשיכה הראשונה, עד שלוש שניות: המיזוג שלה קוטע את התנועה, והסכום רץ כבר למספר המעודכן
-    if (document.hidden || document.querySelector('.view-loading') || (!shell.synced && Date.now() - t0 < SYNC_WAIT_MS)) { setTimeout(ready, 100); return; }
+    if (document.hidden || document.querySelector('.view-loading')) { setTimeout(ready, 100); return; }
     setTimeout(function () {
       _wait = false;
       if (state.screen !== 'dash' || state.month !== monthKeyOf(dayToday())) return;
       if (_now) confetti();
       if (_fresh) fillStart();
       _fresh = false; _level = _now;
-    }, 400);
+    }, 150);
   })();
 }
 

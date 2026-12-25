@@ -5,7 +5,7 @@
 import { state } from './state.js';
 import { ils } from './domain.js';
 
-var RING_MS = 2500, TUBE_MS = 2500, FLAG_MS = 900;
+var RING_MS = 2500, TUBE_MS = 2500, FLAG_MS = 900, GROW_MS = 1400;
 var WAVE_MS = 5000, REST_MS = 10000;
 var EASE = 'cubic-bezier(.3,.1,.2,1)';
 var _fillAt = 0, _hold = false, _waveAt = 0, _timer = 0;
@@ -30,55 +30,81 @@ function bonusShort(v) {
 }
 // הסכום יושב מעל החלק המלא, וכשהוא כמעט עד הראש — בתוכו
 function inTube(p) { return p > 72; }
+// המילוי שרץ: כמה זמן לטבעת, למדחום ובסך הכל (len — נקבע כשהוא מתחיל, כי נתון חדש יכול לפתוח מדחום), ומאיפה — מאפס בכניסה ובמעבר חודש, ומהמצב שהוצג כשנתון חדש מוסיף
+var ZERO = { len: 0, v: 0, pct: 0, h: 0, bv: 0, flag: false };
+var _f = { ring: RING_MS, tube: TUBE_MS, len: 0, from: ZERO }, _last = null;
+// המצב שמצויר עכשיו — הטבעת, המדחום והסכומים שבהם
+function shown() {
+  var g = all('.gauge .fg')[0], v = all('.gauge-val')[0], b = all('.bn-fill')[0], t = all('.bn-got')[0];
+  return { month: state.month, len: g ? parseFloat(g.getAttribute('stroke-dasharray')) : 0, v: v ? +v.dataset.v : 0, pct: v ? +v.dataset.pct : 0,
+    h: b ? parseFloat(b.style.height) : 0, bv: t ? +t.dataset.v : 0, flag: all('.bn-flag').length > 0 };
+}
 // הסכומים רצים עם המילוי עצמו: החלק שכבר התמלא נקרא מהתנועה שלו, כך שהם מתחילים ומסתיימים יחד
 function part(el) { var a = el && el.getAnimations()[0]; return a ? a.effect.getComputedTiming().progress || 0 : 1; }
+function mid(a, b, r) { return a + (b - a) * r; }
 function countDraw() {
-  var r = part(all('.gauge .fg')[0]), t = part(all('.bn-fill')[0]);
+  var o = _f.from, r = part(all('.gauge .fg')[0]), t = part(all('.bn-fill')[0]);
   all('.gauge-val[data-v]').forEach(function (el) {
-    el.textContent = ils(Math.round(el.dataset.v * r));
-    el.className = 'gauge-val ' + stageCls(el.dataset.pct * r);
+    el.textContent = ils(Math.round(mid(o.v, +el.dataset.v, r)));
+    el.className = 'gauge-val ' + stageCls(mid(o.pct, +el.dataset.pct, r));
   });
   all('.bn-got[data-v]').forEach(function (el) {
-    var p = el.dataset.pct * t;
-    el.textContent = bonusShort(el.dataset.v * t);
+    var p = mid(o.h, +el.dataset.pct, t);
+    el.textContent = bonusShort(mid(o.bv, +el.dataset.v, t));
     el.style.setProperty('--p', p + '%');
     el.classList.toggle('in', inTube(p));
   });
 }
 function countRun() {
   countDraw();
-  if (performance.now() - _fillAt < RING_MS + TUBE_MS + 100) requestAnimationFrame(countRun);
+  if (performance.now() - _fillAt < _f.ring + _f.tube + 100) requestAnimationFrame(countRun);
 }
 function fillPlay(at) {
+  var o = _f.from;
   all('.gauge .fg').forEach(function (el) {
     // היסט ולא אורך הקו: אורך הקו (dasharray) מתחלף בקפיצה ואינו זורם
-    run(el, [{ strokeDashoffset: el.getAttribute('stroke-dasharray').split(' ')[0] + 'px' }, { strokeDashoffset: '0px' }], { duration: RING_MS, easing: EASE }, at);
+    run(el, [{ strokeDashoffset: (parseFloat(el.getAttribute('stroke-dasharray')) - o.len) + 'px' }, { strokeDashoffset: '0px' }], { duration: _f.ring, easing: EASE }, at);
   });
-  all('.bn-fill').forEach(function (el) { run(el, [{ height: '0%' }, {}], { duration: TUBE_MS, delay: RING_MS, easing: EASE }, at); });
+  all('.bn-fill').forEach(function (el) { run(el, [{ height: o.h + '%' }, {}], { duration: _f.tube, delay: _f.ring, easing: EASE }, at); });
   countDraw();
   // הבונוס הושלם — הדגל צומח מראש המדחום, ויחד איתו הטבעת והמדחום יורדים ומפנים לו מקום
-  if (!all('.bn-flag').length) return;
-  var o = function () { return { duration: FLAG_MS, delay: RING_MS + TUBE_MS - 300, easing: 'cubic-bezier(.3,0,.2,1)' }; };
-  all('.bn-flag').forEach(function (el) { run(el, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], o(), at); });
-  all('.has-bonus .gauge, .has-bonus .bonus').forEach(function (el) { run(el, [{ transform: 'translateY(-14px)' }, { transform: 'translateY(0)' }], o(), at); });
+  if (o.flag || !all('.bn-flag').length) return;
+  var d = function () { return { duration: FLAG_MS, delay: Math.max(0, _f.ring + _f.tube - 300), easing: 'cubic-bezier(.3,0,.2,1)' }; };
+  all('.bn-flag').forEach(function (el) { run(el, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], d(), at); });
+  all('.has-bonus .gauge, .has-bonus .bonus').forEach(function (el) { run(el, [{ transform: 'translateY(-14px)' }, { transform: 'translateY(0)' }], d(), at); });
 }
-function fillLen() { return RING_MS + (all('.bn-fill').length ? TUBE_MS : 0) + (all('.bn-flag').length ? FLAG_MS : 0); }
+function fillLen() { return _f.ring + (all('.bn-fill').length ? _f.tube : 0) + (!_f.from.flag && all('.bn-flag').length ? FLAG_MS : 0); }
+
 // המילוי מתחיל אחרי שהמסך כבר צויר — אחרת הציור עצמו אוכל את תחילת התנועה
 function fillStart() {
   if (still()) return;
+  _f = { ring: RING_MS, tube: TUBE_MS, from: ZERO };
   _hold = true; fillPlay(null);
   requestAnimationFrame(function () { requestAnimationFrame(function () {
     _hold = false;
-    _fillAt = performance.now();
-    fillPlay(_fillAt);
-    countRun();
+    fillGo();
     waveIn(fillLen() + 700);
   }); });
 }
-// כמה זמן נשאר למילוי שרץ — הציור והמיזוג של הסנכרון ממתינים לסופו, כי כל אחד מהם קוטע את התנועה
+function fillGo() {
+  _fillAt = performance.now(); _f.len = fillLen();
+  fillPlay(_fillAt);
+  _last = shown();
+  countRun();
+}
+// נתון חדש שהגיע אחרי המילוי — הטבעת והמדחום ממשיכים מהמקום שבו עמדו אל הסכום החדש; ומה שירד — מוצג מיד
+function grow() {
+  var n = shown(), o = _last;
+  _last = n;
+  if (!o || o.month !== n.month || n.v <= o.v) return;
+  _f = { ring: n.len > o.len ? GROW_MS : 1, tube: n.bv > o.bv ? GROW_MS : 1, from: o };
+  fillGo();
+}
+
+// כמה זמן נשאר למילוי — הסנכרון (המשיכה, המיזוג והציור) ממתין לסופו, כי כל אחד מהם קוטע את התנועה; וכשהמילוי עוד לא התחיל — רגע, ובודקים שוב
 function motionLeft() {
   if (still()) return 0;
-  return _fillAt ? Math.max(0, _fillAt + fillLen() + 50 - performance.now()) : 0;
+  return _fillAt ? Math.max(0, _fillAt + _f.len + 50 - performance.now()) : 0;
 }
 
 // ── ההבזק שעל הקו והעמודות ──
@@ -110,9 +136,12 @@ function motionDraw(hold) {
   var now = performance.now();
   if (hold) _hold = true;
   if (_hold) fillPlay(null);
-  else if (_fillAt && now - _fillAt < fillLen() + 100) fillPlay(_fillAt);
+  else if (_fillAt && now - _fillAt < _f.len + 100) fillPlay(_fillAt);
+  else grow();
   if (_waveAt && now - _waveAt < WAVE_MS) wavePlay(_waveAt);
   if (!_timer) waveIn(4000);
 }
 
-export { bonusShort, fillStart, inTube, motionDraw, motionLeft, stageCls };
+function motionHeld() { return _hold && !still(); }
+
+export { bonusShort, fillStart, inTube, motionDraw, motionHeld, motionLeft, stageCls };

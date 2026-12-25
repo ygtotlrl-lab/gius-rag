@@ -21,7 +21,7 @@ import { $, applyMirrorToState, donorById, donorNewCancel, donorNewSave, initial
          shiftMonth, softDelete, stripRows, syncNow, tableMeta, update, viewBare } from './domain.js';
 import { icon } from './icons.js';
 import { cheerCheck, cheerMonth } from './cheer.js';
-import { motionLeft } from './motion.js';
+import { motionHeld, motionLeft } from './motion.js';
 import { viewDash } from './screens/dash.js';
 import { journalBody, journalShare, viewJournal } from './screens/journal.js';
 import { DATEPAIR_ACTIONS } from '../core/datepair.js';
@@ -567,14 +567,12 @@ function boot() {
 
   if (mirrorHasData()) {
     render();
-    var done = function () { shell.synced = true; };
-    syncNow().then(done, done);
+    syncNow();
     return Promise.resolve();
   }
 
   // אין עותק מקומי כלל — כאן רשת היא חובה.
   return syncNow().then(function (okPull) {
-    shell.synced = true;
     if (okPull || mirrorHasData()) { render(); return; }
     viewBare('<div class="load-err"><div class="load-err-card">' +
       '<h1>שגיאת טעינה</h1><div class="sub">אין עדיין עותק מקומי של הנתונים, ולא הצלחנו לטעון מהשרת. ' +
@@ -584,12 +582,15 @@ function boot() {
   });
 }
 
+// המילוי שעוד לא התחיל — ממתינים לו עד שלוש שניות (פעימות של עשירית)
+var CALM_TRIES = 30;
 function start() {
   shell.render = renderSoft;
-  // המיזוג של המשיכה — אחרי שהמילוי שבדשבורד נגמר
-  shell.calm = function () {
-    var left = state.screen === 'dash' ? motionLeft() : 0;
-    return left > 0 ? new Promise(function (r) { setTimeout(r, left); }).then(shell.calm) : Promise.resolve();
+  // הסנכרון — אחרי שהמילוי שבדשבורד נגמר: המסך רץ מיד מהעותק שבמכשיר, ומה שהתחדש בענן מתווסף אליו בסוף
+  shell.calm = function (n) {
+    n = +n || 0;
+    var left = state.screen !== 'dash' || document.hidden ? 0 : motionLeft() || (motionHeld() && n < CALM_TRIES ? 100 : 0);
+    return left > 0 ? new Promise(function (r) { setTimeout(r, left); }).then(function () { return shell.calm(n + 1); }) : Promise.resolve();
   };
   state.month = state.planMonth = monthKeyOf(dayToday());
   // בלי ספריית החיבור — מסך השגיאה של שומר העלייה (core/boot.js), אחד בכל האפליקציות.
