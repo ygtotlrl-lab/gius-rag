@@ -2,6 +2,7 @@
 // הבונוס — מעבר ליעד החודש: המדחום נפתח ליד המד רק כשעמדנו ביעד, ומתמלא ממה שנגבה מעליו.
 import { dayToday } from '../core/util.js';
 import { icon } from './icons.js';
+import { FLAG_DEF, FLAG_USE } from './flag.js';
 import { state } from './state.js';
 import { $, monthKeyOf } from './domain.js';
 import { bonusShort, fillStart, inTube, motionDraw } from './motion.js';
@@ -11,15 +12,15 @@ function bonusOf(collected, target, goal) {
   return goal > 0 && target > 0 && collected >= target ? { goal: goal, got: collected - target } : null;
 }
 
-// דגל משיח — עומד מעל המדחום כשהבונוס הושלם. הבד (`app/img/moshiach.svg`) חתוך לרצועות של שתי נקודות, וכל אחת עולה ויורדת
+// דגל משיח — עומד מעל המדחום כשהבונוס הושלם. הבד (`flag.js`) חתוך לרצועות של שתי נקודות, וכל אחת עולה ויורדת
 // מעט אחרי שלפניה: כך הגל עובר מהמוט לקצה.
 var FLAG_N = 22, FLAG_STRIP = 2;
 function flagHTML() {
   var h = '';
   for (var i = 0; i < FLAG_N; i++) {
-    h += '<i style="--x:' + (i * FLAG_STRIP) + 'px;--a:' + (0.3 + i * 0.1).toFixed(1) + 'px;--d:' + (i * 0.06 - 3).toFixed(2) + 's"></i>';
+    h += '<i style="--x:' + (i * FLAG_STRIP) + 'px;--a:' + (0.3 + i * 0.1).toFixed(1) + 'px;--d:' + (i * 0.06 - 3).toFixed(2) + 's">' + FLAG_USE + '</i>';
   }
-  return '<div class="bn-flag" role="img" aria-label="דגל משיח">' + h + '</div>';
+  return '<div class="bn-flag" role="img" aria-label="דגל משיח">' + FLAG_DEF + h + '</div>';
 }
 
 function bonusHTML(b) {
