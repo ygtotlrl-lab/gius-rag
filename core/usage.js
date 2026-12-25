@@ -19,6 +19,30 @@ function usageKind() {
   if (self.AndroidPush || (self.matchMedia && self.matchMedia('(display-mode: standalone)').matches)) return 'app';
   return /Android|iPhone|iPad|Mobi/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? 'mobile' : 'pc';
 }
+// המכשיר עצמו, אחד לכל האפליקציות (sh_usage.hw) — מזהה המכשיר נבדל בכל אפליקציה, ולכן אותו טלפון היה נספר כמה פעמים.
+// אנדרואיד — הדגם (מהכתובת של המעטפת, ובכרום מהדפדפן); אייפון — בלי דגם; מחשב — מספר אקראי ב-localStorage, שהאפליקציות חולקות באותו מקור.
+var _hw = '';
+async function _hwRead() {
+  var u = navigator.userAgent || '';
+  if (/iPhone|iPod/.test(u)) return 'iPhone';
+  if (/iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return 'iPad';
+  if (/Android/.test(u)) {
+    var m = /Android[^;)]*;\s*([^;)]+?)(?:\s+Build\/[^;)]*)?[;)]/.exec(u), v = m ? m[1].replace(/^SAMSUNG\s+/i, '') : '';
+    if (!v || v === 'K' || /^(Mobile|Tablet)$/.test(v)) {
+      var d = navigator.userAgentData;
+      v = d && d.getHighEntropyValues ? (await d.getHighEntropyValues(['model'])).model : '';
+    }
+    return String(v || '').replace(/[^\w .()+-]/g, '').trim().slice(0, 40);
+  }
+  var k = 'sh_computer', id = self.localStorage.getItem(k);
+  if (!/^[0-9a-f]{16}$/.test(id || '')) {
+    var b = new Uint8Array(8);
+    crypto.getRandomValues(b);
+    id = Array.from(b).map(function (x) { return (x + 0x100).toString(16).slice(1); }).join('');
+    self.localStorage.setItem(k, id);
+  }
+  return (/Windows/.test(u) ? 'Windows' : /Mac OS/.test(u) ? 'Mac' : 'Linux') + '#' + id;
+}
 // לקוח המסד — הכותרת בכל בקשה
 function usageHeaders() { return { 'x-device-kind': usageKind() }; }
 
@@ -75,7 +99,7 @@ async function _flush(keep) {
   _busy = true;
   try {
     // לפני השליחה, אחרי שהזהות נקראה — אם בינתיים נכנס משתמש אחר, אין שליחה: היא הייתה נרשמת על שמו
-    var r = await gatePost({ action: 'usage', device: pushDevice(), kind: usageKind(), days: days }, keep,
+    var r = await gatePost({ action: 'usage', device: pushDevice(), kind: usageKind(), hw: _hw, days: days }, keep,
       function () { var w = _who(); return !w || w === u; });
     if (r && r.ok) {
       // מה שנצבר בזמן השליחה נשאר לפעם הבאה
@@ -107,7 +131,7 @@ function usageStart() {
     if (_on) { _flush(false); return; }
     _on = true;
     _act = Date.now();
-    _flush(false);
+    _hwRead().then(function (v) { _hw = v; }, function (e) { console.warn('[usage] device', e); }).then(function () { _flush(false); });
     if (_wired) return;
     _wired = true;
     ['pointerdown', 'keydown', 'wheel', 'scroll', 'mousemove', 'touchstart'].forEach(function (ev) {

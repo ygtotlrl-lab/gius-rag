@@ -114,7 +114,7 @@ async function handle(req: Request) {
   // אותו אדם בכמה חשבונות — לפי ya_usage_people, ובלעדיה כל חשבון לעצמו
   const alias: Record<string, string> = {};
   for (const p of people.data) alias[p.hid] = p.name;
-  const names: Record<string, string> = {}, res: Record<string, any> = { a: [], u: [], l: [] }, missing: string[] = [];
+  const names: Record<string, string> = {}, res: Record<string, any> = { a: [], u: [], l: [], hw: {} }, missing: string[] = [];
   const who = (h: string, nm: Record<string, string>) => {
     if (h === 'model' || h === 'gate') return h;
     const id = alias[h] ? 'p:' + alias[h] : h.slice(0, 10), n = alias[h] || nm[h] || 'לא ידוע';
@@ -123,6 +123,7 @@ async function handle(req: Request) {
   };
   for (const p of parts as { apps: string[]; d: any }[]) {
     if (!p.d) { missing.push(...p.apps); continue; }
+    Object.assign(res.hw, p.d.hw || {});
     for (const k of ['a', 'u', 'l']) for (const x of p.d[k]) { x[1] = who(x[1], p.d.names); res[k].push(x); }
   }
   return out({ ok: true, at: Date.now(), start: START, from: r.from, to: r.to, names, missing, ...res });

@@ -476,13 +476,15 @@ async function handle(req: Request) {
     const device = String(b.device || ''), kind = String(b.kind || '');
     const days = Array.isArray(b.days) ? b.days.slice(0, 8) : [];
     if (!/^[A-Za-z0-9_-]{8,64}$/.test(device) || ['pc', 'app', 'mobile'].indexOf(kind) < 0) return out({ error: 'bad_request' }, 400);
+    // המכשיר עצמו (דגם, או מחשב ומספרו) — רשות: מכשיר שאינו מזדהה נרשם בלעדיו
+    const hw = /^[\w .()+#-]{1,60}$/.test(String(b.hw || '')) ? String(b.hw) : null;
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date());
     const floor = new Date(Date.parse(today) - 7 * 86400000).toISOString().slice(0, 10);
     for (const x of days) {
       const d = String((x && x.d) || '');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d < floor || d > today) continue;
       const r = await db.rpc('sh_usage_add', { p_app: app, p_user: me.client_id, p_device: device, p_kind: kind, p_day: d,
-                                              p_opens: Number(x.o) || 0, p_seconds: Number(x.s) || 0 });
+                                              p_opens: Number(x.o) || 0, p_seconds: Number(x.s) || 0, p_hw: hw });
       if (r.error) return out({ error: 'db' }, 500);
     }
     return out({ ok: true });

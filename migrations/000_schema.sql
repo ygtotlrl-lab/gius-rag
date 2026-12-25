@@ -55,7 +55,7 @@ create table if not exists public.sh_logins (
   constraint sh_logins_pkey PRIMARY KEY (app, user_key, device)
 );
 
--- מדידת השימוש — כניסות וזמן פעיל, לכל משתמש, מכשיר ושעה; נכתבת רק מהשער (sh-gate, sh_usage_add)
+-- מדידת השימוש — כניסות וזמן פעיל, לכל משתמש, מכשיר ושעה; נכתבת רק מהשער (sh-gate, sh_usage_add); hw — המכשיר עצמו, אחד לכל האפליקציות
 create table if not exists public.sh_usage (
   app text not null,
   user_key text not null,
@@ -65,6 +65,7 @@ create table if not exists public.sh_usage (
   opens integer not null default 0,
   active_seconds integer not null default 0,
   last_seen timestamp with time zone,
+  hw text,
   constraint sh_usage_pkey PRIMARY KEY (app, user_key, device, hour)
 );
 
@@ -366,23 +367,23 @@ revoke all on sequence public.sh_auth_log_id_seq from anon, authenticated;
 grant usage, select, update on sequence public.sh_auth_log_id_seq to authenticated, service_role;
 -- הוספה לשורת השעה — מהשער בלבד: מה שנצבר היום — בשעה שבה הגיע, ומה שנצבר ביום קודם (בלי רשת) — בשעה האחרונה שלו;
 -- הערכים חסומים: כניסות עד 50 וזמן עד יממה, בקריאה ובשורה
-CREATE OR REPLACE FUNCTION public.sh_usage_add(p_app text, p_user text, p_device text, p_kind text, p_day date, p_opens integer, p_seconds integer)
+CREATE OR REPLACE FUNCTION public.sh_usage_add(p_app text, p_user text, p_device text, p_kind text, p_day date, p_opens integer, p_seconds integer, p_hw text DEFAULT NULL::text)
  RETURNS void
  LANGUAGE sql
  SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-  insert into public.sh_usage as u (app, user_key, device, devkind, hour, opens, active_seconds, last_seen)
+  insert into public.sh_usage as u (app, user_key, device, devkind, hour, opens, active_seconds, last_seen, hw)
   values (p_app, p_user, p_device, p_kind,
           case when p_day = (now() at time zone 'Asia/Jerusalem')::date then date_trunc('hour', now())
                else (p_day + time '23:00') at time zone 'Asia/Jerusalem' end,
-          greatest(0, least(coalesce(p_opens, 0), 50)), greatest(0, least(coalesce(p_seconds, 0), 86400)), now())
+          greatest(0, least(coalesce(p_opens, 0), 50)), greatest(0, least(coalesce(p_seconds, 0), 86400)), now(), p_hw)
   on conflict (app, user_key, device, hour) do update
     set devkind = excluded.devkind, opens = u.opens + excluded.opens,
-        active_seconds = least(86400, u.active_seconds + excluded.active_seconds), last_seen = now()
+        active_seconds = least(86400, u.active_seconds + excluded.active_seconds), last_seen = now(), hw = coalesce(excluded.hw, u.hw)
 $function$;
-revoke all on function public.sh_usage_add(text, text, text, text, date, integer, integer) from public, anon, authenticated, service_role;
-grant execute on function public.sh_usage_add(text, text, text, text, date, integer, integer) to service_role;
+revoke all on function public.sh_usage_add(text, text, text, text, date, integer, integer, text) from public, anon, authenticated, service_role;
+grant execute on function public.sh_usage_add(text, text, text, text, date, integer, integer, text) to service_role;
 -- דוח השימוש — הפעולות (sh_history), הזמן והכניסות (sh_usage) והמכשירים (sh_logins), לכל אדם, אפליקציה ושעה; נקרא רק מהפונקציה sh-usage.
 -- שורה: a פעולות [אפליקציה, אדם, שעה, סוג, מספר] · u זמן [אפליקציה, אדם, שעה, סוג, שניות, כניסות, מכשיר] · l כניסה אחרונה [אפליקציה, אדם, שעה, סוג, מכשיר]; שעה — מספר השעות מ-1970.
 -- אדם — בלי כתובת מייל: גיבוב, והשם בנפרד (names). החתמת שעון — של מי שהוחתם.
@@ -438,7 +439,8 @@ AS $function$
     'a', coalesce((select json_agg(json_build_array(app, who, hr, kind, n)) from a), '[]'::json),
     'u', coalesce((select json_agg(json_build_array(app, who, hr, kind, sec, opens, dev)) from u), '[]'::json),
     'l', coalesce((select json_agg(json_build_array(app, who, hr, kind, dev)) from l), '[]'::json),
-    'names', (select coalesce(json_object_agg(hid, full_name), '{}'::json) from (select distinct on (hid) hid, full_name from nm order by hid, length(full_name) desc) x)
+    'names', (select coalesce(json_object_agg(hid, full_name), '{}'::json) from (select distinct on (hid) hid, full_name from nm order by hid, length(full_name) desc) x),
+    'hw', (select coalesce(json_object_agg(left(md5(device), 10), hw), '{}'::json) from (select distinct on (device) device, hw from public.sh_usage where hw is not null order by device, hour desc) y)
   )
 $function$;
 revoke all on function public.sh_usage_report(timestamp with time zone, timestamp with time zone) from public, anon, authenticated, service_role;
