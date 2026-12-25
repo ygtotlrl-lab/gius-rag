@@ -5,10 +5,10 @@
 import { state } from './state.js';
 import { ils } from './domain.js';
 
-var RING_MS = 2500, TUBE_MS = 2500;
+var RING_MS = 2500, TUBE_MS = 2500, FLAG_MS = 900;
 var WAVE_MS = 5000, REST_MS = 10000;
 var EASE = 'cubic-bezier(.3,.1,.2,1)';
-var _fillAt = 0, _waveAt = 0, _timer = 0;
+var _fillAt = 0, _hold = false, _waveAt = 0, _timer = 0;
 
 function still() { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || !document.body.animate; }
 function all(sel) { return Array.prototype.slice.call(document.querySelectorAll('#view ' + sel)); }
@@ -56,15 +56,29 @@ function fillPlay(at) {
   });
   all('.bn-fill').forEach(function (el) { run(el, [{ height: '0%' }, {}], { duration: TUBE_MS, delay: RING_MS, easing: EASE }, at); });
   countDraw();
-  // הדגל — כשהמילוי הגיע אליו
-  all('.bn-flag').forEach(function (el) { run(el, [{ opacity: 0 }, {}], { duration: 350, delay: RING_MS + TUBE_MS - 250 }, at); });
+  // הבונוס הושלם — הדגל צומח מראש המדחום, ויחד איתו הטבעת והמדחום יורדים ומפנים לו מקום
+  if (!all('.bn-flag').length) return;
+  var o = function () { return { duration: FLAG_MS, delay: RING_MS + TUBE_MS - 300, easing: 'cubic-bezier(.3,0,.2,1)' }; };
+  all('.bn-flag').forEach(function (el) { run(el, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], o(), at); });
+  all('.has-bonus .gauge, .has-bonus .bonus').forEach(function (el) { run(el, [{ transform: 'translateY(-14px)' }, { transform: 'translateY(0)' }], o(), at); });
 }
+function fillLen() { return RING_MS + (all('.bn-fill').length ? TUBE_MS : 0) + (all('.bn-flag').length ? FLAG_MS : 0); }
+// המילוי מתחיל אחרי שהמסך כבר צויר — אחרת הציור עצמו אוכל את תחילת התנועה
 function fillStart() {
   if (still()) return;
-  _fillAt = performance.now();
-  fillPlay(_fillAt);
-  countRun();
-  waveIn(RING_MS + (all('.bn-fill').length ? TUBE_MS : 0) + 700);
+  _hold = true; fillPlay(null);
+  requestAnimationFrame(function () { requestAnimationFrame(function () {
+    _hold = false;
+    _fillAt = performance.now();
+    fillPlay(_fillAt);
+    countRun();
+    waveIn(fillLen() + 700);
+  }); });
+}
+// כמה זמן נשאר למילוי — ציור שמגיע מהסנכרון ממתין לסופו, כי ציור באמצע קוטע את התנועה
+function motionLeft() {
+  if (still()) return 0;
+  return _hold ? 300 : _fillAt ? Math.max(0, _fillAt + fillLen() + 50 - performance.now()) : 0;
 }
 
 // ── ההבזק שעל הקו והעמודות ──
@@ -94,10 +108,11 @@ function waveIn(ms) {
 function motionDraw(hold) {
   if (still()) return;
   var now = performance.now();
-  if (hold) fillPlay(null);
-  else if (_fillAt && now - _fillAt < RING_MS + TUBE_MS + 100) fillPlay(_fillAt);
+  if (hold) _hold = true;
+  if (_hold) fillPlay(null);
+  else if (_fillAt && now - _fillAt < fillLen() + 100) fillPlay(_fillAt);
   if (_waveAt && now - _waveAt < WAVE_MS) wavePlay(_waveAt);
   if (!_timer) waveIn(4000);
 }
 
-export { bonusShort, fillStart, inTube, motionDraw, stageCls };
+export { bonusShort, fillStart, inTube, motionDraw, motionLeft, stageCls };

@@ -60,9 +60,9 @@ function cheerCheck() {
     setTimeout(function () {
       _wait = false;
       if (state.screen !== 'dash' || state.month !== monthKeyOf(dayToday())) return;
+      if (_now) confetti();
       if (_fresh) fillStart();
       _fresh = false; _level = _now;
-      if (_now) confetti();
     }, 400);
   })();
 }
@@ -72,15 +72,15 @@ function cheerMonth() {
   var c = $('#confetti');
   if (c) c.remove();
   if (state.month === monthKeyOf(dayToday())) { _fresh = false; _level = _now; }
-  fillStart();
   if (_shown) confetti();
+  fillStart();
 }
 
 function confetti() {
   if ($('#confetti') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   var c = document.createElement('canvas'), g = c.getContext('2d');
   if (!g) return;
-  var w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1);
+  var w = innerWidth, h = innerHeight, d = 1;
   c.id = 'confetti'; c.setAttribute('aria-hidden', 'true'); c.width = w * d; c.height = h * d;
   g.scale(d, d);
   var cs = getComputedStyle(document.documentElement);

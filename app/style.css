@@ -295,6 +295,9 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .g-pair{display:grid;grid-template-columns:minmax(0,1fr) 98px;gap:var(--sp-6);width:100%;max-width:480px;justify-self:center;padding-block:0 var(--sp-2)}
 /* המדחום בגובה הטבעת בדיוק — מראש הקשת ועד קצותיה (15 ו-215 מתוך 220 בציור שלה): מה שנצבר בתוכו, מעל החלק המלא, והשם בצדו */
 .bonus{position:relative}
+/* המילוי — כל חלק בשכבה משלו, כך שכל פריים מצייר רק אותו */
+.gauge svg,.gauge-val,.bonus{will-change:transform}
+.bn-flag{transform-origin:50% 100%}
 .bn-th{position:absolute;top:6.8%;bottom:2.3%;left:70px;width:0;display:flex;flex-direction:column;align-items:center}
 .bn-tube{position:relative;flex:1;min-height:0;width:44px;color:var(--bonus);background:color-mix(in srgb,var(--bonus) 18%,var(--card));
   --tb:radial-gradient(circle at 50% calc(100% - 22px),#000 21.5px,#0000 22px) no-repeat,radial-gradient(circle at 50% 16px,#000 15.5px,#0000 16px) no-repeat,linear-gradient(#000,#000) 50% 16px/32px calc(100% - 38px) no-repeat;

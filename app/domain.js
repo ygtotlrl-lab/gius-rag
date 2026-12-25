@@ -58,9 +58,9 @@ function monthLabel(m) {
 }
 
 function shiftMonth(m, delta) {
-  var p = m.split('-');
-  var d = dayNoon(+p[0], +p[1] - 1 + delta, 1);
-  return d.getFullYear() + '-' + pad2(d.getMonth() + 1);
+  // חשבון חודשים ולא תאריך: הדשבורד קורא לה אלפי פעמים בכל ציור
+  var n = +m.slice(0, 4) * 12 + +m.slice(5, 7) - 1 + delta;
+  return Math.floor(n / 12) + '-' + pad2(n % 12 + 1);
 }
 
 function initials(name) {
