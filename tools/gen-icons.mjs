@@ -223,7 +223,7 @@ function masterMask() {
       }
   const w = x1 - x0 + 1, h = y1 - y0 + 1, cut = new Float64Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) cut[y * w + x] = m[(y + y0) * im.w + (x + x0)];
-  MASTER = { w, h, a: cut, img: im, full: m };
+  MASTER = { x: x0, y: y0, w, h, a: cut, img: im, full: m };
   return MASTER;
 }
 // הקטנה בממוצע-שטח על מסכת האלפא בלבד — הדיו אחיד, ולכן זו הכפלה מוקדמת בלי RGB שקוף שנמרח פנימה.
@@ -676,7 +676,45 @@ function splashMark(S, scale) {
   }
   return px;
 }
-putWeb('splash', encodePng(SPLASH_DP * 3, SPLASH_DP * 3, splashMark(SPLASH_DP * 3, 3)));
+for (const f of readdirSync(OUT)) if (/^splash\./.test(f)) rmSync(join(OUT, f));
+
+// ── הסמל שבתוך הדף ──
+// בדף הסמל מצויר (`<symbol>` ב-`index.html`) ואינו קובץ תמונה: הוא חד בכל גודל, עולה עם הדף בלי בקשה נוספת, וסינון שחוסם תמונות אינו מסתיר אותו.
+// `app-mark` — האריח המעוגל; `app-splash` — מסך הפתיחה, באותו היפוך צבעים ובאותו גודל כמו `splashMark`. המקור — המאסטר, ובמאסטר PNG — השרטוט שלו, `design/mark.svg`.
+function pageMark() {
+  const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+  const master = APP.art === 'master';
+  const src = readFileSync(join(ROOT, master ? 'design/mark.svg' : APP.master), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  const [vw, vh] = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(src).slice(1).map(Number);
+  let art = src.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/>\s+</g, '><').trim();
+  let box, T;
+  if (master) {
+    const m = masterMask(), k = vw / m.img.w;
+    art = art.replace(/fill="#[0-9a-f]{6}"/gi, `fill="${hex(APP.ink)}"`);
+    T = APP.bg.color; box = [m.x * k, m.y * k, (m.x + m.w) * k, (m.y + m.h) * k];
+  } else {
+    const m = svgMaster();
+    art = art.replace(/^<rect[^>]*>/, ''); T = m.bg.rgb; box = m.mb;
+  }
+  const ch = T.indexOf(Math.min(...T));
+  const ink = T[ch] > 250 ? art : art.replace(/fill="#([0-9a-f]{6})"/gi, (_, h) => {
+    const v = parseInt(h.slice(ch * 2, ch * 2 + 2), 16), al = Math.max(0, Math.min(1, (v - T[ch]) / (255 - T[ch])));
+    return `fill="${hex(T.map((t) => 255 * (1 - al) + t * al))}"`;
+  });
+  const w = box[2] - box[0], h = box[3] - box[1], r = Math.max(w, h) / Math.min(w, h);
+  const s = Math.min(SPLASH_SIDE * Math.sqrt(r), SPLASH_LONG) / Math.max(w, h), n = (v) => +v.toFixed(3);
+  const same = ink === art;
+  return '<svg width="0" height="0" style="position:absolute" aria-hidden="true">' + (same ? `<defs><g id="app-ink">${art}</g></defs>` : '') +
+    `<symbol id="app-mark" viewBox="0 0 ${vw} ${vh}"><rect width="${vw}" height="${vh}" rx="${n(vw * TILE_R)}" fill="${hex(T)}"/>${same ? '<use href="#app-ink"/>' : art}</symbol>` +
+    `<symbol id="app-splash" viewBox="0 0 ${SPLASH_DP} ${SPLASH_DP}"><g transform="translate(${n(SPLASH_DP / 2 - (box[0] + w / 2) * s)} ${n(SPLASH_DP / 2 - (box[1] + h / 2) * s)}) scale(${n(s * 1000) / 1000})">` +
+    `${same ? '<use href="#app-ink"/>' : ink}</g></symbol></svg>`;
+}
+{
+  const p = join(ROOT, 'index.html'), src = readFileSync(p, 'utf8'), re = /<!-- app-marks -->[\s\S]*?<!-- \/app-marks -->/;
+  if (!re.test(src)) throw new Error('index.html — חסר המקום של הסמל: <!-- app-marks --><!-- /app-marks -->');
+  const out = src.replace(re, () => `<!-- app-marks -->${pageMark()}<!-- /app-marks -->`);
+  if (out !== src) writeFileSync(p, out);
+}
 // כל מי שמפנה לנכס בשמו מתעדכן כאן — הפניה שלא עודכנה מצביעה על קובץ שנמחק, והתמונה נעלמת בלי שגיאה.
 const jsUnder = (d) => !existsSync(join(ROOT, d)) ? [] : readdirSync(join(ROOT, d), { withFileTypes: true })
   .flatMap((e) => e.isDirectory() ? jsUnder(d + '/' + e.name) : /\.(js|html)$/.test(e.name) ? [d + '/' + e.name] : []);

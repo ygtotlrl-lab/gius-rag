@@ -178,8 +178,6 @@ function tabOf(id) {
 
 function inMore(id) { return MORE.some(function (t) { return t.id === id; }); }
 
-// סמל רמת אביב שבראש המסך — נכס האייקון שהמחולל גוזר מ-design/icon-master.svg, ולא העתק שלו: מקור אחד, והמחולל מעדכן את ההפניה.
-var MARK_SRC = 'icons/icon-512.0556ed8b.png';
 
 function renderShell() {
   // המשניים נצבעים גם הם, ומוצגים רק במסך רחב — שם «עוד» נעלם והסרגל פורס את כל המסכים.
@@ -194,7 +192,7 @@ function renderShell() {
 
   shellBare(false);
   $('header.topbar').innerHTML =
-      '<div class="brand"><img class="brand-mark" src="' + MARK_SRC + '" alt="">' + '<span class="brand-t"><small>גיוס</small>' + esc(t.title || t.label) + '</span></div>' +
+      '<div class="brand"><svg class="brand-mark" aria-hidden="true"><use href="#app-mark"/></svg><span class="brand-t"><small>גיוס</small>' + esc(t.title || t.label) + '</span></div>' +
       '<nav class="tabbar">' + tabsHTML + '</nav>';
   var fab = $('#app > .fab'), act = FAB_ACT[state.screen];
   if (!act) { if (fab) fab.remove(); return; }
