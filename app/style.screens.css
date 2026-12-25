@@ -318,12 +318,16 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .yr-head .yr-pct{margin-inline-start:auto;font-weight:800;color:var(--brand-ink);font-size:var(--fs-5)}
 .yr-head b.st-done{color:var(--ok)}
 .yr-bar{margin:var(--sp-4) 0 var(--sp-2)} .yr-bar .btrack{height:12px}
+/* ההבזק שעובר על הפס ובעמודות (`motion.js`) — שקוף, על הצבע שיש; בין פעם לפעם אינו נראה */
+.yr-bar .btrack > i{position:relative;overflow:hidden}
+.yr-bar .btrack > i::after,.yr-fill::after{content:"";position:absolute;inset:0;transform:translateY(100%);background:linear-gradient(#fff0,#ffffffb3 50%,#fff0)}
+.yr-bar .btrack > i::after{transform:translateX(100%);background:linear-gradient(90deg,#fff0,#ffffffb3 50%,#fff0)}
 .yr-left{color:var(--text-3);font-size:var(--fs-2)}
 .yr-cols{display:flex;align-items:flex-end;gap:var(--sp-3);margin-top:var(--sp-6);height:170px}
 .yr-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);height:100%}
 .yr-v{font-size:10px;font-weight:800;color:var(--text-2);white-space:nowrap}
 .yr-plot{position:relative;flex:1;width:100%;max-width:38px}
-.yr-fill{position:absolute;bottom:0;inset-inline:0;height:calc(var(--v) * 100%);border-radius:6px 6px 2px 2px;background:var(--brand-fill)}
+.yr-fill{position:absolute;overflow:hidden;bottom:0;inset-inline:0;height:calc(var(--v) * 100%);border-radius:6px 6px 2px 2px;background:var(--brand-fill)}
 .yr-fill.st-start{background:var(--bad)} .yr-fill.st-low{background:var(--warn)} .yr-fill.st-done{background:var(--ok)}
 .yr-tgt{position:absolute;inset-inline:-4px;bottom:calc(var(--v) * 100%);border-top:2px dashed var(--text-3);z-index:1}
 .yr-lab{font-size:var(--fs-1);color:var(--text-3)}

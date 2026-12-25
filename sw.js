@@ -40,6 +40,7 @@ var CORE = [
   './app/icons.js',
   './app/band.js',
   './app/cheer.js',
+  './app/motion.js',
   './app/screens/cards.js',
   './app/screens/dash.js',
   './app/screens/plan.js',

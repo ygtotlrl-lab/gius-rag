@@ -4,6 +4,7 @@ import { dayToday } from '../core/util.js';
 import { icon } from './icons.js';
 import { state } from './state.js';
 import { $, monthKeyOf } from './domain.js';
+import { fillStart, motionDraw } from './motion.js';
 
 // goal — יעד הבונוס, got — מה שנגבה מעבר ליעד; null — לא הוגדר בונוס, או שעוד לא עמדנו ביעד
 function bonusOf(collected, target, goal) {
@@ -30,13 +31,13 @@ function bonusHTML(b) {
   var p = Math.max(0, Math.min(100, b.got / b.goal * 100));
   return '<div class="bonus' + (b.got >= b.goal ? ' done' : '') + '"><div class="bn-th">' + (b.got >= b.goal ? flagHTML() : '') +
     '<span class="bn-lab">יעד<br>בונוס</span>' +
-    '<div class="bn-tube"><i style="height:' + p.toFixed(1) + '%"></i>' +
+    // הגובה נמדד מתחתית המדחום, והבסיס בכלל; הגביע פעמיים — בסגול על הריק ובלבן בתוך המילוי, כך שהוא מתחלף בדיוק בקו
+    '<div class="bn-tube">' + icon('trophy') + '<i class="bn-fill" style="height:' + p.toFixed(1) + '%">' + icon('trophy') + '</i></div>' +
     // מעל החלק המלא; וכשהוא כמעט עד הראש — בתוכו, בלבן
-    '<b class="bn-got' + (p > 62 ? ' in' : '') + '" style="--p:' + p.toFixed(1) + '%">' + bonusShort(b.got) + '</b></div>' +
-    '<div class="bn-bulb">' + icon('trophy') + '</div></div></div>';
+    '<b class="bn-got' + (p > 72 ? ' in' : '') + '" style="--p:' + p.toFixed(1) + '%">' + bonusShort(b.got) + '</b></div></div>';
 }
 
-// ── קונפטי ── בכל כניסה לאפליקציה כשעמדנו ביעד החודש, וברגע שהיעד או הבונוס מושגים.
+// ── הכניסה: מילוי הטבעת והמדחום (`motion.js`), והקונפטי ── המילוי בכל כניסה לאפליקציה, והקונפטי — בכל כניסה לאפליקציה כשעמדנו ביעד החודש, וברגע שהיעד או הבונוס מושגים.
 // כניסה — עלייה, או חזרה אחרי שהאפליקציה הייתה ברקע יותר מחמש דקות: חזרה מחיוג או משיתוף אינה כניסה.
 var CHEER_AWAY_MS = 300000;
 var _fresh = true, _level = 0, _wait = false, _hidAt = 0;
@@ -52,8 +53,10 @@ function cheerLevel(collected, target, goal) {
   _now = target > 0 && collected >= target ? (goal > 0 && collected >= target + goal ? 2 : 1) : 0;
 }
 function cheerCheck() {
-  if (state.screen !== 'dash' || state.month !== monthKeyOf(dayToday()) || _wait) return;
-  if (!_now) { _level = 0; return; }
+  if (state.screen !== 'dash') return;
+  var cur = state.month === monthKeyOf(dayToday());
+  motionDraw(cur && _fresh);
+  if (!cur || _wait) return;
   if (!_fresh && _now <= _level) { _level = _now; return; }
   _wait = true;
   (function ready() {
@@ -61,9 +64,10 @@ function cheerCheck() {
     if (document.hidden || document.querySelector('.view-loading')) { setTimeout(ready, 200); return; }
     setTimeout(function () {
       _wait = false;
-      if (state.screen !== 'dash' || !_now) return;
+      if (state.screen !== 'dash' || state.month !== monthKeyOf(dayToday())) return;
+      if (_fresh) fillStart();
       _fresh = false; _level = _now;
-      confetti();
+      if (_now) confetti();
     }, 400);
   })();
 }
