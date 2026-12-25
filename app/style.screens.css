@@ -320,8 +320,8 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .yr-bar{margin:var(--sp-4) 0 var(--sp-2)} .yr-bar .btrack{height:12px}
 /* ההבזק שעובר על הפס ובעמודות (`motion.js`) — שקוף, על הצבע שיש; בין פעם לפעם אינו נראה */
 .yr-bar .btrack > i{position:relative;overflow:hidden}
-.yr-bar .btrack > i::after,.yr-fill::after{content:"";position:absolute;inset:0;transform:translateY(100%);background:linear-gradient(#fff0,#ffffffb3 50%,#fff0)}
-.yr-bar .btrack > i::after{transform:translateX(100%);background:linear-gradient(90deg,#fff0,#ffffffb3 50%,#fff0)}
+.yr-bar .btrack > i::after,.yr-fill::after{content:"";position:absolute;inset:0;transform:translateY(100%);background:linear-gradient(#fff0,#ffffffe6 50%,#fff0)}
+.yr-bar .btrack > i::after{transform:translateX(100%);background:linear-gradient(90deg,#fff0,#ffffffe6 50%,#fff0)}
 .yr-left{color:var(--text-3);font-size:var(--fs-2)}
 .yr-cols{display:flex;align-items:flex-end;gap:var(--sp-3);margin-top:var(--sp-6);height:170px}
 .yr-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);height:100%}
