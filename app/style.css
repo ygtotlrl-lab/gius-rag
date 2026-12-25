@@ -75,18 +75,20 @@ tbody tr:last-child td{border-bottom:0}
 tfoot td{font-weight:700;border-top:1px solid var(--border);border-bottom:0;background:var(--card-2)}
 
 /* ── קליפה ── */
+/* הטלפון והטאבלט — כותרת נקייה על הרקע: התאריך קטן, שם המסך גדול, ועיגול החשבון בצד; בגלילה התאריך יוצא (top שלילי) ושם המסך נשאר. */
 .topbar{
-  position:sticky;top:0;z-index:var(--z-2);background:var(--card);
-  border-bottom:1px solid var(--border);
-  padding:var(--sp-5) var(--sp-6); padding-top:calc(10px + env(safe-area-inset-top));
-  display:flex;align-items:center;gap:var(--sp-5);
+  position:sticky;top:-34px;z-index:var(--z-2);background:var(--bg);
+  padding:var(--sp-6) calc(var(--sp-6) + 4px) var(--sp-2); padding-top:calc(16px + env(safe-area-inset-top));
+  display:flex;align-items:flex-end;gap:var(--sp-5);
 }
-.brand{display:flex;align-items:center;gap:var(--sp-4);font-weight:800;font-size:var(--fs-4);letter-spacing:var(--ls-n1)}
-.brand .brand-mark{width:26px;height:26px;flex:none}
-.brand-t{display:flex;flex-direction:column;line-height:var(--lh-2)}
-.brand-t small{font-weight:600;color:var(--slate);font-size:var(--fs-1)}
-/* רוחב קבוע לשם המסך — שם ארוך או קצר אינו מזיז את סרגל הניווט שלצדו. */
-.brand-t{width:9.5em;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* התוכן נמוג מתחת לכותרת ואינו נחתך בקו */
+.topbar::after{content:"";position:absolute;inset-inline:0;top:100%;height:14px;background:linear-gradient(var(--bg),transparent);pointer-events:none}
+.brand{display:flex;align-items:center;gap:var(--sp-4);flex:1;min-width:0}
+.brand .brand-mark{display:none;width:30px;height:30px;flex:none}
+.brand-t{display:flex;flex-direction:column;min-width:0;font-weight:700;font-size:30px;line-height:42px;color:var(--brand-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand-t small{font-weight:500;color:var(--text-3);font-size:var(--fs-2);line-height:18px;margin-bottom:4px}
+.hd-av{flex:none;width:40px;height:40px;margin-bottom:1px;border:0;border-radius:50%;padding:0;cursor:pointer;background:var(--brand-fill);color:var(--on-brand);font:700 var(--fs-3)/1 Heebo,sans-serif;display:grid;place-items:center}
+.hd-av:focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px}
 .tabbar .wide-only{display:none}
 .tabbar{
   position:fixed;inset-inline:0;bottom:0;z-index:var(--z-2);
