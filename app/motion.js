@@ -1,11 +1,11 @@
 // ═══════════════ התנועה שבדשבורד ═══════════════
 // בכל כניסה לאפליקציה הטבעת מתמלאת מאפס, ומיד אחריה — כשעמדנו ביעד — המדחום מתחתיתו; ובגרפים הבזק שקוף, על הצבע שיש,
-// עובר על הקו (קו החוב · פס היעד השנתי) לפי הזמן, ובעמודות הכסף שנכנס וההחזרים הוא עולה מלמטה למעלה כשהוא חולף מעליהן, ואחריו הפסקה.
+// עובר על הקו (קו החוב · פס היעד השנתי) לפי הזמן, ובאותו זמן הוא עולה מלמטה למעלה בכל עמודות הכסף שנכנס וההחזרים יחד, כמה פעמים עד שהקו מסתיים; ואחריו הפסקה.
 // הציור מחליף את ה-DOM גם באמצע (סנכרון): כל תנועה נמדדת מרגע התחלתה, ובציור חדש ממשיכה מהמקום שבו הייתה.
 import { state } from './state.js';
 
 var RING_MS = 2500, TUBE_MS = 2500;
-var WAVE_MS = 5000, BAR_MS = 2400, REST_MS = 15000;
+var WAVE_MS = 5000, REST_MS = 10000;
 var EASE = 'cubic-bezier(.3,.1,.2,1)';
 var _fillAt = 0, _waveAt = 0, _timer = 0;
 
@@ -38,8 +38,8 @@ function fillStart() {
 }
 
 // ── ההבזק שעל הקו והעמודות ──
-// הגרפים ועמודותיהם; rtl — הזמן בו רץ מימין לשמאל, וכך גם ההבזק
-var PLOTS = [{ box: '.ixm-plot, .fl-track', bars: '.fl-bar.inc, .fl-bar.rep' }, { box: '.yr-cols', bars: '.yr-fill', rtl: true }];
+// העמודות שבכל גרף, וכמה פעמים ההבזק עולה בהן בזמן שהוא עובר על הקו — בתקופה שלוש, ובחודש אחד פעמיים
+var BARS = [['.ixm-plot .fl-bar.inc, #view .ixm-plot .fl-bar.rep', 2], ['.fl-track .fl-bar.inc, #view .fl-track .fl-bar.rep', 3], ['.yr-cols .yr-fill', 3]];
 function wavePlay(at) {
   all('.ix-glow').forEach(function (el) {
     run(el, [{ maskPosition: '-70% 0', webkitMaskPosition: '-70% 0' }, { maskPosition: '170% 0', webkitMaskPosition: '170% 0' }], { duration: WAVE_MS }, at);
@@ -47,16 +47,12 @@ function wavePlay(at) {
   all('.yr-bar .btrack > i').forEach(function (el) {
     run(el, [{ transform: 'translateX(100%)' }, { transform: 'translateX(-100%)' }], { duration: WAVE_MS, pseudoElement: '::after' }, at);
   });
-  PLOTS.forEach(function (g) { all(g.box).forEach(function (box) {
-    var b = box.getBoundingClientRect();
-    if (!b.width) return;
-    box.querySelectorAll(g.bars).forEach(function (el) {
-      var r = el.getBoundingClientRect(), x = (r.left + r.width / 2 - b.left) / b.width;
-      if (g.rtl) x = 1 - x;
+  BARS.forEach(function (g) {
+    all(g[0]).forEach(function (el) {
       run(el, [{ transform: 'translateY(100%)' }, { transform: 'translateY(-100%)' }],
-        { duration: BAR_MS, delay: x * (WAVE_MS - BAR_MS), easing: 'ease-in-out', pseudoElement: '::after' }, at);
+        { duration: WAVE_MS / g[1], iterations: g[1], easing: 'ease-in-out', pseudoElement: '::after' }, at);
     });
-  }); });
+  });
 }
 function waveIn(ms) {
   clearTimeout(_timer);
