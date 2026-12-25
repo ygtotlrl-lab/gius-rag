@@ -422,7 +422,7 @@ function syncPull() {
       .then(function (rows) { return { m: m, res: rows ? { data: rows, error: null }
                                                        : { data: null, error: { message: 'rows:' + m.t } } }; },
             function (e) { return { m: m, res: { error: e } }; });
-  })).then(function (list) {
+  })).then(function (list) { return shell.calm().then(function () { return list; }); }).then(function (list) {
     if (ctxStale(_ep)) return { ok: false };
     var errs = [];
     list.forEach(function (x) {

@@ -75,10 +75,10 @@ function fillStart() {
     waveIn(fillLen() + 700);
   }); });
 }
-// כמה זמן נשאר למילוי — ציור שמגיע מהסנכרון ממתין לסופו, כי ציור באמצע קוטע את התנועה
+// כמה זמן נשאר למילוי שרץ — הציור והמיזוג של הסנכרון ממתינים לסופו, כי כל אחד מהם קוטע את התנועה
 function motionLeft() {
   if (still()) return 0;
-  return _hold ? 300 : _fillAt ? Math.max(0, _fillAt + fillLen() + 50 - performance.now()) : 0;
+  return _fillAt ? Math.max(0, _fillAt + fillLen() + 50 - performance.now()) : 0;
 }
 
 // ── ההבזק שעל הקו והעמודות ──

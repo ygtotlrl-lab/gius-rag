@@ -38,6 +38,7 @@ var state = {
 
 // ── מה שמסך צריך מ-main ──
 // main רושם כאן בעלייה — מודול שמייבא מ-main סוגר מעגל, והרישום הוא הכיוון האחד.
-const shell = { render: null };
+// synced — המשיכה הראשונה הסתיימה (הצליחה או נכשלה) · calm — ממתינה לסוף התנועה שבדשבורד
+const shell = { render: null, synced: false, calm: function () { return Promise.resolve(); } };
 
 export { S, shell, state };

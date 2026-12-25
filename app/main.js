@@ -568,12 +568,14 @@ function boot() {
 
   if (mirrorHasData()) {
     render();
-    syncNow();
+    var done = function () { shell.synced = true; };
+    syncNow().then(done, done);
     return Promise.resolve();
   }
 
   // אין עותק מקומי כלל — כאן רשת היא חובה.
   return syncNow().then(function (okPull) {
+    shell.synced = true;
     if (okPull || mirrorHasData()) { render(); return; }
     viewBare('<div class="load-err"><div class="load-err-card">' +
       '<h1>שגיאת טעינה</h1><div class="sub">אין עדיין עותק מקומי של הנתונים, ולא הצלחנו לטעון מהשרת. ' +
@@ -585,6 +587,11 @@ function boot() {
 
 function start() {
   shell.render = renderSoft;
+  // המיזוג של המשיכה — אחרי שהמילוי שבדשבורד נגמר
+  shell.calm = function () {
+    var left = state.screen === 'dash' ? motionLeft() : 0;
+    return left > 0 ? new Promise(function (r) { setTimeout(r, left); }).then(shell.calm) : Promise.resolve();
+  };
   state.month = state.planMonth = monthKeyOf(dayToday());
   // בלי ספריית החיבור — מסך השגיאה של שומר העלייה (core/boot.js), אחד בכל האפליקציות.
   if (!window.supabase || !window.supabase.createClient) return;
