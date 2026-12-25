@@ -72,7 +72,7 @@ function breakdownHTML(rows, total, withIcon) {
       (withIcon ? '<span class="brk-ic">' + icon(sectionIcon(r.key)) + '</span>' : '') +
       '<b>' + esc(r.key) + '</b></span>' +
       '<span class="brk-bar">' + bar(share.toFixed(1)) + '</span>' +
-      '<span class="brk-pct">' + share.toFixed(0) + '%</span>' +
+      '<span class="brk-pct nb">' + share.toFixed(0) + '%</span>' +
       '<b class="brk-val">' + ils(r.total) + '</b></div>';
   }).join('') + '</div>';
 }

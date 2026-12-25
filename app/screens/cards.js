@@ -122,7 +122,7 @@ function cardsSumHTML() {
     { t: 'תשלומים', v: String(nTx), title: nTx + ' תשלומים', tone: '' },
     { t: 'VIP', v: String(vip), title: vip + ' כרטיסים בכוכב', tone: 'vip' }
   ].map(function (o) {
-    return '<div class="ln-dot ' + o.tone + '" title="' + esc(o.t + ' ' + o.title) + '"><span class="ln-dot-c"><b>' + esc(o.v) + '</b></span>' +
+    return '<div class="ln-dot ' + o.tone + '" title="' + esc(o.t + ' ' + o.title) + '"><span class="ln-dot-c"><b class="nc">' + esc(o.v) + '</b></span>' +
       '<span class="ln-dot-t">' + esc(o.t) + '</span>' + '</div>';
   }).join('') + '</div>';
 }

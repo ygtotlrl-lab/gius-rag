@@ -123,7 +123,7 @@ main .card:last-child{margin-bottom:0}
 .card > h2{font-size:var(--fs-5);font-weight:800;color:var(--brand-ink);letter-spacing:var(--ls-n1);display:flex;align-items:center;gap:var(--sp-4);margin-bottom:var(--sp-6)}
 .card > h2 .cnt{
   font-size:var(--fs-2);font-weight:700;background:var(--border-2);color:var(--text-3);
-  border-radius:var(--r-6);padding:var(--sp-1) var(--sp-4)}
+  border-radius:var(--r-6);padding-inline:var(--sp-4)}
 .card > h2 .sp{margin-inline-start:auto;font-weight:500;font-size:var(--fs-3);color:var(--text-3)}
 /* בתוך רשת — הרווח של הרשת בלבד; אחרת הכרטיס האחרון מאבד את שוליו ונדבק לשורה שמתחת. */
 .grid2{display:grid;gap:var(--sp-6);margin-bottom:var(--sp-6)}
@@ -386,7 +386,7 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .brk-ic{width:28px;height:28px;border-radius:50%;background:var(--slate-soft);color:var(--slate);display:grid;place-items:center;flex:none}
 .brk-ic svg{width:15px;height:15px;display:block}
 .brk-val{font-size:var(--fs-3);font-weight:800;color:var(--brand-ink);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:end}
-.brk-pct{font-size:var(--fs-1);font-weight:700;border-radius:var(--r-6);padding:1px var(--sp-3);font-variant-numeric:tabular-nums;background:var(--brand-soft);color:var(--brand-ink);justify-self:start;min-width:36px;text-align:center}
+.brk-pct{font-size:var(--fs-1);font-weight:700;border-radius:var(--r-6);padding-inline:var(--sp-3);font-variant-numeric:tabular-nums;background:var(--brand-soft);color:var(--brand-ink);justify-self:start;min-width:36px;text-align:center}
 .brk-bar .btrack{height:10px}
 .who-grid{display:grid;gap:var(--sp-4)}
 /* השם והשלבים מימין; הסה״כ משמאל, ממורכז לגובה הכרטיס. */
@@ -421,7 +421,7 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .plan-tg .chev{display:inline-flex;width:18px;height:18px;color:var(--text-3);transition:transform .15s}
 .plan-tg .chev svg{width:18px;height:18px}
 .plan-tg[aria-expanded="false"] .chev{transform:rotate(90deg)}
-.plan-sub .cnt{font-size:var(--fs-1);background:var(--brand-soft);color:var(--brand-ink);border-radius:var(--r-6);padding:0 var(--sp-4)}
+.plan-sub .cnt{font-size:var(--fs-1);background:var(--brand-soft);color:var(--brand-ink);border-radius:var(--r-6);padding-inline:var(--sp-4)}
 .tools-row{display:flex;flex-wrap:wrap;gap:var(--sp-4);align-items:center}
 .tools-row select{flex:1 1 9rem;min-width:0}
 /* כל הבחירות ברוחב אחד — לא לפי אורך המילה */
@@ -505,7 +505,7 @@ button.cp-av[aria-expanded="true"]{box-shadow:0 0 0 3px rgba(255,255,255,.35)}
 .cp-acts{display:flex;gap:var(--sp-3);flex:none}
 .cp-bar{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-5) var(--sp-7) 0}
 .cp-bar h4{flex:1;display:flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-4);font-weight:800;color:var(--brand-ink)}
-.cp-bar .cnt{font-size:var(--fs-2);font-weight:700;background:var(--border-2);color:var(--text-3);border-radius:var(--r-6);padding:var(--sp-1) var(--sp-4)}
+.cp-bar .cnt{font-size:var(--fs-2);font-weight:700;background:var(--border-2);color:var(--text-3);border-radius:var(--r-6);padding-inline:var(--sp-4)}
 .cp-body{padding:var(--sp-5) var(--sp-7) var(--sp-6)}
 @media not all and (min-width:640px){
   .cp-band,.cp-bar,.cp-body{padding-inline:var(--sp-5)}
@@ -530,7 +530,7 @@ button.cp-av[aria-expanded="true"]{box-shadow:0 0 0 3px rgba(255,255,255,.35)}
 .sec-t{display:flex;align-items:center;gap:var(--sp-4);font-weight:700;font-size:var(--fs-3);margin-bottom:var(--sp-4)}
 .sec-t .btn{margin-inline-start:auto}
 .sec-t .cnt,.card > h2 .cnt{font-size:var(--fs-2);font-weight:700;background:var(--border-2);color:var(--text-3);
-  border-radius:var(--r-6);padding:var(--sp-1) var(--sp-4)}
+  border-radius:var(--r-6);padding-inline:var(--sp-4)}
 .chips{display:flex;flex-wrap:wrap;gap:var(--sp-3)}
 .chip{display:inline-flex;align-items:center;gap:var(--sp-2);cursor:pointer;font-size:var(--fs-3);
   border:1px solid var(--border);background:var(--card);border-radius:var(--r-6);padding:var(--sp-2) var(--sp-5)}
@@ -569,7 +569,7 @@ button.cp-av[aria-expanded="true"]{box-shadow:0 0 0 3px rgba(255,255,255,.35)}
 }
 .pl-body{border-top:1px solid var(--border-2);background:var(--card-2);padding:var(--sp-4) var(--sp-6) var(--sp-5)}
 .pl-pays-h{display:flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-2);font-weight:800;color:var(--brand-ink)}
-.pl-pays-h .cnt{font-size:var(--fs-1);font-weight:700;background:var(--border-2);color:var(--text-3);border-radius:var(--r-6);padding:0 var(--sp-3)}
+.pl-pays-h .cnt{font-size:var(--fs-1);font-weight:700;background:var(--border-2);color:var(--text-3);border-radius:var(--r-6);padding-inline:var(--sp-3)}
 .pl-pays{background:var(--card);border:1px solid var(--border-2);border-radius:var(--r-4);padding:0 var(--sp-4);margin-top:var(--sp-3)}
 .pl-pays .rc{padding:var(--sp-5) var(--sp-2) calc(var(--sp-5) + var(--sp-4))}
 /* האייקון והשם בשורה, והרווח ביניהם — gap ולא שוליים: html2canvas מזיז אייקון בעל שוליים בכתב מימין לשמאל וחותך אותו בתמונה */

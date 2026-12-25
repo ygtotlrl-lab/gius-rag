@@ -170,7 +170,7 @@
 .sub-add{align-self:flex-start;margin-top:var(--sp-2)}
 /* «בעבודה» בחלקים — כותרת לכל חלק ומונה, ובתוכו כותרת קטנה לכל סוג */
 .tk-sec h2{display:flex;align-items:center;gap:var(--sp-3)}
-.tk-sec h2 .cnt,.tk-dom h3 .cnt,.tk-more-btn .cnt{font-size:var(--fs-1);font-weight:800;background:var(--brand-soft);color:var(--brand-ink);border-radius:var(--r-6);padding:0 var(--sp-3)}
+.tk-sec h2 .cnt,.tk-dom h3 .cnt,.tk-more-btn .cnt{font-size:var(--fs-1);font-weight:800;background:var(--brand-soft);color:var(--brand-ink);border-radius:var(--r-6);padding-inline:var(--sp-3)}
 .tk-late h2{color:var(--bad)}
 .tk-late h2 .cnt{background:var(--bad-soft);color:var(--bad)}
 .tk-dom+.tk-dom{margin-top:var(--sp-5)}
@@ -226,7 +226,7 @@
 
 /* ── ציר התשלומים בכרטיס ── */
 .tl-toggle{display:flex;align-items:center;gap:var(--sp-3);width:100%;border:0;border-top:1px solid var(--border-2);background:none;font:inherit;color:var(--brand-ink);font-weight:800;font-size:var(--fs-3);padding:var(--sp-5) var(--sp-7);cursor:pointer;text-align:start}
-.tl-toggle .cnt{font-size:var(--fs-1);background:var(--brand-soft);border-radius:var(--r-6);padding:0 var(--sp-4)}
+.tl-toggle .cnt{font-size:var(--fs-1);background:var(--brand-soft);border-radius:var(--r-6);padding-inline:var(--sp-4)}
 .tl-toggle .chev{margin-inline-start:auto;display:inline-flex;width:20px;height:20px}
 .tl{padding:0 var(--sp-7) var(--sp-6)}
 .tl-year{display:flex;align-items:baseline;gap:var(--sp-3);margin:var(--sp-6) 0 var(--sp-3);font-size:var(--fs-4);font-weight:800;border-bottom:2px solid var(--brand-soft);padding-bottom:var(--sp-2)}
@@ -297,13 +297,13 @@
 /* ממתינים לטיפול — רכיב אחד מתחת ללוח, חלק לכל תוצאה, ושורות «קבלה»; הרכיב עטוף, ולכן המרווח שמתחתיו כאן. */
 main #sht-give > .card{margin-bottom:var(--sp-6)}
 .sht-give .list-sub{display:flex;align-items:center;gap:var(--sp-3)}
-.sht-give .list-sub .cnt{font-weight:700;background:var(--border-2);color:var(--text-3);border-radius:var(--r-6);padding:var(--sp-1) var(--sp-4)}
+.sht-give .list-sub .cnt{font-weight:700;background:var(--border-2);color:var(--text-3);border-radius:var(--r-6);padding-inline:var(--sp-4)}
 .sht-give .rc .btn{flex:none}
 .sht-noamt .rc-amt{display:none}
 .sht-o.gold.on{background:var(--gold);border-color:var(--gold);color:#fff}
 /* בכרטיס — ההתחייבויות שהסתיימו, תחת כותרת משלהן. */
 .pl-sub{display:flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-2);font-weight:800;color:var(--text-3);padding:var(--sp-5) var(--sp-2) var(--sp-3)}
-.pl-sub .cnt{font-weight:700;background:var(--border-2);border-radius:var(--r-6);padding:var(--sp-1) var(--sp-4)}
+.pl-sub .cnt{font-weight:700;background:var(--border-2);border-radius:var(--r-6);padding-inline:var(--sp-4)}
 .sht-save{margin:0 0 var(--sp-6)}
 .sht-save .btn{flex:1;justify-content:center}
 .sht-card [hidden]{display:none}
@@ -369,14 +369,14 @@ main #sht-give > .card{margin-bottom:var(--sp-6)}
 .jn-day{display:flex;align-items:center;gap:var(--sp-4);width:100%;text-align:start;background:var(--card);border:1px solid var(--border);border-radius:var(--r-6);padding:var(--sp-4) var(--sp-5);font:inherit;color:var(--text);cursor:pointer}
 .jn-day b{flex:1}
 .jn-day small{color:var(--text-3)}
-.jn-day .cnt{background:var(--brand-soft);color:var(--brand-ink);border-radius:999px;padding:2px 10px;font-weight:700;font-size:var(--fs-2)}
+.jn-day .cnt{background:var(--brand-soft);color:var(--brand-ink);border-radius:999px;padding-inline:10px;font-weight:700;font-size:var(--fs-2)}
 /* התמונה — כרטיס היום: הכותרת, ומתחתיה רק החלונות שנכתב בהם */
 .snap .jn-snap h3{margin:var(--sp-5) 0 var(--sp-2);color:var(--brand-ink);font-size:var(--fs-4)}
 .snap .jn-snap p{margin:0;white-space:pre-wrap;line-height:1.6}
 /* ── תאריכים בכרטיס — יום ההולדת ותאריכים נוספים ── */
 .dp-pair .fld{margin-bottom:var(--sp-4)}
 .dx-toggle{display:flex;align-items:center;gap:var(--sp-3);width:100%;border:0;background:none;font:inherit;font-weight:600;color:var(--text);padding:0;cursor:pointer;text-align:start}
-.dx-toggle .cnt{font-size:var(--fs-1);font-weight:800;background:var(--brand-soft);color:var(--brand-ink);border-radius:var(--r-6);padding:0 var(--sp-3)}
+.dx-toggle .cnt{font-size:var(--fs-1);font-weight:800;background:var(--brand-soft);color:var(--brand-ink);border-radius:var(--r-6);padding-inline:var(--sp-3)}
 .dx-toggle .chev{margin-inline-start:auto;display:inline-flex;width:20px;height:20px;color:var(--text-3)}
 .dx-body:not([hidden]){display:block;margin-top:var(--sp-4)}
 /* הטלפון — שדה אחד: הקידומת כתוספת צרה ברקע רך, קו דק, והמספר בשאר הרוחב, משמאל לימין */
