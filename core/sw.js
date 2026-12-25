@@ -285,6 +285,23 @@ function swCacheFirst(request, u) {
   });
 }
 
+// ── מה שנצפה נשמר — KEEP שב-sw.js של האפליקציה (תבנית לנתיב), ובלעדיו אין ──
+// קובץ כבד מחוץ ל-scope (עמוד סרוק): נענה מהמכשיר, ונשמר בפעם הראשונה שהוא נטען — במטמון משלו, שאינו נושא גרסה ועדכון אינו מוחק אותו.
+// ואינו מתרענן: עמוד שתוקן — בשם חדש.
+var SW_KEEP = typeof KEEP === 'undefined' ? null : KEEP;
+var SW_KEEP_NAME = 'keep-' + self.APP.id;
+function swKeep(request) {
+  return caches.open(SW_KEEP_NAME).then(function (cache) {
+    return cache.match(request.url, SW_SUB_OPTS).then(function (hit) {
+      return hit || fetch(request).then(function (res) {
+        // מכסה שנגמרה — העמוד מוצג, ורק אינו נשמר
+        if (res.status === 200 && res.type === 'basic') cache.put(request.url, res.clone()).catch(function (e) { console.warn('[sw] keep', e); });
+        return res;
+      });
+    });
+  }).catch(function () { return swSubMiss(); });
+}
+
 function swRevalidate(request, u) {
   swFetchAsset(request, u).then(function (res) {
     swStore(request, res);
@@ -343,6 +360,7 @@ self.addEventListener('fetch', function (event) {
     event.waitUntil(ensureAssetsCached());
     return;
   }
+  if (SW_KEEP && u.origin === SW_SCOPE.origin && SW_KEEP.test(u.pathname)) { event.respondWith(swKeep(request)); return; }
   // scoped — ידית שנמדדה: רק נכסי ה-scope וה-CDN; כל השאר עובר לדפדפן כפי שהוא.
   if (SW_CFG.scoped && !swIsCdn(u) && !swInScope(u)) return;
 
