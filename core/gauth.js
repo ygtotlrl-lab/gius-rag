@@ -78,7 +78,7 @@ function _screen(show) {
     el.id = 'ga-screen';
     el.className = 'ga-screen'; // העיצוב במחלקה — אין מזהה בבורר
     el.innerHTML = '<div class="ga-box">' +
-      '<svg class="ga-ico" aria-hidden="true"><use href="#app-mark"/></svg>' +
+      '<svg class="ga-ico" viewBox="60 60 168 168" aria-hidden="true"><use href="#app-splash" width="288" height="288"/></svg>' +
       '<div class="ga-name">' + esc(_app().name || '') + '</div>' +
       '<div class="ga-sub">כניסה בחשבון Google שהמנהל אישר</div>' +
       '<div class="ga-gsi" id="ga-gsi"></div>' +

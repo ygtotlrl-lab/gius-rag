@@ -242,7 +242,9 @@ body:has(.card-win){overflow:hidden}
 .ga-screen{position:fixed;inset:0;z-index:var(--z-7);background:var(--bg);display:flex;align-items:center;justify-content:center;padding:var(--gutter,24px);color:var(--text)}
 .ga-screen.ga-hidden{display:none}
 .ga-screen .ga-box{width:100%;max-width:360px;background:var(--card);border-radius:20px;padding:32px 24px;text-align:center}
-.ga-screen .ga-ico{width:72px;height:72px;border-radius:18px;margin:0 auto 14px;display:block}
+/* הסמל בכניסה — כמו במסך הפתיחה: הסמל לבדו, בגודל אחד לכל האפליקציות ובצבע האריח; ובערכה הכהה — על ריבוע לבן. */
+.ga-screen .ga-ico{width:104px;height:104px;border-radius:24px;margin:0 auto 10px;display:block}
+@media (prefers-color-scheme:dark){.ga-screen .ga-ico{background:#fff;margin-bottom:16px}}
 .ga-screen .ga-name{font-size:1.35rem;font-weight:800;color:var(--brand-ink);margin-bottom:4px}
 .ga-screen .ga-sub{font-size:.9rem;color:var(--text-2);margin-bottom:22px}
 .ga-screen .ga-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid var(--border);border-radius:999px;background:#fff;color:#1f1f1f;font:inherit;font-weight:600;padding:12px 16px;cursor:pointer}
