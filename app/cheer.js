@@ -41,11 +41,11 @@ document.addEventListener('visibilitychange', function () {
   if (_hidAt && Date.now() - _hidAt > CHEER_AWAY_MS) { _fresh = true; cheerCheck(); }
 });
 
-// הדשבורד מוסר את המצב בכל ציור: 0 — לפני היעד · 1 — היעד הושג · 2 — גם הבונוס. רק החודש של היום.
-var _now = 0;
+// הדשבורד מוסר את המצב בכל ציור: 0 — לפני היעד · 1 — היעד הושג · 2 — גם הבונוס. _shown — בחודש המוצג, ו-_now — בחודש של היום.
+var _now = 0, _shown = 0;
 function cheerLevel(collected, target, goal) {
-  if (state.month !== monthKeyOf(dayToday())) return;
-  _now = target > 0 && collected >= target ? (goal > 0 && collected >= target + goal ? 2 : 1) : 0;
+  _shown = target > 0 && collected >= target ? (goal > 0 && collected >= target + goal ? 2 : 1) : 0;
+  if (state.month === monthKeyOf(dayToday())) _now = _shown;
 }
 function cheerCheck() {
   if (state.screen !== 'dash') return;
@@ -67,6 +67,15 @@ function cheerCheck() {
   })();
 }
 
+// מעבר בין החודשים — כמו כניסה, לפי החודש שנפתח: המילוי, והקונפטי כשעמדו בו ביעד
+function cheerMonth() {
+  var c = $('#confetti');
+  if (c) c.remove();
+  if (state.month === monthKeyOf(dayToday())) { _fresh = false; _level = _now; }
+  fillStart();
+  if (_shown) confetti();
+}
+
 function confetti() {
   if ($('#confetti') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   var c = document.createElement('canvas'), g = c.getContext('2d');
@@ -83,7 +92,7 @@ function confetti() {
   var t0 = performance.now(), LEN = 5000;
   (function frame(now) {
     var t = Math.max(0, now - t0) / 1000;
-    if (t * 1000 > LEN) { c.remove(); return; }
+    if (t * 1000 > LEN || !c.isConnected) { c.remove(); return; }
     g.clearRect(0, 0, w, h);
     g.globalAlpha = Math.min(1, (LEN / 1000 - t) / 0.5);
     ps.forEach(function (p) {
@@ -99,4 +108,4 @@ function confetti() {
   })(t0);
 }
 
-export { bonusHTML, bonusOf, cheerCheck, cheerLevel };
+export { bonusHTML, bonusOf, cheerCheck, cheerLevel, cheerMonth };

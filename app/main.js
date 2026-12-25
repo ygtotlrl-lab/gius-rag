@@ -20,7 +20,7 @@ import { $, applyMirrorToState, donorById, donorNewCancel, donorNewSave, listDef
          lookupPut, lookupRows, mirrorHasData, monthKeyOf, pendRowKey, pledgeById, rowPendingKey,
          shiftMonth, softDelete, stripRows, syncNow, tableMeta, update, viewBare } from './domain.js';
 import { icon } from './icons.js';
-import { cheerCheck } from './cheer.js';
+import { cheerCheck, cheerMonth } from './cheer.js';
 import { viewDash } from './screens/dash.js';
 import { journalBody, journalShare, viewJournal } from './screens/journal.js';
 import { DATEPAIR_ACTIONS } from '../core/datepair.js';
@@ -301,7 +301,7 @@ var DOM_ACTIONS = {
 
   // ── לוח הבקרה ──
   // הדשבורד מתחיל בחודש הראשון של האפליקציה — אין חודש לפניו.
-  'month': function (el) { var k = shiftMonth(state.month, +el.dataset.d); if (k < APP_FIRST_MONTH) return; state.month = k; state.dashPayAll = false; render(); },
+  'month': function (el) { var k = shiftMonth(state.month, +el.dataset.d); if (k < APP_FIRST_MONTH) return; state.month = k; state.dashPayAll = false; render(); cheerMonth(); },
   'dash-pay-all': function () { state.dashPayAll = !state.dashPayAll; render(); },
   'dash-who': function (el) { go('tasks'); state.tasks_ui.who = el.dataset.who; render(); },
   'card-go': function (el) { go('cards'); state.cards.open = el.dataset.id; render(); },
