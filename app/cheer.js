@@ -4,7 +4,7 @@ import { dayToday } from '../core/util.js';
 import { icon } from './icons.js';
 import { state } from './state.js';
 import { $, monthKeyOf } from './domain.js';
-import { fillStart, motionDraw } from './motion.js';
+import { bonusShort, fillStart, inTube, motionDraw } from './motion.js';
 
 // goal — יעד הבונוס, got — מה שנגבה מעבר ליעד; null — לא הוגדר בונוס, או שעוד לא עמדנו ביעד
 function bonusOf(collected, target, goal) {
@@ -22,11 +22,6 @@ function flagHTML() {
   return '<div class="bn-flag" role="img" aria-label="דגל משיח">' + h + '</div>';
 }
 
-// הסכום שבתוך המדחום — באלפים (41K · 1.5K), מעוגל כלפי מטה, שלא יראה את היעד לפני שהושג
-function bonusShort(v) {
-  return v >= 10000 ? Math.floor(v / 1000) + 'K' : v >= 1000 ? Math.floor(v / 100) / 10 + 'K' : String(Math.floor(v));
-}
-
 function bonusHTML(b) {
   var p = Math.max(0, Math.min(100, b.got / b.goal * 100));
   return '<div class="bonus' + (b.got >= b.goal ? ' done' : '') + '"><div class="bn-th">' + (b.got >= b.goal ? flagHTML() : '') +
@@ -34,7 +29,7 @@ function bonusHTML(b) {
     // הגובה נמדד מתחתית המדחום, והבסיס בכלל; הגביע פעמיים — בסגול על הריק ובלבן בתוך המילוי, כך שהוא מתחלף בדיוק בקו
     '<div class="bn-tube">' + icon('trophy') + '<i class="bn-fill" style="height:' + p.toFixed(1) + '%">' + icon('trophy') + '</i></div>' +
     // מעל החלק המלא; וכשהוא כמעט עד הראש — בתוכו, בלבן
-    '<b class="bn-got' + (p > 72 ? ' in' : '') + '" style="--p:' + p.toFixed(1) + '%">' + bonusShort(b.got) + '</b></div></div>';
+    '<b class="bn-got' + (inTube(p) ? ' in' : '') + '" data-v="' + b.got + '" data-pct="' + p.toFixed(1) + '" style="--p:' + p.toFixed(1) + '%">' + bonusShort(b.got) + '</b></div></div>';
 }
 
 // ── הכניסה: מילוי הטבעת והמדחום (`motion.js`), והקונפטי ── המילוי בכל כניסה לאפליקציה, והקונפטי — בכל כניסה לאפליקציה כשעמדנו ביעד החודש, וברגע שהיעד או הבונוס מושגים.

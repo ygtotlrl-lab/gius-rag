@@ -5,6 +5,7 @@ import { bar } from '../../core/chart.js';
 import { pendTag } from '../../core/sync.js';
 import { APP_FIRST_MONTH, MONTH_SHORT, STAGES } from '../constants.js';
 import { bonusHTML, bonusOf, cheerLevel } from '../cheer.js';
+import { stageCls } from '../motion.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { dayToday } from '../../core/util.js';
@@ -23,7 +24,6 @@ function momentumHTML(ic, text) { return stIcon(icon(ic)) + esc(text); }
 // מד בחצי עיגול שמתמלא מימין לשמאל, כיוון הקריאה; במרכזו הנגבה בלבד, בצבע שלב ההתקדמות.
 // מעל 100% הקשת נשארת מלאה.
 var GAUGE_LEN = Math.PI * 170;
-function stageCls(pct) { return pct >= 100 ? 'st-done' : pct >= 50 ? 'st-mid' : pct >= 25 ? 'st-low' : 'st-start'; }
 function gaugeHTML(collected, pct) {
   var fill = GAUGE_LEN * Math.max(0, Math.min(100, pct)) / 100;
   var arc = 'M370,200 A170,170 0 0 0 30,200';
@@ -32,7 +32,7 @@ function gaugeHTML(collected, pct) {
       '<path class="bg" d="' + arc + '"></path>' +
       (fill > 0 ? '<path class="fg" d="' + arc + '" stroke-dasharray="' + fill.toFixed(1) + ' ' + GAUGE_LEN.toFixed(1) + '"></path>' : '') +
     '</svg>' +
-    '<b class="gauge-val ' + stageCls(pct) + '">' + ils(collected) + '</b>' +
+    '<b class="gauge-val ' + stageCls(pct) + '" data-v="' + collected + '" data-pct="' + pct + '">' + ils(collected) + '</b>' +
   '</div>';
 }
 

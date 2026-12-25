@@ -1,8 +1,9 @@
 // ═══════════════ התנועה שבדשבורד ═══════════════
-// בכל כניסה לאפליקציה הטבעת מתמלאת מאפס, ומיד אחריה — כשעמדנו ביעד — המדחום מתחתיתו; ובגרפים הבזק שקוף, על הצבע שיש,
-// עובר על הקו (קו החוב · פס היעד השנתי) לפי הזמן, ובאותו זמן הוא עולה מלמטה למעלה בכל עמודות הכסף שנכנס וההחזרים יחד, כמה פעמים עד שהקו מסתיים; ואחריו הפסקה.
+// בכל כניסה לאפליקציה הטבעת מתמלאת מאפס, ומיד אחריה — כשעמדנו ביעד — המדחום מתחתיתו, והסכומים שבהם רצים איתם מאפס; ובגרפים הבזק שקוף, על הצבע שיש,
+// עובר על הקו (קו החוב · פס היעד השנתי) לפי הזמן, ובאותו זמן הוא עולה מלמטה למעלה בכל עמודות הכסף שנכנס וההחזרים יחד, פעמיים, בקצב של הקו; ואחריו הפסקה.
 // הציור מחליף את ה-DOM גם באמצע (סנכרון): כל תנועה נמדדת מרגע התחלתה, ובציור חדש ממשיכה מהמקום שבו הייתה.
 import { state } from './state.js';
+import { ils } from './domain.js';
 
 var RING_MS = 2500, TUBE_MS = 2500;
 var WAVE_MS = 5000, REST_MS = 10000;
@@ -21,25 +22,54 @@ function run(el, frames, o, at) {
 }
 
 // ── הטבעת והמדחום ──
+// צבע הסכום שבטבעת לפי שלב ההתקדמות
+function stageCls(pct) { return pct >= 100 ? 'st-done' : pct >= 50 ? 'st-mid' : pct >= 25 ? 'st-low' : 'st-start'; }
+// הסכום שבתוך המדחום — באלפים (41K · 1.5K), מעוגל כלפי מטה, שלא יראה את היעד לפני שהושג
+function bonusShort(v) {
+  return v >= 10000 ? Math.floor(v / 1000) + 'K' : v >= 1000 ? Math.floor(v / 100) / 10 + 'K' : String(Math.floor(v));
+}
+// הסכום יושב מעל החלק המלא, וכשהוא כמעט עד הראש — בתוכו
+function inTube(p) { return p > 72; }
+// הסכומים רצים עם המילוי עצמו: החלק שכבר התמלא נקרא מהתנועה שלו, כך שהם מתחילים ומסתיימים יחד
+function part(el) { var a = el && el.getAnimations()[0]; return a ? a.effect.getComputedTiming().progress || 0 : 1; }
+function countDraw() {
+  var r = part(all('.gauge .fg')[0]), t = part(all('.bn-fill')[0]);
+  all('.gauge-val[data-v]').forEach(function (el) {
+    el.textContent = ils(Math.round(el.dataset.v * r));
+    el.className = 'gauge-val ' + stageCls(el.dataset.pct * r);
+  });
+  all('.bn-got[data-v]').forEach(function (el) {
+    var p = el.dataset.pct * t;
+    el.textContent = bonusShort(el.dataset.v * t);
+    el.style.setProperty('--p', p + '%');
+    el.classList.toggle('in', inTube(p));
+  });
+}
+function countRun() {
+  countDraw();
+  if (performance.now() - _fillAt < RING_MS + TUBE_MS + 100) requestAnimationFrame(countRun);
+}
 function fillPlay(at) {
   all('.gauge .fg').forEach(function (el) {
     // היסט ולא אורך הקו: אורך הקו (dasharray) מתחלף בקפיצה ואינו זורם
     run(el, [{ strokeDashoffset: el.getAttribute('stroke-dasharray').split(' ')[0] + 'px' }, { strokeDashoffset: '0px' }], { duration: RING_MS, easing: EASE }, at);
   });
   all('.bn-fill').forEach(function (el) { run(el, [{ height: '0%' }, {}], { duration: TUBE_MS, delay: RING_MS, easing: EASE }, at); });
-  // הסכום והדגל — כשהמילוי הגיע אליהם
-  all('.bn-got, .bn-flag').forEach(function (el) { run(el, [{ opacity: 0 }, {}], { duration: 350, delay: RING_MS + TUBE_MS - 250 }, at); });
+  countDraw();
+  // הדגל — כשהמילוי הגיע אליו
+  all('.bn-flag').forEach(function (el) { run(el, [{ opacity: 0 }, {}], { duration: 350, delay: RING_MS + TUBE_MS - 250 }, at); });
 }
 function fillStart() {
   if (still()) return;
   _fillAt = performance.now();
   fillPlay(_fillAt);
+  countRun();
   waveIn(RING_MS + (all('.bn-fill').length ? TUBE_MS : 0) + 700);
 }
 
 // ── ההבזק שעל הקו והעמודות ──
-// העמודות שבכל גרף, וכמה פעמים ההבזק עולה בהן בזמן שהוא עובר על הקו — בתקופה שלוש, ובחודש אחד פעמיים
-var BARS = [['.ixm-plot .fl-bar.inc, #view .ixm-plot .fl-bar.rep', 2], ['.fl-track .fl-bar.inc, #view .fl-track .fl-bar.rep', 3], ['.yr-cols .yr-fill', 3]];
+// ההבזק עולה בעמודות פעמיים בזמן שהוא עובר על הקו
+var RISES = 2;
 function wavePlay(at) {
   all('.ix-glow').forEach(function (el) {
     run(el, [{ maskPosition: '-70% 0', webkitMaskPosition: '-70% 0' }, { maskPosition: '170% 0', webkitMaskPosition: '170% 0' }], { duration: WAVE_MS }, at);
@@ -47,11 +77,9 @@ function wavePlay(at) {
   all('.yr-bar .btrack > i').forEach(function (el) {
     run(el, [{ transform: 'translateX(100%)' }, { transform: 'translateX(-100%)' }], { duration: WAVE_MS, pseudoElement: '::after' }, at);
   });
-  BARS.forEach(function (g) {
-    all(g[0]).forEach(function (el) {
-      run(el, [{ transform: 'translateY(100%)' }, { transform: 'translateY(-100%)' }],
-        { duration: WAVE_MS / g[1], iterations: g[1], easing: 'ease-in-out', pseudoElement: '::after' }, at);
-    });
+  all(':is(.ix .fl-bar.inc, .ix .fl-bar.rep, .yr-cols .yr-fill)').forEach(function (el) {
+    run(el, [{ transform: 'translateY(100%)' }, { transform: 'translateY(-100%)' }],
+      { duration: WAVE_MS / RISES, iterations: RISES, pseudoElement: '::after' }, at);
   });
 }
 function waveIn(ms) {
@@ -72,4 +100,4 @@ function motionDraw(hold) {
   if (!_timer) waveIn(4000);
 }
 
-export { fillStart, motionDraw };
+export { bonusShort, fillStart, inTube, motionDraw, stageCls };
