@@ -1,11 +1,11 @@
 // core/gauth.js — כניסה עם חשבון Google (Supabase Auth), רשימת המשתמשים המורשים, וניתוק אחרי 30 יום בלי שימוש
 // מי שנכנס — לפי הטבלה <prefix>users של האפליקציה (login = כתובת המייל, active); מי שאינו בה — נחסם, נרשם בשער ומתריעים לבעלים.
 // במעטפת — כניסה מקורית (הגשר AndroidGoogle, Credential Manager) ואסימון זהות ל-signInWithIdToken: Google חוסמת כניסה בתוך WebView;
-// בדפדפן — הפניה ל-Google וחזרה לאותו דף (PKCE). הסשן — במפתח של האפליקציה, ולא משותף עם אפליקציה אחרת באותו מקור.
+// בדפדפן — הכפתור של Google בדף, בלי הפניה וחזרה. הסשן — במפתח של האפליקציה, ולא משותף עם אפליקציה אחרת באותו מקור.
 // הכניסה חובה רק כשהתצורה אומרת (APP.auth.required); בלעדיה — האפליקציה פתוחה כמו תמיד, והמודול אינו עושה דבר.
 // הלקוח — app.GAUTH_CFG.sb(); האייקונים — מהסט של האפליקציה (shellIcon).
 
-import { app, fnUrl } from './util.js';
+import { MSG_PULL_STALE, app, fnUrl } from './util.js';
 import { lsGet, lsSet, lsRemove, lsSpace } from './storage.js';
 import { appVersionHTML, closeModal, esc, openModal, toast } from './ui.js';
 import { shellIcon } from './icons.js';
@@ -25,7 +25,7 @@ var MSG_NEEDS_NET = 'הכניסה הראשונה דורשת חיבור לרשת'
 function _app() { return self.APP || {}; }
 function _k(n) { return 'gauth_' + n + '_' + _app().id; }
 // המפתחות נרשמים במרשם — מפתח שאינו במרשם נמחק בכל עלייה
-var GAUTH_KEYS = ['user', 'seen'];
+var GAUTH_KEYS = ['user', 'seen', 'users'];
 lsSpace({ keys: function () { return GAUTH_KEYS.map(_k); }, owns: function (k) { return GAUTH_KEYS.map(_k).indexOf(k) >= 0; } });
 function _ic(n) { return shellIcon(n); }
 function _sb() { return app.GAUTH_CFG && app.GAUTH_CFG.sb ? app.GAUTH_CFG.sb() : null; }
@@ -44,7 +44,8 @@ function gauthClientOpts() {
 var _user = null;
 function gauthUser() { return _user; }
 function gauthIsAdmin() { return !!_user && _user.role === 'admin'; }
-function _cache(u) { if (u) lsSet(_k('user'), JSON.stringify(u)); else lsRemove(_k('user')); }
+// כאן יורד גם עותק הרשימה — ביציאה, וכשהמשתמש אינו מנהל
+function _cache(u) { if (!u || u.role !== 'admin') _usersDrop(); if (u) lsSet(_k('user'), JSON.stringify(u)); else lsRemove(_k('user')); }
 function _cached() { try { return JSON.parse(lsGet(_k('user')) || 'null'); } catch (e) { return null; } }
 
 // ── 30 יום בלי שימוש ──
@@ -345,6 +346,19 @@ var ROLE_LABELS_BASE = { admin: 'מנהל', junior: 'משתמש', manager: 'מש
 function _roles() { var r = app.GAUTH_CFG && app.GAUTH_CFG.roles; return Array.isArray(r) && r.length ? r : ['admin', 'junior']; }
 var ROLE_LABELS = new Proxy({}, { get: function (_, k) { var o = (app.GAUTH_CFG && app.GAUTH_CFG.roleLabels) || {}; return o[k] || ROLE_LABELS_BASE[k]; } });
 var _rows = [], _devs = {};
+// הרשימה והפעמונים — עותק במכשיר של מנהל בלבד: החלון נפתח ממנו מיד, ומתעדכן מהשרת
+function _usersDrop() { _rows = []; _devs = {}; lsRemove(_k('users')); }
+function _usersRead() {
+  try { var o = JSON.parse(lsGet(_k('users')) || 'null'); if (o && Array.isArray(o.rows)) { _rows = o.rows; _devs = o.devs || {}; } } catch (e) { /* עותק פגום — מהשרת */ }
+}
+function _usersPut(rows, devs) {
+  // המנהלים בראש, ואחריהם לפי א״ב — בכל האפליקציות אותו סדר
+  _rows = rows.slice().sort(function (a, b) {
+    return ((b.role === 'admin') - (a.role === 'admin')) || String(a.full_name || a.login).localeCompare(String(b.full_name || b.login), 'he');
+  });
+  _devs = devs;
+  lsSet(_k('users'), JSON.stringify({ rows: _rows, devs: _devs }));
+}
 async function _gate(body) {
   var k = _app().supabase.key;
   var h = Object.assign({ apikey: k, Authorization: 'Bearer ' + k, 'Content-Type': 'application/json' }, await gauthHeaders());
@@ -363,23 +377,27 @@ function _listHTML() {
   }).join('');
 }
 async function gauthUsersOpen() {
-  openModal('משתמשים', '<div class="ga-list" id="ga-list"><div class="ga-empty"><span class="view-spin" role="status" aria-label="טוען"></span></div></div>',
+  if (!gauthIsAdmin()) return;
+  _usersRead();
+  var had = _rows.length > 0, shown = had ? _listHTML() : '';
+  openModal('משתמשים', '<div class="ga-list" id="ga-list">' + (shown || '<div class="ga-empty"><span class="view-spin" role="status" aria-label="טוען"></span></div>') + '</div>',
     '<button class="btn ga-pri ga-users-add" data-act="ga-user-edit" data-id="">' + _ic('plus') + 'הוספת משתמש</button>', _ic('user'));
-  // הרשימה והמכשירים במקביל; המכשירים — תוספת, ובלעדיהם הרשימה מוצגת בלי פעמונים מלאים
+  // הרשימה והמכשירים במקביל; המכשירים — תוספת, ובלעדיהם נשארים הפעמונים שבעותק
   var both;
   try { both = await Promise.all([_gate({ action: 'users_list' }), pushDevices()]); }
   catch (e) { both = [{ error: String(e && e.message || e) }, {}]; }
-  var r = both[0];
-  _devs = both[1] || {};
-  var l = document.getElementById('ga-list');
-  if (!r || !r.rows) { if (l) l.innerHTML = '<div class="ga-empty">' + (r && r.error === 'perm' ? 'רק מנהל רואה את המשתמשים' : 'אין חיבור לשרת — נסו שוב') + (r && r.error && r.error !== 'perm' ? '<br><small>' + esc(String(r.error)) + '</small>' : '') + '</div>'; return; }
-  // א״ב לפי השם — בכל האפליקציות אותו סדר
-  // המנהלים בראש, ואחריהם לפי א״ב
-  _rows = r.rows.slice().sort(function (a, b) {
-    return ((b.role === 'admin') - (a.role === 'admin')) || String(a.full_name || a.login).localeCompare(String(b.full_name || b.login), 'he');
-  });
-  // תקלה בציור — מוצגת בחלון, ולא «טוען…» שנשאר
-  try { if (l) l.innerHTML = _listHTML(); } catch (e) { console.error('[gauth] users', e); if (l) l.innerHTML = '<div class="ga-empty">שגיאה בהצגת הרשימה: ' + esc(String(e && e.message || e)) + '</div>'; }
+  var r = both[0], l = document.getElementById('ga-list');
+  if (!_user) return; // יצאו בזמן המשיכה
+  if (!r || !r.rows) {
+    var perm = r && r.error === 'perm';
+    if (perm) _usersDrop();
+    else if (had) { if (l) toast(MSG_PULL_STALE, null, 'off'); return; }
+    if (l) l.innerHTML = '<div class="ga-empty">' + (perm ? 'רק מנהל רואה את המשתמשים' : 'אין חיבור לשרת — נסו שוב') + (r && r.error && !perm ? '<br><small>' + esc(String(r.error)) + '</small>' : '') + '</div>';
+    return;
+  }
+  _usersPut(r.rows, both[1] && Object.keys(both[1]).length ? both[1] : _devs);
+  // תקלה בציור — מוצגת בחלון, ולא «טוען…» שנשאר; ורשימה שלא השתנתה אינה מצוירת שוב
+  try { var h = _listHTML(); if (l && h !== shown) l.innerHTML = h; } catch (e) { console.error('[gauth] users', e); if (l) l.innerHTML = '<div class="ga-empty">שגיאה בהצגת הרשימה: ' + esc(String(e && e.message || e)) + '</div>'; }
 }
 function gauthUserEdit(id) {
   var u = _rows.filter(function (x) { return x.client_id === id; })[0] || { client_id: '', login: '', full_name: '', role: _roles()[_roles().length - 1], active: true, notify: true };
@@ -408,6 +426,7 @@ async function gauthUserSave() {
   if (!r || !r.ok) { var e = document.getElementById('ga-err2'); if (e) e.textContent = SAVE_ERR[r && r.error] || 'השמירה נכשלה'; return; }
   toast('המשתמש נשמר', null, 'good');
   if (_user && r.row && r.row.client_id === _user.client_id) { _user = r.row; _cache(_user); }
+  if (r.row) _usersPut(_rows.filter(function (x) { return x.client_id !== r.row.client_id; }).concat(r.row), _devs);
   await gauthUsersOpen();
 }
 
