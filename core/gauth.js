@@ -382,19 +382,6 @@ async function _gate(body) {
     return await r.json();
   } catch (e) { console.warn('[gauth] gate', body.action, e); return { error: 'net' }; }
 }
-// המשתמשים הפעילים — למסך של האפליקציה שבו המנהל בוחר «של מי»: מהעותק שבמכשיר, ובלעדיו מהשרת
-function gauthPeople() {
-  if (!gauthIsAdmin()) return [];
-  if (!_rows.length) _usersRead();
-  return _rows.filter(function (u) { return u.active; }).map(function (u) { return { login: String(u.login).toLowerCase(), name: u.full_name || u.login }; });
-}
-async function gauthPeopleLoad() {
-  if (!gauthIsAdmin()) return false;
-  var r = await _gate({ action: 'users_list' });
-  if (!r || !r.rows || !_user) return false;
-  _usersPut(r.rows, _devs);
-  return true;
-}
 function _listHTML() {
   if (!_rows.length) return '<div class="ga-empty">אין משתמשים</div>';
   return _rows.map(function (u) {
@@ -468,5 +455,5 @@ var GAUTH_ACTIONS = Object.assign({}, PUSH_ACTIONS, {
   'ga-signout': function () { closeModal(); return gauthSignOut(false); }
 });
 
-export { gauthTimed, AUTH_IDLE_MS, GAUTH_ACTIONS, gauthAccountOpen, gauthCardHTML, gauthClientOpts, gauthGate, gauthHeaders, gauthIsAdmin, gauthPeople, gauthPeopleLoad,
+export { gauthTimed, AUTH_IDLE_MS, GAUTH_ACTIONS, gauthAccountOpen, gauthCardHTML, gauthClientOpts, gauthGate, gauthHeaders, gauthIsAdmin,
          gauthRequired, gauthSignOut, gauthUser };
