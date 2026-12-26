@@ -2,6 +2,10 @@
 
 -- ── משותף לפרויקט ──
 
+-- פונקציה חדשה נולדת סגורה — Postgres פותח אותה ל-public, ו-Supabase ל-anon ול-authenticated; ההרשאה — ב-grant שלה, רק למי שקורא לה.
+alter default privileges for role postgres revoke execute on functions from public;
+alter default privileges for role postgres in schema public revoke execute on functions from anon, authenticated;
+
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 

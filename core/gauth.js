@@ -14,7 +14,12 @@ import { usageHeaders } from './usage.js';
 
 var AUTH_IDLE_MS = 30 * 864e5;          // ניתוק אחרי 30 יום בלי שימוש — בתוכנית החינמית אין זמן קצוב לסשן בשרת
 var AUTH_TOUCH_MS = 60 * 60 * 1000;     // חותמת השימוש נכתבת לכל היותר פעם בשעה
-var MSG_NOT_LISTED = 'הכתובת {1} אינה ברשימת המשתמשים של האפליקציה.';
+var MSG_NOT_LISTED = 'הכתובת {1} עדיין לא נרשמה באפליקציה.';
+// מי שאינו ברשימה — פנייה לבעלים בוואטסאפ, בהודעה מוכנה ובה הכתובת שבה ניסה להיכנס; שם האפליקציה — GAUTH_CFG.title גובר, כששתיים נושאות אותו שם
+var OWNER_WA = '972512953770';
+var MSG_ASK_SUB = 'לקבלת גישה אפשר לפנות למנהל בוואטסאפ. ההודעה כבר מוכנה, ובה כתובת המייל שלכם.';
+var MSG_ASK_BTN = 'בקשת גישה בוואטסאפ';
+var MSG_ASK_TEXT = 'שלום, אשמח לקבל גישה לאפליקציה «{1}».\nכתובת המייל שלי: {2}\nהשם שלי: ';
 var MSG_SESSION_RENEW = 'החיבור פג — יש להיכנס שוב.';
 var MSG_SIGNIN_FAIL = 'הכניסה לא הושלמה — נסו שוב';
 var MSG_GSI_FAIL = 'הכניסה עם Google לא נטענה — רעננו את הדף ונסו שוב';
@@ -71,6 +76,8 @@ function _wireTouch() {
 // ── מסך הכניסה ──
 // סמל Google הרשמי בכפתור הכניסה — כך דורשות הנחיות הכפתור של Google
 var G_LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.3 5.7c4.3-3.9 7-9.8 7-17z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.3-5.7c-2 1.4-4.7 2.3-8.6 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
+// סמל וואטסאפ הרשמי (whatsapp.com, ערכת המותג), בצבע אחד
+var W_LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(1.6 1.6) scale(.0578)" fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M307.546 52.5655C273.709 18.685 228.706 0.0171895 180.756 0C81.951 0 1.53846 80.404 1.50408 179.235C1.48689 210.829 9.74646 241.667 25.4319 268.844L0 361.736L95.0236 336.811C121.203 351.096 150.683 358.616 180.679 358.625H180.756C279.544 358.625 359.966 278.212 360 179.381C360.017 131.483 341.392 86.4547 307.546 52.5741V52.5655ZM180.756 328.354H180.696C153.966 328.346 127.744 321.16 104.865 307.589L99.4242 304.358L43.034 319.149L58.0834 264.168L54.5423 258.53C39.6304 234.809 31.749 207.391 31.7662 179.244C31.8006 97.1036 98.6334 30.2707 180.817 30.2707C220.61 30.2879 258.015 45.8015 286.145 73.9665C314.276 102.123 329.755 139.562 329.738 179.364C329.703 261.513 262.871 328.346 180.756 328.346V328.354ZM262.475 216.777C257.997 214.534 235.978 203.704 231.869 202.209C227.761 200.713 224.779 199.966 221.796 204.452C218.814 208.939 210.228 219.029 207.615 222.011C205.002 225.002 202.389 225.372 197.911 223.128C193.434 220.885 179.003 216.158 161.891 200.902C148.578 189.024 139.587 174.362 136.975 169.875C134.362 165.389 136.7 162.965 138.934 160.739C140.945 158.728 143.412 155.505 145.655 152.892C147.899 150.279 148.638 148.406 150.133 145.423C151.629 142.432 150.881 139.82 149.764 137.576C148.646 135.333 139.691 113.287 135.952 104.323C132.316 95.5909 128.621 96.777 125.879 96.6309C123.266 96.5019 120.284 96.4762 117.293 96.4762C114.302 96.4762 109.454 97.5935 105.346 102.08C101.238 106.566 89.6691 117.404 89.6691 139.441C89.6691 161.478 105.716 182.785 107.959 185.776C110.202 188.767 139.544 234.001 184.469 253.408C195.153 258.023 203.498 260.782 210.004 262.845C220.731 266.257 230.494 265.776 238.212 264.624C246.816 263.335 264.71 253.786 268.44 243.326C272.17 232.866 272.17 223.893 271.053 222.028C269.936 220.163 266.945 219.037 262.467 216.794L262.475 216.777Z"/></g></svg>';
 function _screen(show) {
   var el = document.getElementById('ga-screen');
   if (!show) { if (el) el.classList.add('ga-hidden'); return null; }
@@ -84,7 +91,7 @@ function _screen(show) {
       '<div class="ga-sub">כניסה בחשבון Google שהמנהל אישר</div>' +
       '<div class="ga-gsi" id="ga-gsi"></div>' +
       '<button type="button" class="ga-btn" id="ga-go">' + G_LOGO + '<span>כניסה עם Google</span></button>' +
-      '<div class="ga-err" id="ga-err" role="alert"></div></div>';
+      '<div class="ga-err" id="ga-err" role="alert"></div><div class="ga-ask" id="ga-ask" hidden></div></div>';
     document.body.appendChild(el);
   }
   el.classList.remove('ga-hidden', 'is-busy');
@@ -92,7 +99,14 @@ function _screen(show) {
 }
 // כניסה באמצע — עד שהמסך יורד או חוזר לכפתור: גרסה חדשה שמשתלטת אינה מרעננת את הדף (swBusy), אחרת התשובה של Google הולכת לאיבוד ונכנסים פעמיים
 function _busy(on) { var el = document.getElementById('ga-screen'); if (el) el.classList.toggle('is-busy', !!on); }
-function _err(msg) { var e = document.getElementById('ga-err'); if (e) e.textContent = msg || ''; }
+function _err(msg) { var e = document.getElementById('ga-err'); if (e) e.textContent = msg || ''; _ask(''); }
+function _ask(email) {
+  var e = document.getElementById('ga-ask');
+  if (!e) return;
+  e.hidden = !email;
+  e.innerHTML = !email ? '' : '<p>' + esc(MSG_ASK_SUB) + '</p><a class="ga-wa" target="_blank" rel="noopener" href="https://wa.me/' + OWNER_WA + '?text=' +
+    encodeURIComponent(MSG_ASK_TEXT.replace('{1}', (app.GAUTH_CFG && app.GAUTH_CFG.title) || _app().name || '').replace('{2}', email)) + '">' + W_LOGO + '<span>' + esc(MSG_ASK_BTN) + '</span></a>';
+}
 
 // ── הכניסה עצמה ──
 function _native() { return !!(self.AndroidGoogle && typeof self.AndroidGoogle.postMessage === 'function'); }
@@ -261,6 +275,7 @@ async function gauthGate() {
         await gauthSignOut(true);
         _screen(true);
         _err(MSG_NOT_LISTED.replace('{1}', email));
+        _ask(email);
       }
     }
     _screen(true);
@@ -367,6 +382,19 @@ async function _gate(body) {
     return await r.json();
   } catch (e) { console.warn('[gauth] gate', body.action, e); return { error: 'net' }; }
 }
+// המשתמשים הפעילים — למסך של האפליקציה שבו המנהל בוחר «של מי»: מהעותק שבמכשיר, ובלעדיו מהשרת
+function gauthPeople() {
+  if (!gauthIsAdmin()) return [];
+  if (!_rows.length) _usersRead();
+  return _rows.filter(function (u) { return u.active; }).map(function (u) { return { login: String(u.login).toLowerCase(), name: u.full_name || u.login }; });
+}
+async function gauthPeopleLoad() {
+  if (!gauthIsAdmin()) return false;
+  var r = await _gate({ action: 'users_list' });
+  if (!r || !r.rows || !_user) return false;
+  _usersPut(r.rows, _devs);
+  return true;
+}
 function _listHTML() {
   if (!_rows.length) return '<div class="ga-empty">אין משתמשים</div>';
   return _rows.map(function (u) {
@@ -440,5 +468,5 @@ var GAUTH_ACTIONS = Object.assign({}, PUSH_ACTIONS, {
   'ga-signout': function () { closeModal(); return gauthSignOut(false); }
 });
 
-export { gauthTimed, AUTH_IDLE_MS, GAUTH_ACTIONS, gauthAccountOpen, gauthCardHTML, gauthClientOpts, gauthGate, gauthHeaders, gauthIsAdmin,
+export { gauthTimed, AUTH_IDLE_MS, GAUTH_ACTIONS, gauthAccountOpen, gauthCardHTML, gauthClientOpts, gauthGate, gauthHeaders, gauthIsAdmin, gauthPeople, gauthPeopleLoad,
          gauthRequired, gauthSignOut, gauthUser };

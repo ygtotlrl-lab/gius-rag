@@ -56,6 +56,7 @@ appConfigure({
 // הכניסה עם Google (core/gauth.js) — הלקוח של האפליקציה, וכרטיס החשבון בצורת שאר הכרטיסים;
 // וההתראות (core/push.js) — המשתמש מזוהה מול השער באסימון הסשן
 var GAUTH_CFG = {
+  title: 'גיוס רמת אביב ג׳', // בבקשת הגישה — להבדיל מגיוס
   sb: function () { return S.sb; },
   card: function (title, inner) { return '<section class="card ga-card"><h2>' + esc(title) + '</h2>' + inner + '</section>'; }
 };
