@@ -235,9 +235,14 @@ function swBusy() {
   return false;
 }
 // עובד חדש השתלט: בלי עבודה פתוחה — רענון מיד; באמצע עבודה — הבאנר, וכשהעבודה נגמרת (שתי בדיקות רצופות) — רענון מעצמו.
+// swCalm (רשות) — הבטחה של האפליקציה לסוף תנועה שרצה במסך: רענון באמצעה קוטע אותה ומתחיל מחדש.
 function swTakeover() {
-  if (!swBusy()) { swReload(); return; }
   _swTaken = true;
+  if (typeof app.swCalm === 'function' && !document.hidden) { app.swCalm().then(swTakeNow, swTakeNow); return; }
+  swTakeNow();
+}
+function swTakeNow() {
+  if (!swBusy()) { swReload(); return; }
   swShowUpdate();
   var calm = 0;
   var t = setInterval(function () {

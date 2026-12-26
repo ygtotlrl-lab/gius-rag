@@ -250,6 +250,9 @@ body:has(.card-win){overflow:hidden}
 /* ── הכניסה, המשתמשים וההתראות (core/gauth.js · core/push.js) — בצבע האפליקציה, דרך האסימונים ── */
 .ga-screen{position:fixed;inset:0;z-index:var(--z-7);background:var(--bg);display:flex;align-items:center;justify-content:center;padding:var(--gutter,24px);color:var(--text)}
 .ga-screen.ga-hidden{display:none}
+/* כניסה באמצע — המסך נשאר אטום, ורק הכפתור חיוור: מאחוריו עומד מסך הפתיחה, וסמלו היה נראה מבעד לשקיפות של .is-busy */
+.ga-screen.is-busy{opacity:1}
+.ga-screen.is-busy :is(.ga-btn,.ga-gsi){opacity:var(--op-4);pointer-events:none}
 .ga-screen .ga-box{width:100%;max-width:360px;background:var(--card);border-radius:20px;padding:32px 24px;text-align:center}
 /* הסמל בכניסה — כמו במסך הפתיחה: הסמל לבדו, בגודל אחד לכל האפליקציות ובצבע האריח; ובערכה הכהה — על ריבוע לבן. */
 .ga-screen .ga-ico{width:104px;height:104px;border-radius:24px;margin:0 auto 10px;display:block}
