@@ -272,11 +272,16 @@ public final class ShellKit {
         catch (Exception e) { Toast.makeText(a, "אין אפליקציה שיודעת לפתוח את הקישור", Toast.LENGTH_SHORT).show(); }
     }
 
-    // קישור intent: — לאפליקציה שבו, ובלעדיה — הדף שלה בחנות. startActivity אינו צריך לראות את החבילה מראש (<queries>).
+    // קישור intent: — לאפליקציה שבו, ובלעדיה — הדף שלה בחנות. מסך הפתיחה של אפליקציה — דרך getLaunchIntentForPackage:
+    // startActivity על כוונה בלי רכיב מחפש רק מסך שהצהיר CATEGORY_DEFAULT, ומסך פתיחה אינו מצהיר; והוא רואה רק מי שב-<queries>.
     public static void openIntent(Activity a, String url) {
         try {
             Intent i = Intent.parseUri(url, Intent.URI_INTENT_SCHEME);
             i.setComponent(null); i.setSelector(null); // דף אינו מכוון לרכיב פנימי של אפליקציה
+            if (Intent.ACTION_MAIN.equals(i.getAction()) && i.getPackage() != null) {
+                Intent go = a.getPackageManager().getLaunchIntentForPackage(i.getPackage());
+                if (go != null) i = go;
+            }
             try { a.startActivity(i); return; } catch (android.content.ActivityNotFoundException e) { }
             if (i.getPackage() != null) { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + i.getPackage()))); return; }
         } catch (Exception e) { }

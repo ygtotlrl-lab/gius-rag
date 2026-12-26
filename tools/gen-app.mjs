@@ -76,6 +76,11 @@ ${A.android.push === true ? `    <!-- התראות — אנדרואיד 13 ומ�
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="https" />
         </intent>
+        <!-- ומסכי הפתיחה של האפליקציות — לפתיחת אפליקציה אחרת (ShellKit.openIntent) -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
 ${share ? `
     <!-- מ-API 30 resolveActivity() של גשר השיתוף רואה רק מה שמוצהר כאן -->
