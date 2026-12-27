@@ -289,6 +289,13 @@ body:has(.card-win){overflow:hidden}
 .app-ver{margin:var(--sp-5) 0 var(--sp-3);text-align:center;font-size:.78rem;color:var(--text-3);letter-spacing:.01em}
 .ga-list{display:flex;flex-direction:column;gap:var(--sp-3)}
 .ga-empty{color:var(--text-2);text-align:center;padding:var(--sp-6)}
+/* סיכום המשתמשים — רצועה רכה בראש הרשימה, והסך הכל בצבע האפליקציה */
+.ga-sum{display:flex;gap:var(--sp-3);background:var(--brand-soft);border-radius:18px;padding:var(--sp-3);margin-bottom:var(--sp-3)}
+.ga-sum-c{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:var(--sp-4) var(--sp-2);border-radius:14px;color:var(--brand-ink)}
+.ga-sum-c b{font-size:1.5rem;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+.ga-sum-c small{font-size:.8rem;color:inherit}
+.ga-sum-c.is-all{background:var(--brand-fill);color:var(--on-brand)}
+.ga-sum-c.is-off{color:var(--text-2)}
 .ga-ur{display:flex;align-items:center;gap:var(--sp-4);width:100%;text-align:right;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:var(--sp-4) var(--sp-5);font:inherit;color:var(--text);cursor:pointer}
 .ga-ur.is-off{opacity:.55}
 .ga-ur-n{flex:1;display:flex;flex-direction:column;min-width:0}

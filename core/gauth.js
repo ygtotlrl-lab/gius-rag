@@ -9,7 +9,7 @@ import { MSG_PULL_STALE, app, fnUrl } from './util.js';
 import { lsGet, lsSet, lsRemove, lsSpace } from './storage.js';
 import { appVersionHTML, closeModal, esc, openModal, toast } from './ui.js';
 import { shellIcon } from './icons.js';
-import { PUSH_ACTIONS, bellHTML, pushDevices, pushPrompt, pushRefresh, pushSignOut } from './push.js';
+import { PUSH_ACTIONS, bellHTML, pushDevices, pushPrompt, pushRefresh, pushSignOut, usersSumHTML } from './push.js';
 import { usageHeaders } from './usage.js';
 
 var AUTH_IDLE_MS = 30 * 864e5;          // ניתוק אחרי 30 יום בלי שימוש — בתוכנית החינמית אין זמן קצוב לסשן בשרת
@@ -384,7 +384,7 @@ async function _gate(body) {
 }
 function _listHTML() {
   if (!_rows.length) return '<div class="ga-empty">אין משתמשים</div>';
-  return _rows.map(function (u) {
+  return usersSumHTML(_rows, _roles().map(function (r) { return [r, r === 'admin' ? 'מנהלים' : 'משתמשים']; })) + _rows.map(function (u) {
     return '<button type="button" class="ga-ur' + (u.active ? '' : ' is-off') + '" data-act="ga-user-edit" data-id="' + esc(u.client_id) + '">' +
       '<span class="ga-ur-n"><b>' + esc(u.full_name || u.login) + '</b><small>' + esc(u.login) + '</small></span>' +
       '<span class="ga-ur-r">' + esc(u.active ? ROLE_LABELS[u.role] || u.role : 'מושבת') + '</span>' +
