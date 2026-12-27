@@ -62,7 +62,7 @@ async function ticketOk(t: unknown, aud: unknown) {
   return p.length === 3 && p[0] === aud && Number(p[1]) > Date.now() && same(p[2], await sign(p[0] + '|' + p[1]));
 }
 
-// משתמש פעיל של היומן — מהסשן
+// מנהל פעיל של היומן — מהסשן; הדשבורד פתוח למנהלים בלבד, כמו הכפתור שבמסך
 async function yoman(req: Request) {
   const t = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   if (!t) return false;
@@ -70,8 +70,8 @@ async function yoman(req: Request) {
   if (r.error && (!r.error.status || r.error.status >= 500)) throw r.error;
   const e = r.data && r.data.user && r.data.user.email;
   if (!e) return false;
-  const u = await must(db.from('ya_users').select('active').eq('login', String(e).toLowerCase()).maybeSingle());
-  return !!u.data && u.data.active === true;
+  const u = await must(db.from('ya_users').select('active,role').eq('login', String(e).toLowerCase()).maybeSingle());
+  return !!u.data && u.data.active === true && u.data.role === 'admin';
 }
 
 function rangeOf(b: Record<string, any>) {
@@ -114,7 +114,7 @@ async function handle(req: Request) {
   // אותו אדם בכמה חשבונות — לפי ya_usage_people, ובלעדיה כל חשבון לעצמו
   const alias: Record<string, string> = {};
   for (const p of people.data) alias[p.hid] = p.name;
-  const names: Record<string, string> = {}, res: Record<string, any> = { a: [], u: [], l: [], hw: {} }, missing: string[] = [];
+  const names: Record<string, string> = {}, res: Record<string, any> = { a: [], u: [], l: [], s: [], hw: {} }, missing: string[] = [];
   const who = (h: string, nm: Record<string, string>) => {
     if (h === 'model' || h === 'gate') return h;
     const id = alias[h] ? 'p:' + alias[h] : h.slice(0, 10), n = alias[h] || nm[h] || 'לא ידוע';
@@ -124,7 +124,7 @@ async function handle(req: Request) {
   for (const p of parts as { apps: string[]; d: any }[]) {
     if (!p.d) { missing.push(...p.apps); continue; }
     Object.assign(res.hw, p.d.hw || {});
-    for (const k of ['a', 'u', 'l']) for (const x of p.d[k]) { x[1] = who(x[1], p.d.names); res[k].push(x); }
+    for (const k of ['a', 'u', 'l', 's']) for (const x of p.d[k] || []) { x[1] = who(x[1], p.d.names); res[k].push(x); }
   }
   return out({ ok: true, at: Date.now(), start: START, from: r.from, to: r.to, names, missing, ...res });
 }

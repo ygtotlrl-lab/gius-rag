@@ -389,7 +389,7 @@ $function$;
 revoke all on function public.sh_usage_add(text, text, text, text, date, integer, integer, text) from public, anon, authenticated, service_role;
 grant execute on function public.sh_usage_add(text, text, text, text, date, integer, integer, text) to service_role;
 -- דוח השימוש — הפעולות (sh_history), הזמן והכניסות (sh_usage) והמכשירים (sh_logins), לכל אדם, אפליקציה ושעה; נקרא רק מהפונקציה sh-usage.
--- שורה: a פעולות [אפליקציה, אדם, שעה, סוג, מספר] · u זמן [אפליקציה, אדם, שעה, סוג, שניות, כניסות, מכשיר] · l כניסה אחרונה [אפליקציה, אדם, שעה, סוג, מכשיר]; שעה — מספר השעות מ-1970.
+-- שורה: a פעולות [אפליקציה, אדם, שעה, סוג, מספר] · u זמן [אפליקציה, אדם, שעה, סוג, שניות, כניסות, מכשיר] · l כניסה אחרונה [אפליקציה, אדם, שעה, סוג, מכשיר]; שעה — מספר השעות מ-1970. · s נראה לאחרונה, ב-4 השעות האחרונות [אפליקציה, אדם, רגע]
 -- אדם — בלי כתובת מייל: גיבוב, והשם בנפרד (names). החתמת שעון — של מי שהוחתם.
 CREATE OR REPLACE FUNCTION public.sh_usage_report(p_from timestamp with time zone, p_to timestamp with time zone)
  RETURNS json
@@ -443,6 +443,9 @@ AS $function$
     'a', coalesce((select json_agg(json_build_array(app, who, hr, kind, n)) from a), '[]'::json),
     'u', coalesce((select json_agg(json_build_array(app, who, hr, kind, sec, opens, dev)) from u), '[]'::json),
     'l', coalesce((select json_agg(json_build_array(app, who, hr, kind, dev)) from l), '[]'::json),
+    's', coalesce((select json_agg(json_build_array(app, who, seen)) from (
+      select s.app, coalesce((select n.hid from nm n where n.app = s.app and n.ukey = s.user_key), md5(s.user_key)) as who, floor(extract(epoch from max(s.last_seen)) * 1000)::bigint as seen
+      from public.sh_usage s where s.last_seen >= now() - interval '4 hours' and s.app in (select app from apps) group by 1, 2) z), '[]'::json),
     'names', (select coalesce(json_object_agg(hid, full_name), '{}'::json) from (select distinct on (hid) hid, full_name from nm order by hid, length(full_name) desc) x),
     'hw', (select coalesce(json_object_agg(left(md5(device), 10), hw), '{}'::json) from (select distinct on (device) device, hw from public.sh_usage where hw is not null order by device, hour desc) y)
   )
