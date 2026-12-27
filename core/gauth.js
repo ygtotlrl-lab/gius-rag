@@ -9,7 +9,7 @@ import { MSG_PULL_STALE, app, fnUrl } from './util.js';
 import { lsGet, lsSet, lsRemove, lsSpace } from './storage.js';
 import { appVersionHTML, closeModal, esc, openModal, toast } from './ui.js';
 import { shellIcon } from './icons.js';
-import { PUSH_ACTIONS, bellHTML, pushDevices, pushPrompt, pushRefresh, pushSignOut, usersSumHTML } from './push.js';
+import { PUSH_ACTIONS, bellHTML, pushDevices, pushPrompt, pushRefresh, pushSignOut, usersCount } from './push.js';
 import { usageHeaders } from './usage.js';
 
 var AUTH_IDLE_MS = 30 * 864e5;          // ניתוק אחרי 30 יום בלי שימוש — בתוכנית החינמית אין זמן קצוב לסשן בשרת
@@ -384,7 +384,7 @@ async function _gate(body) {
 }
 function _listHTML() {
   if (!_rows.length) return '<div class="ga-empty">אין משתמשים</div>';
-  return usersSumHTML(_rows, _roles().map(function (r) { return [r, r === 'admin' ? 'מנהלים' : 'משתמשים']; })) + _rows.map(function (u) {
+  return _rows.map(function (u) {
     return '<button type="button" class="ga-ur' + (u.active ? '' : ' is-off') + '" data-act="ga-user-edit" data-id="' + esc(u.client_id) + '">' +
       '<span class="ga-ur-n"><b>' + esc(u.full_name || u.login) + '</b><small>' + esc(u.login) + '</small></span>' +
       '<span class="ga-ur-r">' + esc(u.active ? ROLE_LABELS[u.role] || u.role : 'מושבת') + '</span>' +
@@ -397,6 +397,8 @@ async function gauthUsersOpen() {
   var had = _rows.length > 0, shown = had ? _listHTML() : '';
   openModal('משתמשים', '<div class="ga-list" id="ga-list">' + (shown || '<div class="ga-empty"><span class="view-spin" role="status" aria-label="טוען"></span></div>') + '</div>',
     '<button class="btn ga-pri ga-users-add" data-act="ga-user-edit" data-id="">' + _ic('plus') + 'הוספת משתמש</button>', _ic('user'));
+  var ttl = document.getElementById('modal-title');
+  if (ttl) ttl.insertAdjacentHTML('beforeend', '<span class="ga-cnt" id="ga-cnt" title="משתמשים פעילים">' + usersCount(_rows) + '</span>');
   // הרשימה והמכשירים במקביל; המכשירים — תוספת, ובלעדיהם נשארים הפעמונים שבעותק
   var both;
   try { both = await Promise.all([_gate({ action: 'users_list' }), pushDevices()]); }
@@ -411,6 +413,8 @@ async function gauthUsersOpen() {
     return;
   }
   _usersPut(r.rows, both[1] && Object.keys(both[1]).length ? both[1] : _devs);
+  var cnt = document.getElementById('ga-cnt');
+  if (cnt) cnt.textContent = usersCount(_rows);
   // תקלה בציור — מוצגת בחלון, ולא «טוען…» שנשאר; ורשימה שלא השתנתה אינה מצוירת שוב
   try { var h = _listHTML(); if (l && h !== shown) l.innerHTML = h; } catch (e) { console.error('[gauth] users', e); if (l) l.innerHTML = '<div class="ga-empty">שגיאה בהצגת הרשימה: ' + esc(String(e && e.message || e)) + '</div>'; }
 }

@@ -241,16 +241,8 @@ function bellHTML(notify, devices) {
     shellIcon('bell') + (n > 1 ? '<i>' + n + '</i>' : '') + '</span>';
 }
 
-// סיכום המשתמשים — בראש הרשימה, למנהל: הפעילים בסך הכל, וכמה בכל תפקיד; ומושבתים — רק כשיש.
-// labels — [תפקיד, השם ברבים], בסדר התצוגה
-function usersSumHTML(rows, labels) {
-  var on = rows.filter(function (u) { return u.active; }), off = rows.length - on.length;
-  var cells = [['פעילים', on.length, ' is-all']].concat(labels.map(function (l) {
-    return [l[1], on.filter(function (u) { return u.role === l[0]; }).length, ''];
-  }));
-  if (off) cells.push(['מושבתים', off, ' is-off']);
-  return '<div class="ga-sum">' + cells.map(function (x) { return '<span class="ga-sum-c' + x[2] + '"><b>' + x[1] + '</b><small>' + esc(x[0]) + '</small></span>'; }).join('') + '</div>';
-}
+// מספר המשתמשים הפעילים — בקצה שורת הכותרת של רשימת המשתמשים, למנהל
+function usersCount(rows) { return rows.filter(function (u) { return u.active; }).length || ''; }
 
 // ── החלון «התראות» ──
 var MSG_PUSH = {
@@ -340,4 +332,4 @@ var PUSH_ACTIONS = {
 };
 
 export { _post as gatePost, _me as pushUser, PUSH_ACTIONS, bellHTML, pushBlocked, pushDevice, pushDevices, pushDisable, pushEnable, pushIsOn, pushModal, pushOnServer, pushOpenSettings,
-         pushPrompt, pushRefresh, pushSignOut, pushSupported, pushTest, pushVerify, usersSumHTML };
+         pushPrompt, pushRefresh, pushSignOut, pushSupported, pushTest, pushVerify, usersCount };
