@@ -17,7 +17,7 @@ const OTHERS = [
 const HOME_REGION = 'eu-central-1', HOME_APPS = ['hanhala-ruchanit', 'schar-limud', 'yoman-avoda'];
 // תחילת המדידה — 16.12.2026 בחצות, שעון ישראל; השעות — מספר השעות מ-1970
 const START = Date.UTC(2026, 11, 15, 22) / 3600000;
-const MAX_HOURS = 62 * 24, NODE_MS = 9000, TICKET_MS = 5 * 60000;
+const MAX_HOURS = 10 * 366 * 24, NODE_MS = 9000, TICKET_MS = 5 * 60000;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
