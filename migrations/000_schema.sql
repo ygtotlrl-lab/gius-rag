@@ -831,8 +831,14 @@ create policy gr_journal_update on public.gr_journal as permissive for update to
   using ((select gr_is_user()) and owner = lower((select auth.jwt()) ->> 'email'))
   with check ((select gr_is_user()) and owner = lower((select auth.jwt()) ->> 'email'));
 alter table public.gr_lookups enable row level security;
+-- הרשימות, ההגדרות והיעדים — הכתיבה למנהל בלבד, כמו מסך ההגדרות; ומה שנערך מחוץ לו נשאר לכל משתמש: הצעת הגיוס שבתכנית (cat_suggest) ומסך התצוגה (screen_cfg · screen_code).
 drop policy if exists gr_lookups_users on public.gr_lookups;
-create policy gr_lookups_users on public.gr_lookups as permissive for all to authenticated using ((select gr_is_user())) with check ((select gr_is_user()));
+drop policy if exists gr_lookups_read on public.gr_lookups;
+drop policy if exists gr_lookups_ins on public.gr_lookups;
+drop policy if exists gr_lookups_upd on public.gr_lookups;
+create policy gr_lookups_read on public.gr_lookups as permissive for select to authenticated using ((select gr_is_user()));
+create policy gr_lookups_ins on public.gr_lookups as permissive for insert to authenticated with check ((select gr_is_admin()));
+create policy gr_lookups_upd on public.gr_lookups as permissive for update to authenticated using ((select gr_is_user())) with check ((select gr_is_admin()));
 alter table public.gr_notes enable row level security;
 drop policy if exists gr_notes_users on public.gr_notes;
 create policy gr_notes_users on public.gr_notes as permissive for all to authenticated using ((select gr_is_user())) with check ((select gr_is_user()));
@@ -844,10 +850,20 @@ drop policy if exists gr_pledges_users on public.gr_pledges;
 create policy gr_pledges_users on public.gr_pledges as permissive for all to authenticated using ((select gr_is_user())) with check ((select gr_is_user()));
 alter table public.gr_settings enable row level security;
 drop policy if exists gr_settings_users on public.gr_settings;
-create policy gr_settings_users on public.gr_settings as permissive for all to authenticated using ((select gr_is_user())) with check ((select gr_is_user()));
+drop policy if exists gr_settings_read on public.gr_settings;
+drop policy if exists gr_settings_ins on public.gr_settings;
+drop policy if exists gr_settings_upd on public.gr_settings;
+create policy gr_settings_read on public.gr_settings as permissive for select to authenticated using ((select gr_is_user()));
+create policy gr_settings_ins on public.gr_settings as permissive for insert to authenticated with check ((select gr_is_user()) and (key in ('last_changed', 'data_era', 'cat_suggest', 'screen_cfg', 'screen_code') or (select gr_is_admin())));
+create policy gr_settings_upd on public.gr_settings as permissive for update to authenticated using ((select gr_is_user())) with check ((select gr_is_user()) and (key in ('last_changed', 'data_era', 'cat_suggest', 'screen_cfg', 'screen_code') or (select gr_is_admin())));
 alter table public.gr_targets enable row level security;
 drop policy if exists gr_targets_users on public.gr_targets;
-create policy gr_targets_users on public.gr_targets as permissive for all to authenticated using ((select gr_is_user())) with check ((select gr_is_user()));
+drop policy if exists gr_targets_read on public.gr_targets;
+drop policy if exists gr_targets_ins on public.gr_targets;
+drop policy if exists gr_targets_upd on public.gr_targets;
+create policy gr_targets_read on public.gr_targets as permissive for select to authenticated using ((select gr_is_user()));
+create policy gr_targets_ins on public.gr_targets as permissive for insert to authenticated with check ((select gr_is_admin()));
+create policy gr_targets_upd on public.gr_targets as permissive for update to authenticated using ((select gr_is_user())) with check ((select gr_is_admin()));
 alter table public.gr_tasks enable row level security;
 drop policy if exists gr_tasks_users on public.gr_tasks;
 create policy gr_tasks_users on public.gr_tasks as permissive for all to authenticated using ((select gr_is_user())) with check ((select gr_is_user()));

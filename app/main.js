@@ -8,7 +8,7 @@ import { lsOpen } from '../core/storage.js';
 import { MIRROR, mirrorKey, mirrorTables } from '../core/mirror.js';
 import { logAwait } from '../core/log.js';
 import { bootRun } from '../core/boot-run.js';
-import { GAUTH_ACTIONS, gauthClientOpts, gauthGate, gauthHeaders, gauthUser } from '../core/gauth.js';
+import { GAUTH_ACTIONS, gauthAccountOpen, gauthClientOpts, gauthGate, gauthHeaders, gauthIsAdmin, gauthUser } from '../core/gauth.js';
 import { actWire, alertClose, ask, closeAsk, closeModal, comboFocus, comboInput, comboMake, comboMore, comboPick, dragCancel, dragDown, dragMove,
          dragUp, esc, goTake, lookupSeed, modalDismiss, openModal, scrollKeep, scrollPut, shellBare, swApply, swHideUpdate, toast, uiNoDialog } from '../core/ui.js';
 import { KV_TABLE, MORE, MSG_DELETE_ACT, MSG_REMOVE_ACT, MSG_DEL_DONOR, MSG_DEL_LOOKUP,
@@ -171,18 +171,22 @@ var FAB_ACT = { cards: 'donor-new', plan: 'plan-new', tasks: 'task-new', notes: 
 var VIEWS = { dash: viewDash, cards: viewCards, plan: viewPlan, journal: viewJournal, tasks: viewTasks,
               notes: viewNotes, screen: viewScreen, settings: viewSettings };
 
+// ההגדרות — למנהלים בלבד, כמו בגיוס, וכך גם במסד (gr_is_admin): מי שאינו מנהל אינו רואה את המסך, ובמקומו — «חשבון» (התראות במכשיר ויציאה), בחלון.
+var ACCOUNT_TAB = { id: 'account', ic: 'user', label: 'חשבון' };
+function moreTabs() { return MORE.map(function (t) { return t.id === 'settings' && !gauthIsAdmin() ? ACCOUNT_TAB : t; }); }
+
 function tabOf(id) {
-  var all = TABS.concat(MORE);
+  var all = TABS.concat(moreTabs());
   for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
   return TABS[0];
 }
 
-function inMore(id) { return MORE.some(function (t) { return t.id === id; }); }
+function inMore(id) { return moreTabs().some(function (t) { return t.id === id; }); }
 
 
 function renderShell() {
   // המשניים נצבעים גם הם, ומוצגים רק במסך רחב — שם «עוד» נעלם והסרגל פורס את כל המסכים.
-  var tabsHTML = TABS.concat(MORE).map(function (t) {
+  var tabsHTML = TABS.concat(moreTabs()).map(function (t) {
     var cls = (state.screen === t.id ? 'on' : '') + (inMore(t.id) ? ' wide-only' : '');
     return '<button data-act="tab" data-tab="' + t.id + '" class="' + cls.trim() + '">' +
       '<span class="ic">' + icon(t.ic) + '</span><span>' + t.label + '</span></button>';
@@ -233,6 +237,8 @@ function render() {
 
 // כניסה למסך — לוח הבקרה והתכנית בחודש של היום; הכרטיסים בלי סינון, לפי א״ב ובלי כרטיס פתוח.
 function go(screen) {
+  if (screen === 'account') { gauthAccountOpen(); return; }
+  if (screen === 'settings' && !gauthIsAdmin()) screen = 'dash';
   state.screen = screen;
   var m = monthKeyOf(dayToday());
   if (screen === 'dash') { state.month = m; state.dashPayAll = false; }
@@ -298,7 +304,7 @@ var DOM_ACTIONS = {
   'alert-close':         function (el) { alertClose(el); },
   'tab': function (el) { go(el.dataset.tab); },
   'more': function () {
-    openModal('', '<div class="more-tiles">' + MORE.map(function (t) {
+    openModal('', '<div class="more-tiles">' + moreTabs().map(function (t) {
       return '<button data-act="tab" data-tab="' + t.id + '" class="' + (state.screen === t.id ? 'on' : '') + '">' +
         '<span class="ic">' + icon(t.ic) + '</span><span>' + esc(t.label) + '</span></button>';
     }).join('') + '</div>', '', '<span class="more-hd" role="img" aria-label="' + TTL_MORE + '">' + icon('more') + '</span>');
