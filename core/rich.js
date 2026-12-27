@@ -31,9 +31,8 @@ function clean(node, out) {
 function richShow(v) {
   v = String(v == null ? '' : v);
   if (!isRich(v)) return esc(v).replace(/\n/g, '<br>');
-  var d = document.createElement('div');
-  d.innerHTML = v;
-  return clean(d, []).join('');
+  // הפענוח — במסמך נפרד ודומם: ב-innerHTML של הדף גם אלמנט מנותק מריץ onerror, והסינון היה מגיע אחרי שהקוד רץ
+  return clean(new DOMParser().parseFromString(v, 'text/html').body, []).join('');
 }
 
 // השדה. id · הערך השמור · opts: cls (מחלקות נוספות) · ph (טקסט ממלא) · label · attrs (מאפיינים נוספים כמחרוזת) · ro (לקריאה בלבד)
