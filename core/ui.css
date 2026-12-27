@@ -291,7 +291,7 @@ body:has(.card-win){overflow:hidden}
 .ga-empty{color:var(--text-2);text-align:center;padding:var(--sp-6)}
 /* מספר המשתמשים — בשורת הכותרת, בקצה שליד ✕ */
 .sheet-hd h3:has(.ga-cnt){flex:1;display:flex;align-items:center}
-.ga-cnt{margin-inline-start:auto;min-width:34px;padding:3px 10px;border-radius:999px;background:var(--brand-soft);color:var(--brand-ink);font:700 1rem/1.5 Heebo,sans-serif;font-variant-numeric:tabular-nums;text-align:center}
+.ga-cnt{margin-inline-start:auto;min-width:34px;padding:4px 10px 2.5px;border-radius:999px;background:var(--brand-soft);color:var(--brand-ink);font:700 1rem/1.5 Heebo,sans-serif;font-variant-numeric:tabular-nums;text-align:center}
 .ga-cnt:empty{display:none}
 .ga-ur{display:flex;align-items:center;gap:var(--sp-4);width:100%;text-align:right;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:var(--sp-4) var(--sp-5);font:inherit;color:var(--text);cursor:pointer}
 .ga-ur.is-off{opacity:.55}
@@ -303,7 +303,6 @@ body:has(.card-win){overflow:hidden}
 .ga-bell svg{width:18px;height:18px}
 .ga-bell.is-on{color:var(--brand-ink)}
 .ga-bell.is-on svg{fill:currentColor}
-.ga-bell i{position:absolute;top:-6px;left:-8px;font-style:normal;font-size:.68rem;font-weight:700;line-height:1;background:var(--brand-fill);color:var(--on-brand);border-radius:999px;padding:2px 5px}
 .modal-body .ga-sw{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-5);padding:var(--sp-4) var(--sp-5);margin:var(--sp-4) 0;border:1px solid var(--border);border-radius:14px;font-weight:600;color:var(--text);cursor:pointer}
 .modal-body .ga-sw span{display:inline-flex;align-items:center;gap:var(--sp-4)}
 .modal-body .ga-sw svg{width:18px;height:18px;color:var(--brand-ink)}
