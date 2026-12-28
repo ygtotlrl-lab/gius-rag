@@ -97,7 +97,7 @@ var MSG_LOAN_KIND = 'נא לבחור את סוג ההחזר';
 var MSG_CK_SUM_PRE = 'סך התשלומים פחות מסכום ההלוואה: ';
 var MSG_NEED_TITLE = 'נא למלא כותרת';
 // מסך המשימות — החלקים של «בעבודה», בסדרם, והשאלות שבעיגול
-var TASK_SECTIONS = [['soon', 'החודש הקרוב'], ['late', 'עבר זמנן'], ['none', 'ללא תאריך'], ['later', 'מאוחר יותר']];
+var TASK_SECTIONS = [['soon', 'החודש הקרוב'], ['late', 'באיחור'], ['none', 'ללא תאריך'], ['later', 'מאוחר יותר']];
 var TASK_SOON_DAYS = 30;
 var MSG_TASK_DONE_PRE = 'להעביר את «';
 var MSG_TASK_DONE_POST = '» להושלמה?';

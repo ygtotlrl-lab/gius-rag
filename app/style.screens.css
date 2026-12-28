@@ -88,7 +88,6 @@
 @media (min-width:640px){.f2{grid-template-columns:1fr 1fr}}
 @media (min-width:640px){.notes{grid-template-columns:1fr 1fr}}
 @media (min-width:900px){.notes{grid-template-columns:repeat(3,1fr)}}
-@media (min-width:900px){.who-grid{grid-template-columns:repeat(3,1fr)}}
 @media (min-width:900px){.fab{bottom:26px}}
 /* במסך רחב הסרגל עולה לראש המסך והכפתור הצף נשאר בתחתית — הטוסט מעליו בלבד. */
 @media (min-width:900px){:root{--toast-bottom:calc(26px + 60px + 10px)}}

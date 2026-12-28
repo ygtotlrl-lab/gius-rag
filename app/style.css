@@ -387,15 +387,16 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .brk-val{font-size:var(--fs-3);font-weight:800;color:var(--brand-ink);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:end}
 .brk-pct{font-size:var(--fs-1);font-weight:700;border-radius:var(--r-6);padding-inline:var(--sp-3);font-variant-numeric:tabular-nums;background:var(--brand-soft);color:var(--brand-ink);justify-self:start;min-width:36px;text-align:center}
 .brk-bar .btrack{height:10px}
-.who-grid{display:grid;gap:var(--sp-4)}
-/* השם והשלבים מימין; הסה״כ משמאל, ממורכז לגובה הכרטיס. */
-.who-card{display:flex;align-items:center;gap:var(--sp-5);text-align:start;cursor:pointer;
-  background:var(--card-2);border:1px solid var(--border);border-radius:var(--r-5);padding:var(--sp-5)}
-.who-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-4)}
-.who-card b{font-size:var(--fs-4)}
-.who-total{flex:none;display:flex;flex-direction:column;align-items:center;font-size:var(--fs-6);font-weight:800;line-height:var(--lh-1);color:var(--warn);font-variant-numeric:tabular-nums}
-.who-total small{font-size:var(--fs-1);font-weight:700;color:var(--text-3);margin-top:var(--sp-2)}
-.who-stages{display:flex;flex-wrap:wrap;gap:var(--sp-3)}
+/* אריח לכל אחראי — המספר בעיגול, כמו בהלוואות ובכרטיסים; שניים בשורה בטלפון, וכולם בשורה אחת במסך רחב */
+.who-grid{display:grid;gap:var(--sp-5);grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.who-card{display:flex;flex-direction:column;align-items:center;gap:var(--sp-4);text-align:center;cursor:pointer;font:inherit;color:inherit;
+  background:var(--card-2);border:1px solid var(--border);border-radius:var(--r-6);padding:var(--sp-6)}
+.who-card > b{font-size:var(--fs-3);line-height:1.25;overflow-wrap:anywhere}
+.who-total{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;border:3px solid color-mix(in srgb,var(--brand-fill) 35%,transparent);background:var(--brand-soft);
+  font-size:24px;font-weight:800;line-height:1;color:var(--brand-ink);font-variant-numeric:tabular-nums}
+.who-due{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-2) var(--sp-3);font-size:var(--fs-1);font-weight:700;color:var(--text-3)}
+.who-due > span{border-radius:var(--r-6);padding:var(--sp-1) var(--sp-3);background:var(--card)}
+.who-due .late{color:var(--bad);background:var(--bad-soft)} .who-due .soon{color:var(--warn);background:var(--gold-soft)}
 .pill{font-size:var(--fs-2);font-weight:700;border-radius:var(--r-6);padding:var(--sp-1) var(--sp-4)}
 .pill.run{background:var(--warn-soft);color:var(--warn)}
 .pill.done{background:var(--ok-soft);color:var(--ok)}

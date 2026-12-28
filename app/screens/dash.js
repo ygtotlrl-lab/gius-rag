@@ -8,6 +8,7 @@ import { bonusHTML, bonusOf, cheerLevel } from '../cheer.js';
 import { stageCls } from '../motion.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
+import { dueCls } from './tasks.js';
 import { dayToday } from '../../core/util.js';
 import { isSo, donorName, emptyBox, gSortGroups, gSortTxns, ils, monthAmount, monthLabel, monthTxnsInit,
          assigneeNames, pendRowKey, pledgeById, shiftMonth, sum, targetBonus, targetDefault, targetYear, txnSoLabel, txnWhen } from '../domain.js';
@@ -77,14 +78,16 @@ function breakdownHTML(rows, total, withIcon) {
   }).join('') + '</div>';
 }
 
-// המשימות בעבודה לכל אחראי — השם, ובצד השמאלי המספר בלבד; מנותב למסך המשימות.
+// המשימות בעבודה — אריח לכל אחראי: המספר בעיגול, השם, ומה דחוף — מה שעבר זמנו ומה שמועדו בשבוע הקרוב; מנותב למסך המשימות.
 function tasksHTML() {
   var st = STAGES[0].id;
   return '<div class="who-grid">' + assigneeNames().map(function (who) {
-    var n = state.tasks.filter(function (t) { return t.assignee === who && t.stage === st; }).length;
+    var list = state.tasks.filter(function (t) { return t.assignee === who && t.stage === st; });
+    var cnt = function (c) { return list.filter(function (t) { return dueCls(t.due_date) === c; }).length; }, late = cnt(' late'), soon = cnt(' soon');
     return '<button class="who-card" data-act="dash-who" data-who="' + esc(who) + '">' +
-      '<span class="who-main"><b>' + esc(who) + '</b></span>' +
-      '<span class="who-total" aria-label="' + n + ' משימות ' + esc(st) + '">' + n + '</span></button>';
+      '<span class="who-total" aria-label="' + list.length + ' משימות ' + esc(st) + '">' + list.length + '</span><b>' + esc(who) + '</b>' +
+      '<span class="who-due">' + (late ? '<span class="late">' + late + ' באיחור</span>' : '') + (soon ? '<span class="soon">' + soon + ' השבוע</span>' : '') +
+        (late || soon ? '' : '<span>אין דחופות</span>') + '</span></button>';
   }).join('') + '</div>';
 }
 
