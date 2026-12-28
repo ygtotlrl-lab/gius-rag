@@ -201,30 +201,35 @@ body>.view-boot.out{opacity:0;pointer-events:none}
 .cw-in > .cw-card{max-height:calc(100dvh - 2 * var(--sp-6) - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
 .cw-card > .cw-band{position:sticky;top:0;z-index:var(--z-2)}
 body:has(.card-win){overflow:hidden}
-/* ── רשימת תשלומים — «קבלה» (receiptHTML) — כמו בפלט הבנק, ובאותן פרופורציות (נמדד מול צילום המסך): שורה לכל תשלום, מרווחת ·
-   היום, השם והסכום על קו כתיבה אחד, והחודש והאמצעי מתחתיהם · היום דק · השם במשקל רגיל · הסכום בגובה היום, ואגורות ו-₪ בשבעים אחוז ── */
+/* ── רשימת תשלומים — «קבלה» (receiptHTML) — זהה לפלט הבנק, ובאותן מידות (נמדדו בצילום המסך): שורה לכל תשלום, בשתי שורות כתיבה ·
+   בעליונה — היום, השם, הסכום והחץ; בתחתונה — החודש והאמצעי; ושם ארוך עולה כלפי מעלה · אגורות, הסימן ו-₪ בשבעים אחוז · והקו המפריד מוזח משני הצדדים ── */
 .rc-day{font-size:var(--fs-1);font-weight:800;color:var(--text-3);padding:var(--sp-5) var(--sp-2) var(--sp-2);border-bottom:1px solid var(--border)}
-.rc{display:flex;align-items:baseline;gap:var(--sp-5);padding:var(--sp-6) var(--sp-2);border-bottom:1px solid var(--border)}
-.rc:last-child{border-bottom:0}
+.rc{display:grid;grid-template:auto minmax(1rem,auto) / 2.1rem minmax(0,1fr) auto auto;column-gap:16px;align-items:end;align-items:last baseline;position:relative;padding:25px var(--sp-2) 30px}
+.rc:not(:last-child,.rc-dashed)::after{content:"";position:absolute;inset:auto 14px 0;height:1px;background:var(--border)}
 .rc[data-act]{cursor:pointer}
-.rc-date{flex:none;width:2.4em;display:flex;flex-direction:column;align-items:center;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
-.rc-date b{font-size:1.35rem;font-weight:300;color:var(--text-2)}
-.rc-date small{margin-top:var(--sp-2);font-size:var(--fs-3);line-height:1.15;color:var(--text-2);white-space:nowrap}
-.rc-month b{font-size:var(--fs-4)}
-.rc-nodate small{margin:0;font-size:var(--fs-1);line-height:1.25;white-space:normal}
-.rc-who{flex:1;min-width:0}
-.rc-who b{display:block;font-weight:400;line-height:1.05;color:var(--text);overflow-wrap:anywhere}
-.rc-who small{display:block;margin-top:var(--sp-3);color:var(--text-3);font-size:var(--fs-2);line-height:var(--lh-2)}
-.rc-who small .ico{width:14px;height:14px;vertical-align:-2px;margin-inline-end:4px;color:var(--brand-ink)}
+.rc-date,.rc-who{display:contents}
+.rc-date b,.rc-who b,.rc-amt{grid-row:1}
+.rc-date small,.rc-who small{grid-row:2;margin-top:1px}
+.rc-date b,.rc-date small{grid-column:1;justify-self:center;text-align:center;white-space:nowrap;color:var(--text-2)}
+.rc-date b{font-size:1.5rem;font-weight:300;line-height:1;font-variant-numeric:tabular-nums}
+.rc-date small{font-size:1rem;font-weight:300;line-height:1}
+.rc-month b{font-size:1rem;font-weight:400}
+.rc-nodate small{grid-row:1/3;align-self:center;margin:0;font-size:var(--fs-1);line-height:1.25;white-space:normal}
+.rc-who b,.rc-who small{grid-column:2;min-width:0;overflow-wrap:anywhere}
+.rc-who b{font-size:1rem;font-weight:500;line-height:1;margin-top:-1em;color:var(--text-2)}
+.rc-who small{font-size:.9rem;font-weight:300;line-height:1.1;color:var(--text-2)}
+.rc-who small:first-child{grid-row:1;margin:0}
+.rc-who small .ico{width:14px;height:14px;vertical-align:-2px;margin:0;color:var(--brand-ink)}
+/* הרווח על השם ולא על האייקון — html2canvas חותך אייקון בעל שוליים */
+.rc-who .ico + .rc-m{margin-inline-start:4px}
 .rc-tag{display:inline-block;margin-inline-start:var(--sp-3);padding:0 5px;border:1px dashed var(--border);border-radius:6px;font-size:var(--fs-1);font-weight:700;color:var(--text-3)}
-.rc-amt{flex:none;display:flex;align-items:baseline;justify-content:flex-end;gap:3px;font-size:1.35rem;font-weight:400;color:var(--ok);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rc-amt{grid-column:3;display:flex;align-items:baseline;justify-content:flex-end;gap:1px;font-size:1.5rem;font-weight:300;line-height:1;color:var(--ok);font-variant-numeric:tabular-nums;white-space:nowrap}
 .rc-amt s{text-decoration:none;font-size:.7em}
 .rc-amt i{font-style:normal;font-size:.7em}
-.rc-who ~ :not(.rc-amt){align-self:center}
-.rc-chev{flex:none;display:flex;color:var(--text-2)}
-.rc-chev svg{width:22px;height:22px}
-.rc-dashed{border:1.5px dashed var(--rc-dash,var(--border));border-radius:var(--r-4);margin:var(--sp-2) 0}
-.rc-dashed:last-child{border-bottom:1.5px dashed var(--rc-dash,var(--border))}
+.rc-who ~ :not(.rc-amt,.rc-chev){grid-column:4;grid-row:1/3;align-self:center}
+.rc-chev{grid-column:4;grid-row:1;align-self:end;display:flex;margin-inline-start:-4px;color:var(--text-3)}
+.rc-chev svg{width:7px;height:13px;margin-bottom:3px;overflow:visible}
+.rc-dashed{border:1.5px dashed var(--rc-dash,var(--border));border-radius:var(--r-4);margin:var(--sp-2) 0;padding-inline:var(--sp-4)}
 .rc-muted .rc-amt{color:var(--text-3)}
 /* ── רשת בחירת אמצעי (methodGridHTML) — אחת בגיוס, בשכר לימוד ובקופה: עיגול ובו אייקון, והשם מתחתיו ── */
 .mpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:var(--sp-5) var(--sp-3)}

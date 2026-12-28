@@ -878,11 +878,11 @@ function cardWinKey(e) {
 
 // ── רשימת תשלומים — «קבלה» ──
 // כמו בפלט הבנק — שורה לכל תשלום, בלי קבוצות: בצד — התאריך (היום ומתחתיו החודש, בלי השנה) ·
-// השם מודגש, ומתחתיו אייקון האמצעי ושמו והפרט המשני · ובקצה — הסכום בצבעו, ₪ אחריו ואגורות בקטן רק כשאינן אפס.
+// השם, ומתחתיו אייקון האמצעי ושמו והפרט המשני · ובקצה — הסכום בצבעו, ₪ אחריו ואגורות בקטן רק כשאינן אפס.
 // הרכיב מקבל פריטים מוכנים, והאפליקציה מחליטה מה נכנס — הסדר, הסינון והחיתוך שלה.
-// it: date (YYYY-MM-DD, או YYYY-MM לחודש בלבד) · dateText (בלי תאריך) · group (כותרת לפני השורה, כשמשתנה) · n (סכום) או amt (HTML) ·
+// it: date (YYYY-MM-DD, או YYYY-MM לחודש בלבד) · dateText (בלי תאריך) · group (כותרת לפני השורה, כשמשתנה) · n (סכום) או amt (HTML) · sign (הסימן לפני הסכום; בלעדיו — פלוס, ובשורה מיוחדת (cls · dashed) — בלי) ·
 //     who (HTML — השם) · sub (HTML — הפרט המשני) · tag (HTML — תגית בשורת הפרטים) · method · ico (HTML) · dashed · muted · cls · act · id · title · tail (HTML)
-var RC_CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg>';
+var RC_CHEV = '<svg viewBox="0 0 7 13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5.5l-6 6 6 6"/></svg>';
 var RC_MONTHS = ['ינו׳', 'פבר׳', 'מרץ', 'אפר׳', 'מאי', 'יוני', 'יולי', 'אוג׳', 'ספט׳', 'אוק׳', 'נוב׳', 'דצמ׳'];
 function rcDateHTML(it) {
   var m = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(it.date || '');
@@ -891,11 +891,11 @@ function rcDateHTML(it) {
   if (!m[3]) return '<span class="rc-date rc-month"><b>' + esc(mon) + '</b></span>';
   return '<span class="rc-date"><b>' + m[3] + '</b><small>' + esc(mon) + '</small></span>';
 }
-function rcAmtHTML(n) {
+function rcAmtHTML(n, sign) {
   n = Number(n) || 0;
   var neg = n < 0, a = Math.abs(n), w = Math.floor(a), c = Math.round((a - w) * 100);
   if (c === 100) { w += 1; c = 0; }
-  return '<span class="rc-n" dir="ltr">' + (neg ? '−' : '') + w.toLocaleString('en-US') + (c ? '<s>.' + (c < 10 ? '0' : '') + c + '</s>' : '') + '</span><i>₪</i>';
+  return '<span class="rc-n" dir="ltr">' + (neg ? '<s>−</s>' : sign ? '<s>' + sign + '</s>' : '') + w.toLocaleString('en-US') + (c ? '<s>.' + (c < 10 ? '0' : '') + c + '</s>' : '') + '</span><i>₪</i>';
 }
 function receiptHTML(items) {
   var last = null;
@@ -905,7 +905,7 @@ function receiptHTML(items) {
     last = it.group || null;
     var meta = (it.ico || '') + (it.method ? '<span class="rc-m">' + esc(it.method) + '</span>' : '');
     var sub = [meta, it.sub || ''].filter(Boolean).join('<span class="rc-dot"> · </span>') + (it.tag || '');
-    var amt = it.n != null ? rcAmtHTML(it.n) : (it.amt || '');
+    var amt = it.n != null ? rcAmtHTML(it.n, it.sign != null ? it.sign : it.cls || it.dashed ? '' : '+') : (it.amt || '');
     return head + '<div class="rc' + (it.dashed ? ' rc-dashed' : '') + (it.muted ? ' rc-muted' : '') + (it.cls ? ' ' + it.cls : '') + '"' +
       (it.act ? ' data-act="' + esc(it.act) + '" data-id="' + esc(it.id) + '"' : '') + (it.title ? ' title="' + esc(it.title) + '"' : '') + '>' +
       rcDateHTML(it) +
