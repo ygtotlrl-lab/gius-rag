@@ -260,15 +260,15 @@ function javaFile(name) {
       PACKAGE: A.android.package, URL: jstr(A.android.url), OFFLINE: jstr(A.android.offlineLine),
       ACCENT: jstr(A.colors.theme), ORIGIN: jstr(u.origin), HOST: jstr(u.host),
       FILEPREFIX: jstr(A.prefix), CHOOSER: jstr(share ? share.chooser : ''),
-      GOOGLE: jstr(A.android.google || ''), AUTH: jstr(new URL(A.supabase.url).host)
+      GOOGLE: jstr(A.android.google || ''), SITES: Object.entries(A.android.sites || {}).map(s => `{"${jstr(s[0])}", "${jstr(s[1])}"}`).join(', '), AUTH: jstr(new URL(A.supabase.url).host)
     };
     const tmpl = readFileSync(join(ROOT, 'tools', 'java', name + '.java.in'), 'utf8');
     if (typeof A.android.exit !== 'boolean') throw new Error('android.exit — לא מוצהר; true או false');
-    const on = { share: !!share, print: !!(share && share.print), exit: true, dnd: true, push: A.android.push === true, google: !!A.android.google, immersive: A.android.immersive === true };
+    const on = { share: !!share, print: !!(share && share.print), exit: true, dnd: true, push: A.android.push === true, google: !!A.android.google, sites: !!A.android.sites, immersive: A.android.immersive === true };
     // גשר ההדפסה יושב בתוך קטע השיתוף — הקטעים הפנימיים נפתרים ראשונים.
     const block = k => new RegExp(`^\\/\\/@@(${k})\\n([\\s\\S]*?)^\\/\\/@@end\\n`, 'gm');
     const body = tmpl.replace(block('print'), (m, k, inner) => on[k] ? inner : '')
-      .replace(block('share|exit|dnd|push|google|immersive'), (m, k, inner) => on[k] ? inner : '');
+      .replace(block('share|exit|dnd|push|google|sites|immersive'), (m, k, inner) => on[k] ? inner : '');
     return body.replace(/@@([A-Z]+)@@/g, (m, k) => {
       if (!(k in vals)) throw new Error(`${name}.java.in — אין ערך ל-${k}`);
       return vals[k];

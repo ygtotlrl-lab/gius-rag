@@ -254,6 +254,9 @@ public abstract class ShellActivity extends Activity {
             if (scheme.equals("http") || scheme.equals("https")) {
                 String host = uri.getHost();
                 if (!leave || uri.toString().startsWith(appUrl()) || "@@AUTH@@".equals(host) || ShellKit.signIn(host)) return false;
+//@@sites
+                if (siteOpen(uri)) return true;
+//@@end
                 ShellKit.openOutside(ShellActivity.this, uri);
                 return true;
             }
@@ -568,6 +571,61 @@ public abstract class ShellActivity extends Activity {
         ShellKit.onPermission(requestCode, grantResults);
     }
 
+//@@sites
+    // אתרים שנפתחים בחלון בתוך האפליקציה (android.sites — מתחם ⟵ כותרת): דף שהאתר אינו מרשה להציג במסגרת נפתח כאן כדף רגיל,
+    // בראשו הכותרת ו-✕; «חזור» — אחורה באתר, ובדף הראשון — סגירה. קישור החוצה ממנו — לטלפון (ShellKit.openOutside).
+    private static final String[][] SITES = { @@SITES@@ };
+
+    private boolean siteOpen(Uri uri) {
+        for (final String[] s : SITES) {
+            if (!"https".equals(uri.getScheme()) || !ShellKit.under(uri.getHost(), s[0])) continue;
+            float d = getResources().getDisplayMetrics().density;
+            final android.app.Dialog w = new android.app.Dialog(this, android.R.style.Theme_Material_Light_NoActionBar_Fullscreen);
+            final WebView v = new WebView(this);
+            WebSettings o = v.getSettings();
+            o.setJavaScriptEnabled(true); o.setDomStorageEnabled(true); o.setGeolocationEnabled(true);
+            ShellKit.textZoom(this, o);
+            v.setWebViewClient(new WebViewClient() {
+                @Override public boolean shouldOverrideUrlLoading(WebView x, WebResourceRequest q) {
+                    Uri u = q.getUrl(); String c = u.getScheme();
+                    if (!q.isForMainFrame() || (("http".equals(c) || "https".equals(c)) && ShellKit.under(u.getHost(), s[0]))) return false;
+                    ShellKit.openOutside(ShellActivity.this, u);
+                    return true;
+                }
+                @Override public void onReceivedError(WebView x, WebResourceRequest q, WebResourceError e) {
+                    if (q.isForMainFrame() && w.isShowing()) { w.dismiss(); toastUi("האתר לא נטען — בדקו את החיבור"); }
+                }
+            });
+            v.setWebChromeClient(new WebChromeClient() {
+                @Override public void onGeolocationPermissionsShowPrompt(String origin, android.webkit.GeolocationPermissions.Callback cb) { ShellKit.geoPrompt(ShellActivity.this, origin, cb); }
+            });
+            android.widget.LinearLayout col = new android.widget.LinearLayout(this), bar = new android.widget.LinearLayout(this);
+            col.setOrientation(android.widget.LinearLayout.VERTICAL); col.setBackgroundColor(Color.WHITE);
+            bar.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL); bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            android.widget.TextView t = new android.widget.TextView(this), x = new android.widget.TextView(this);
+            t.setText(s[1]); t.setTextSize(18); t.setTypeface(null, android.graphics.Typeface.BOLD); t.setPadding(Math.round(16 * d), 0, Math.round(16 * d), 0);
+            x.setText("✕"); x.setTextSize(20); x.setGravity(android.view.Gravity.CENTER); x.setContentDescription("סגירה");
+            t.setTextColor(Color.parseColor(accentColor())); x.setTextColor(Color.parseColor(accentColor()));
+            x.setOnClickListener(new android.view.View.OnClickListener() { @Override public void onClick(android.view.View q) { w.dismiss(); } });
+            bar.addView(t, new android.widget.LinearLayout.LayoutParams(0, -2, 1)); bar.addView(x, new android.widget.LinearLayout.LayoutParams(Math.round(56 * d), -1));
+            col.addView(bar, new android.widget.LinearLayout.LayoutParams(-1, Math.round(48 * d))); col.addView(v, new android.widget.LinearLayout.LayoutParams(-1, 0, 1));
+            w.setContentView(col);
+            w.setOnKeyListener(new android.content.DialogInterface.OnKeyListener() {
+                @Override public boolean onKey(android.content.DialogInterface q, int k, android.view.KeyEvent e) {
+                    if (k != android.view.KeyEvent.KEYCODE_BACK || !v.canGoBack()) return false;
+                    if (e.getAction() == android.view.KeyEvent.ACTION_UP) v.goBack();
+                    return true;
+                }
+            });
+            w.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() { @Override public void onDismiss(android.content.DialogInterface q) { v.destroy(); } });
+            v.loadUrl(uri.toString());
+            w.show();
+            return true;
+        }
+        return false;
+    }
+
+//@@end
     @Override
     public void onBackPressed() {
         if (ShellKit.fullscreenHide(this, webView)) return;
