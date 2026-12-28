@@ -20,12 +20,13 @@ import { $, applyMirrorToState, donorById, donorNewCancel, donorNewSave, initial
          lookupPut, lookupRows, mirrorHasData, monthKeyOf, pendRowKey, pledgeById, rowPendingKey,
          shiftMonth, softDelete, stripRows, syncNow, tableMeta, update, viewBare } from './domain.js';
 import { icon } from './icons.js';
+import { STEPS_ACTIONS } from '../core/steps.js';
 import { cheerCheck, cheerMonth } from './cheer.js';
 import { motionHeld, motionLeft } from './motion.js';
 import { viewDash } from './screens/dash.js';
 import { journalBody, journalShare, viewJournal } from './screens/journal.js';
 import { DATEPAIR_ACTIONS } from '../core/datepair.js';
-import { cardDial, cardNoteSave, datesToggle, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, dxShowAuto, dxShowFree, cardRowsHTML, cardShare, formDonor, methodPick, payPledgePick, formPay, formPledge, pSoSync, saveDonor, savePay, savePledge, soSync,
+import { cardDial, cardNoteSave, datesToggle, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, dxShowAuto, dxShowFree, cardRowsHTML, cardShare, formDonor, methodPick, payNew, formPay, formPledge, pSoSync, saveDonor, savePay, savePledge, soSync,
          soClrDraw, soClrPick, soFreeToggle, soUneqToggle, viewCards } from './screens/cards.js';
 import { formPlan, formSuggest, planShare, savePlan, saveSuggest, viewPlan } from './screens/plan.js';
 import { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep, taskSubToggle, tasksBodyHTML, tasksShare, tasksStarRefresh, tasksStarred, viewTasks } from './screens/tasks.js';
@@ -367,7 +368,7 @@ var DOM_ACTIONS = {
     return runSave(function () { return savePledge(el.dataset.id, el.dataset.donor); }, 'ההתחייבות נשמרה');
   },
   'pledge-del': function (el) { return delAsk(MSG_DEL_PLEDGE, 'gr_pledges', el.dataset.id); },
-  'pay-new': function (el) { formPay(null, el.dataset.pledge, el.dataset.donor); },
+  'pay-new': function (el) { payNew(el.dataset.donor, el.dataset.pledge); },
   'method-pick': function (el) { methodPick(el); },
   'pay-edit': function (el) { var t = findIn(state.txns, el.dataset.id); if (t) formPay(t); },
   'pay-save': function (el) {
@@ -511,7 +512,7 @@ var DOM_ACTIONS = {
 };
 
 // ── מאזינים גלובליים ──
-Object.assign(DOM_ACTIONS, GAUTH_ACTIONS, DATEPAIR_ACTIONS);
+Object.assign(DOM_ACTIONS, GAUTH_ACTIONS, DATEPAIR_ACTIONS, STEPS_ACTIONS);
 actWire(DOM_ACTIONS);
 
 // החיפוש מרנדר רק את הרשימה — רינדור מלא בונה מחדש את השדה ומאבד את הפוקוס אחרי כל תו.
@@ -558,7 +559,6 @@ document.addEventListener('change', function (e) {
   if (el.dataset.chg === 'when-month') { soClrDraw(el.dataset.px); return; }
   if (el.dataset.chg === 'so-clr') { soClrPick(el); return; }
   if (el.dataset.chg === 'aff-pick') { var ch = el.closest('.chip'); if (ch) ch.classList.toggle('on', el.checked); return; }
-  if (el.dataset.chg === 'pay-pledge') { payPledgePick(el); return; }
 });
 
 // focusin ולא focus — focus אינו עולה בעץ, ומאזין על השדה עצמו מת עם חלון הדו-שיח שנבנה מחדש.
