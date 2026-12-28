@@ -200,6 +200,9 @@ body>.view-boot.out{opacity:0;pointer-events:none}
 /* החלון בגובה המסך לכל היותר: הפס שבראשו (cw-band) נשאר במקומו, והתוכן נגלל בתוך הכרטיס (cw-card) — ולא כל החלון. */
 .cw-in > .cw-card{max-height:calc(100dvh - 2 * var(--sp-6) - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
 .cw-card > .cw-band{position:sticky;top:0;z-index:var(--z-2)}
+/* טלפון לרוחב — המסך נמוך: הפס נגלל עם התוכן, ובחלון שהמקלדת פתוחה מתחתיו נגלל הכל */
+@media (orientation:landscape) and (max-height:480px){.cw-card > .cw-band{position:static}}
+@media (orientation:landscape) and (max-height:300px){.veil-modal .sheet{overflow-y:auto}.veil-modal .sheet-bd{flex:none;overflow:visible}}
 body:has(.card-win){overflow:hidden}
 /* ── רשימת תשלומים — «קבלה» (receiptHTML) — זהה לפלט הבנק, ובאותן מידות (נמדדו בצילום המסך): שורה לכל תשלום, בשתי שורות כתיבה ·
    בעליונה — היום, השם, הסכום והחץ; בתחתונה — החודש והאמצעי; ושם ארוך עולה כלפי מעלה · אגורות, הסימן ו-₪ בשבעים אחוז · והקו המפריד מוזח משני הצדדים ── */

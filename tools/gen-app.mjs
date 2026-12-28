@@ -40,7 +40,7 @@ function manifest(A) {
     name: A.name, short_name: A.shortName, description: A.description,
     id: `/${A.id}/`, start_url: './index.html', scope: `/${A.id}/`,
     display: 'standalone', background_color: A.colors.background, theme_color: A.colors.theme,
-    lang: 'he', dir: 'rtl', orientation: A.orientation || 'portrait'
+    lang: 'he', dir: 'rtl', orientation: 'any'
   };
   const lines = Object.entries(head).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)},`);
   return '{\n' + lines.join('\n') + '\n  "icons": [\n' + [
