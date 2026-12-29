@@ -926,7 +926,7 @@ function methodIcon(m) {
   for (var i = 0; i < METHOD_ICONS.length; i++) if (METHOD_ICONS[i][0].test(m)) return METHOD_ICONS[i][1];
   return 'cards';
 }
-// o: target (מזהה השדה הנסתר) · list (השמות, בסדר) · cur · ico (שם ⟵ ציור האייקון) · label · name (שם ⟵ השם המוצג, כשהוא קצר מהנשמר)
+// o: target (מזהה השדה הנסתר) · list (השמות, בסדר) · cur · ico (שם ⟵ ציור האייקון) · label · name (שם ⟵ השם המוצג, כשהוא קצר מהנשמר) · off (שמות שמוצגים מוקפאים)
 // ערך שנרשם ואינו ברשימה נשאר בבורר.
 function methodGridHTML(o) {
   var list = (o.list || []).slice(), cur = o.cur || '';
@@ -934,7 +934,7 @@ function methodGridHTML(o) {
   return '<div class="mpick" role="radiogroup" aria-label="' + esc(o.label || '') + '">' + list.map(function (l) {
     var on = l === cur;
     return '<button type="button" class="mp' + (on ? ' is-on' : '') + '" role="radio" aria-checked="' + on +
-      '" data-act="method-pick" data-target="' + esc(o.target) + '" data-val="' + esc(l) + '">' +
+      '" data-act="method-pick" data-target="' + esc(o.target) + '" data-val="' + esc(l) + '"' + (o.off && o.off.indexOf(l) >= 0 && !on ? ' disabled' : '') + '>' +
       '<span class="mp-ic">' + o.ico(l) + '</span><span>' + esc(o.name ? o.name(l) : l) + '</span></button>';
   }).join('') + '</div>';
 }
@@ -945,7 +945,7 @@ function payExtra(list) { return (list || []).filter(function (x) { return PAY_M
 function payMethodsHTML(o) {
   var x = payExtra(o.extra), cur = o.cur || '';
   if (cur && PAY_METHODS.indexOf(cur) < 0 && x.indexOf(cur) < 0) x.push(cur);
-  var grid = function (l, c, lab) { return methodGridHTML({ target: o.target, list: l, cur: c, label: lab, ico: o.ico, name: o.name }); };
+  var grid = function (l, c, lab) { return methodGridHTML({ target: o.target, list: l, cur: c, label: lab, ico: o.ico, name: o.name, off: o.off }); };
   return grid(PAY_METHODS, PAY_METHODS.indexOf(cur) < 0 ? '' : cur, 'אמצעי תשלום') +
     (x.length ? '<h4 class="mp-h">בדרך אחרת</h4>' + grid(x, x.indexOf(cur) < 0 ? '' : cur, 'בדרך אחרת') : '');
 }

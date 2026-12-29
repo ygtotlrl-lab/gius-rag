@@ -83,7 +83,7 @@ function dress(el) {
   el.querySelectorAll('input[data-amt]').forEach(function (i) {
     var w = document.createElement('span'); w.className = 'sf-amt';
     i.replaceWith(w); w.appendChild(i);
-    w.insertAdjacentHTML('beforeend', '<button type="button" class="sf-x" data-act="step-clear" tabindex="-1" aria-label="' + MSG_ST.clear + '">' + shellIcon('close') + '</button>');
+    w.insertAdjacentHTML('beforeend', '<i class="sf-nis" aria-hidden="true">₪</i><button type="button" class="sf-x" data-act="step-clear" tabindex="-1" aria-label="' + MSG_ST.clear + '">' + shellIcon('close') + '</button>');
     if (!i.placeholder) i.placeholder = '0';
   });
   el.querySelectorAll('input[type=date],input[type=month]').forEach(function (i) {
