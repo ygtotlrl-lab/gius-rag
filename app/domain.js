@@ -565,21 +565,26 @@ function isInitiated(t) { return !t.not_initiated; }
 function monthTxnsInit(m) { return monthTxns(m).filter(isInitiated); }
 
 // הסכום של תשלום בחודש — ובהו״ק הפעימה שלו; בלי חודש — הפעימה הראשונה.
-// פעימות שאינן שוות — הראשונה נשמרת (`first_installment`) וגוברת על החלוקה השווה, והשאר מתחלק שווה.
+// פעימות שאינן שוות — הסכום של כל אחת שמור (`parts`), לפי הסדר.
 function monthAmount(t, m) {
   var n = +t.installments || 0;
   if (!(n > 1)) return num(t.amount);
-  var first = +t.first_installment > 0 ? num(t.first_installment) : Math.round(num(t.amount) / n * 100) / 100;
-  if (!m || m === t.txn_month) return first;
-  return Math.round((num(t.amount) - first) / (n - 1) * 100) / 100;
+  if (!t.parts) return Math.round(num(t.amount) / n * 100) / 100;
+  var i = m ? soMonths(t).indexOf(m) : 0;
+  return i < 0 ? 0 : num(t.parts[i]);
 }
 
-// פירוט הו״ק לתצוגה — הפעימות והסכום לפעימה; בפעימות שאינן שוות — הפעימות והראשונה; ריק לתשלום רגיל.
+// פירוט הו״ק לתצוגה — הפעימות והסכום לפעימה; בפעימות שאינן שוות — הסכומים לפי הסדר, ורצף שווה מקובץ; ריק לתשלום רגיל.
 // ללא הגבלה — הו״ק בלי פעימות: הסכום לחודש.
+function partsLabel(v) {
+  var g = [];
+  v.forEach(function (x) { var l = g[g.length - 1]; if (l && l[0] === x) l[1]++; else g.push([x, 1]); });
+  return g.length > 4 ? 'לא שוות' : g.map(function (x) { return (x[1] > 1 ? x[1] + ' × ' : '') + ils(x[0]); }).join(' · ');
+}
 function txnSoLabel(t) {
   var n = +t.installments || 0;
   if (!(n > 1)) return isSoMethod(t.method) ? 'ללא הגבלה · ' + ils(num(t.amount)) + ' לחודש' : '';
-  return +t.first_installment > 0 ? n + ' פעימות · ראשונה ' + ils(num(t.first_installment)) : n + ' × ' + ils(monthAmount(t));
+  return t.parts ? n + ' פעימות · ' + partsLabel(t.parts) : n + ' × ' + ils(monthAmount(t));
 }
 
 // תגית הסליקה בשורת תשלום — בהו״ק כמה חודשים נסלקו, ובתשלום רגיל רק כשטרם נסלק.
@@ -590,10 +595,10 @@ function clearedTag(t) {
 }
 function txnMuted(t) { return isSo(t) ? !soPaidMonths(t).length : !t.cleared; }
 
-// מתי — התאריך, ובלעדיו החודש; תשלום בלי חודש הוא מה שנגבה לפני המעבר לאפליקציה.
+// מתי — התאריך; תשלום בלי תאריך הוא מה שנגבה לפני המעבר לאפליקציה.
 function txnWhen(t) {
   if (t.txn_date) return dmyDate(t.txn_date);
-  return t.txn_month ? monthLabel(t.txn_month) : 'לפני המעבר';
+  return 'לפני המעבר';
 }
 
 // היעד הקבוע — מפתח בטבלת ההגדרות, וחל על כל חודש.

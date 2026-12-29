@@ -12,7 +12,7 @@ import { GAUTH_ACTIONS, gauthAccountOpen, gauthClientOpts, gauthGate, gauthHeade
 import { actWire, alertClose, ask, closeAsk, closeModal, comboFocus, comboInput, comboMake, comboMore, comboPick, dragCancel, dragDown, dragMove,
          dragUp, esc, goTake, lookupSeed, modalDismiss, openModal, scrollKeep, scrollPut, shellBare, swApply, swHideUpdate, toast, uiNoDialog } from '../core/ui.js';
 import { KV_TABLE, MORE, MSG_DELETE_ACT, MSG_REMOVE_ACT, MSG_DEL_DONOR, MSG_DEL_LOOKUP,
-         MSG_DEL_NOTE, MSG_DEL_DED, MSG_DEL_PAY, MSG_DEL_PLAN, MSG_DEL_PLEDGE, MSG_DEL_TASK,
+         MSG_DEL_NOTE, MSG_DEL_DED, MSG_DEL_PLAN, MSG_DEL_PLEDGE, MSG_DEL_TASK,
          MSG_NEED_VALUE, MSG_VALUE_EXISTS, PUSH_TABLES, SUPABASE_ANON_KEY, SUPABASE_URL, TABLES,
          TABS, APP_FIRST_MONTH, MSG_DELETED, MSG_GOAL_BONUS_SAVED, MSG_GOAL_DEFAULT_SAVED, MSG_REMOVED, MSG_SAVED_OK, MSG_TASK_SAVED, TTL_MORE } from './constants.js';
 import { S, shell, state } from './state.js';
@@ -26,7 +26,7 @@ import { motionHeld, motionLeft } from './motion.js';
 import { viewDash } from './screens/dash.js';
 import { journalBody, journalShare, viewJournal } from './screens/journal.js';
 import { DATEPAIR_ACTIONS } from '../core/datepair.js';
-import { cardDial, cardNoteSave, datesToggle, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, dxShowAuto, dxShowFree, cardRowsHTML, cardShare, formDonor, methodPick, payAfter, payNew, formPay, formPledge, saveDonor, savePay, savePledge, soSync,
+import { cardDial, cardNoteSave, datesToggle, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, dxShowAuto, dxShowFree, cardRowsHTML, cardShare, formDonor, methodPick, payAfter, payNew, formPay, formPledge, saveDonor, savePledge, soPartSet, soPartsDraw, soSync,
          soClrDraw, soClrPick, soFreeToggle, soUneqToggle, viewCards } from './screens/cards.js';
 import { formPlan, formSuggest, planShare, savePlan, saveSuggest, viewPlan } from './screens/plan.js';
 import { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep, taskSubToggle, tasksBodyHTML, tasksShare, tasksStarRefresh, tasksStarred, viewTasks } from './screens/tasks.js';
@@ -375,10 +375,6 @@ var DOM_ACTIONS = {
   'pay-new': function (el) { payNew(el.dataset.donor, el.dataset.pledge); },
   'method-pick': function (el) { methodPick(el); },
   'pay-edit': function (el) { var t = findIn(state.txns, el.dataset.id); if (t) formPay(t); },
-  'pay-save': function (el) {
-    return runSave(function () { return savePay(el.dataset.id, el.dataset.pledge); }, 'התשלום נשמר');
-  },
-  'pay-del': function (el) { return delAsk(MSG_DEL_PAY, 'gr_txns', el.dataset.id); },
 
   // ── תכנית ──
   'plan-share': function (el) { planShare(el.dataset.amb); },
@@ -529,7 +525,8 @@ document.addEventListener('input', function (e) {
   if (el.dataset.inp === 'dtp-time') dtInput(el);
   if (el.dataset.inp === 'j-body') { journalBody(el); return; }
   if (el.dataset.inp === 'dx-label') { dxShowAuto(); return; }
-  if (el.dataset.inp === 'pay-so') { soSync(); soClrDraw('t'); }
+  if (el.dataset.inp === 'pay-so') { soPartsDraw(); soSync(); soClrDraw('t'); }
+  if (el.dataset.inp === 'so-part') { soPartSet(el); soClrDraw('t'); }
 });
 
 // Enter בשורת תת-משימה פותח את הבאה — ואינו שומר את הטופס
@@ -548,9 +545,9 @@ document.addEventListener('change', function (e) {
   if (el.dataset.chg === 'j-who') { state.jWho = el.value; state.jArc = false; render(); return; }
   if (el.dataset.chg === 'cards-aff') { state.cards.aff = el.value; cardsRefresh(); return; }
   if (el.dataset.chg === 'cards-pf') { state.cards.pf = el.value; cardsRefresh(); return; }
-  if (el.dataset.chg === 'so-uneq') { soUneqToggle(el.dataset.px); return; }
+  if (el.dataset.chg === 'so-uneq') { soUneqToggle(); soClrDraw('t'); return; }
   if (el.dataset.chg === 'so-free') { soFreeToggle(el.dataset.px); return; }
-  if (el.dataset.chg === 'when-date') { soClrDraw(el.dataset.px); return; }
+  if (el.dataset.chg === 'when-date') { soPartsDraw(); soClrDraw(el.dataset.px); return; }
   // שייכות — בטופס הכרטיס; נשמרת עם השמירה.
   if (el.dataset.chg === 'so-clr') { soClrPick(el); return; }
   if (el.dataset.chg === 'aff-pick') { var ch = el.closest('.chip'); if (ch) ch.classList.toggle('on', el.checked); return; }

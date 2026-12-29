@@ -542,6 +542,7 @@ button.cp-av[aria-expanded="true"]{box-shadow:0 0 0 3px rgba(255,255,255,.35)}
 .so-y{display:block;margin:var(--sp-2) 0;color:var(--text-2)}
 .so-clr .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .so-clr .chip{background:var(--card);justify-content:center;padding-inline:0}
+.so-clr .chip small{display:block;font-size:var(--fs-1);color:var(--text-2)}
 .so-clr .hint{display:block;margin-top:var(--sp-3);font-weight:400}
 /* התחייבות — הפירוט הוא העיקר: הסעיף והסוג בתגיות קטנות, והסטטוס בצד השני · הפירוט גדול ומודגש ·
    פס נגבה מתוך הסכום, ומתחתיו הנגבה והנותר · לחיצה פורשת את התשלומים — «קבלה» של הליבה, תחת כותרת «תשלומים». */
@@ -586,5 +587,6 @@ button.cp-av[aria-expanded="true"]{box-shadow:0 0 0 3px rgba(255,255,255,.35)}
 /* טלפון צר — כפתורי הבחירה מצטמצמים, כדי שארבעה ברוחב אחד ייכנסו */
 @media not all and (min-width:400px){ .seg button{padding-inline:var(--sp-3);font-size:var(--fs-2)} }
 
-/* עריכת תשלום — ההתחייבות, לקריאה בלבד */
-.pay-of{margin:0 0 var(--sp-5);color:var(--text-2);font-size:var(--fs-3)}
+/* פעימות שאינן שוות — שדה לכל פעימה */
+.so-parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--sp-5);margin-top:var(--sp-4)}.so-parts[hidden]{display:none}
+.steps .so-parts .fld.fld{margin-bottom:22px}
