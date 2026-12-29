@@ -439,7 +439,7 @@ select:not([multiple]):not([size]){min-width:0;max-width:100%;-webkit-appearance
 .steps-ft{flex:none;position:sticky;bottom:0;z-index:1;display:flex;justify-content:center;padding:26px 26px calc(20px + env(safe-area-inset-bottom));pointer-events:none;
   background:linear-gradient(transparent,var(--st-page) 60%)}
 .steps-ft.is-end{position:static}
-.steps-ft .btn,.steps-ends .btn{pointer-events:auto;width:auto;min-width:194px;min-height:44px;justify-content:center;border-radius:999px;padding:0 26px;font-size:15px;font-weight:500}
+.steps-ft .btn,.steps-ends .btn{pointer-events:auto;width:auto;min-width:194px;min-height:44px;justify-content:center;border-radius:999px;padding:0 26px;font-size:14.5px;font-weight:400}
 /* השדה — התווית קטנה מעל, הערך גדול, וקו; ריק — התווית בתוכו; חסר — הקו והכיתוב באדום */
 .steps :is(.sf,.fld:not(.chk)):not([hidden]){display:block;position:relative;margin:0 0 40px}
 .steps .sf:has(>.sf-h){margin-bottom:24px}
@@ -482,7 +482,7 @@ select:not([multiple]):not([size]){min-width:0;max-width:100%;-webkit-appearance
 .steps-li:has(small){min-height:66px}.steps-li:has(>i){align-items:center;padding-block:8px}.steps-li:has(>i)>.ico{margin-block:0}
 .steps-li>span{flex:1;min-width:0;overflow-wrap:anywhere}.steps-li b{font-weight:400}.steps-li small{display:block;font-size:13px;line-height:18px;color:var(--text-2)}
 .steps-li em{flex:none;font-style:normal;font-size:15px;color:var(--text-2);font-variant-numeric:tabular-nums}
-.steps-li>.ico{width:22px;height:22px;margin:0 0 12px;margin-inline-end:-8px;color:var(--st-arrow)}.steps-li.is-on b{font-weight:600;color:var(--brand-ink)}
+.steps-li>.ico{width:22px;height:22px;margin:0 0 12px;margin-inline-end:-8px;color:var(--st-arrow);stroke-width:2.3}.steps-li.is-on b{font-weight:600;color:var(--brand-ink)}
 .steps-row{display:block;width:100%;padding:0 0 14px;margin-bottom:26px;border:0;border-bottom:1.5px solid var(--border);background:none;font:inherit;color:var(--text);text-align:start;cursor:pointer}
 .steps-row.is-fixed{cursor:default}.steps-row small{display:block;font-size:13px;line-height:18px;color:var(--text-2)}
 .steps-row b{display:block;font-size:19.5px;font-weight:400;line-height:26px;color:var(--st-val);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
