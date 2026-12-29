@@ -16,11 +16,11 @@ function root() { return document.getElementById('steps'); }
 function list() { return F.cfg.steps(F.d); }
 function cur() { return list()[F.i]; }
 
-// at — 'sum' פותח ישר באישור
+// at — 'sum' פותח ישר באישור, ומספר — בשלב הזה
 function stepsOpen(cfg, d, at) {
   if (root()) return;
   F = { cfg: cfg, d: d, i: 0, back: false, done: false, first: JSON.stringify(d) };
-  if (at === 'sum') { F.i = list().length; F.first = ''; }
+  if (at === 'sum') { F.i = list().length; F.first = ''; } else if (at) F.i = at;
   var el = document.createElement('div');
   el.id = 'steps'; el.className = 'steps';
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', cfg.title);

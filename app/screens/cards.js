@@ -2,7 +2,7 @@
 import { richHTML, richShow } from '../../core/rich.js';
 import { MSG_SAVED_LOCAL, dayToday, readNum } from '../../core/util.js';
 import { pendTag, runSave } from '../../core/sync.js';
-import { amtSet, cardWinHTML, comboDef, comboHTML, esc, methodGridHTML, methodIcon, methodPick as coreMethodPick, openModal, receiptHTML, toast } from '../../core/ui.js';
+import { amtSet, cardWinHTML, comboDef, comboHTML, esc, methodPick as coreMethodPick, openModal, receiptHTML, toast } from '../../core/ui.js';
 import { MSG_NO_PHONE, MSG_PHONE_IL, MSG_PHONE_NUM, MSG_PHONE_PRE, MSG_NEED_PLEDGE_PICK } from '../constants.js';
 import { LK_AFFIL, LK_AMBASSADOR, LK_METHOD, LK_PTYPE, LK_SECTION, METHOD_SO, MSG_AMOUNT_POSITIVE, MSG_PICK_AMB, MSG_PICK_SEC,
          MSG_PLEDGE_NO_AMB, MSG_NEED_NAME, MSG_PICK_DATE, MSG_PICK_TYPE, MSG_PICK_VALID_MONTH, MSG_SO_COUNT, MSG_SO_FIRST,
@@ -14,7 +14,7 @@ import { bar } from '../../core/chart.js';
 import { snapShare } from '../../core/snap.js';
 import { stepsBad, stepsDay, stepsField, stepsList, stepsOpen, stepsQuit } from '../../core/steps.js';
 import { datePairHTML, dpSet, hebFull } from '../../core/datepair.js';
-import { phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa } from '../domain.js';
+import { payIcon, payMethodsHTML, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa } from '../domain.js';
 import { $, checked, collectedForPledge, dmyDate, donorById, donorLeft, donorMatches, donorPaid,
          donorTotal, emptyBox, emptyHint, gSortPledges, gSortTxns, ils, initials, insert, leftForPledge,
          lookupLabels, monthAmount, nullable, pendRowKey, pledgeById, pledgeStatus, pledgesOfDonor, selectHTML,
@@ -193,7 +193,7 @@ function tlRowsHTML(rows) {
     var t = x.t, p = pledgeById(t.pledge_client_id) || {}, own = (t.txn_month || '') === x.m;
     return { date: own ? t.txn_date || t.txn_month : x.m, dateText: own ? txnWhen(t) : monthLabel(x.m), n: x.v || t.amount,
       who: esc([p.pledge_type || '—', p.detail].filter(Boolean).join(' · ')) + pendTag(pendRowKey('gr_txns', t.client_id)),
-      ico: icon(methodIcon(t.method)), method: t.method || '—',
+      ico: icon(payIcon(t.method)), method: t.method || '—',
       sub: [txnSoLabel(t), t.note].filter(Boolean).map(esc).join(' · '),
       tag: clearedTag(t) + (t.not_initiated ? '<span class="rc-tag">לא בתכנית הגיוס</span>' : ''),
       muted: txnMuted(t), act: 'pay-edit', id: t.client_id };
@@ -291,7 +291,7 @@ function paysHTML(tx, img) {
   return '<div class="rc-list pl-pays">' + receiptHTML(tx.map(function (t) {
     var tags = clearedTag(t) + (t.not_initiated ? '<span class="rc-tag">לא בתכנית הגיוס</span>' : '');
     return { date: t.txn_date || t.txn_month, dateText: txnWhen(t), n: txnPaid(t) || t.amount,
-      who: icon(methodIcon(t.method)) + esc(t.method || '—') + pendTag(pendRowKey('gr_txns', t.client_id)),
+      who: icon(payIcon(t.method)) + esc(t.method || '—') + pendTag(pendRowKey('gr_txns', t.client_id)),
       sub: [txnSoLabel(t), t.note].filter(Boolean).map(esc).join(' · '), tag: tags, muted: txnMuted(t),
       act: img ? '' : 'pay-edit', id: t.client_id };
   })) + '</div>';
@@ -547,7 +547,8 @@ function saveDonor(id) {
 
 // ── התחייבות ──
 // השגריר חובה — נלקח מהכרטיס וניתן לשינוי; תרומה חד-פעמית — התחייבות ותשלום מלא באותה שמירה.
-function formPledge(p, donorId) {
+// pay — נפתח מהוספת תשלום: אחרי השמירה ממשיכים לתשלום על ההתחייבות החדשה, ולכן בלי «תשלום מיידי»
+function formPledge(p, donorId, pay) {
   var d = donorById(p ? p.donor_client_id : donorId);
   if (!d) return;
   // הטופס צפוף: סעיף · סוג · שגריר בשורה אחת, פירוט (רוב השורה) וסכום צר בשורה; בלי שדה הערה — הפירוט הוא המקום.
@@ -561,7 +562,7 @@ function formPledge(p, donorId) {
       '<label class="fld"><span>סכום</span><input class="inp" data-amt id="p-amount" inputmode="decimal" value="' + esc(p && +p.amount ? p.amount : '') + '"></label>' +
     '</div>';
   // חודש · תאריך · אמצעי — של התשלום שנרשם עם ההתחייבות; מוצגים רק כשמסמנים.
-  if (!p) body += '<label class="fld chk"><input type="checkbox" id="p-now" data-chg="p-now"><span>הוספת תשלום מיידי</span></label>' +
+  if (!p && !pay) body += '<label class="fld chk"><input type="checkbox" id="p-now" data-chg="p-now"><span>הוספת תשלום מיידי</span></label>' +
     '<div id="p-now-box" class="p-now-box" hidden><div class="f2 f2-tight">' + whenHTML('p', null) + '</div>' +
     methodPickHTML('p', '') +
     // הו״ק — כמו בטופס התשלום: פעימות, והסכום לפעימה נגזר מסכום ההתחייבות.
@@ -575,7 +576,7 @@ function formPledge(p, donorId) {
   openModal((p ? TTL_PLEDGE_EDIT : TTL_PLEDGE_NEW) + d.name, body,
     '<button class="btn ghost" data-act="modal-close">ביטול</button>' +
     (p ? '<button class="btn danger" data-act="pledge-del" data-id="' + esc(p.client_id) + '">מחיקה</button>' : '') +
-    '<button class="btn" data-act="pledge-save" data-id="' + esc(p ? p.client_id : '') + '" data-donor="' + esc(d.client_id) + '" data-ksave>' + icon('save') + 'שמירה</button>');
+    '<button class="btn" data-act="pledge-save" data-id="' + esc(p ? p.client_id : '') + '" data-donor="' + esc(d.client_id) + '"' + (pay ? ' data-pay="1"' : '') + ' data-ksave>' + (pay ? 'המשך לתשלום' : icon('save') + 'שמירה') + '</button>');
 }
 
 function savePledge(id, donorId) {
@@ -655,12 +656,11 @@ function readCleared(px, month, method, n) {
   return { cleared: p.length === soMonths(t).length, cleared_months: p };
 }
 
-// אמצעי התשלום — הרשת של הליבה (methodGridHTML); הערך בשדה הנסתר <px>-method, והקוראים נשארים val().
+// אמצעי התשלום — הרשת של הליבה (payMethodsHTML); הערך בשדה הנסתר <px>-method, והקוראים נשארים val().
 function methodPickHTML(px, cur) {
   return '<div class="fld"><span id="' + px + '-method-lbl">אמצעי</span>' +
     '<input type="hidden" id="' + px + '-method" value="' + esc(cur || '') + '">' +
-    methodGridHTML({ target: px + '-method', list: lookupLabels(LK_METHOD), cur: cur, label: 'אמצעי',
-      ico: function (l) { return icon(methodIcon(l)); } }) + '</div>';
+    payMethodsHTML(px + '-method', cur, lookupLabels(LK_METHOD)) + '</div>';
 }
 // בחירה — בליבה; ומה שתלוי באמצעי כאן: הו״ק פותח פעימות.
 function methodPick(el) {
@@ -823,7 +823,7 @@ function savePay(id, pledgeId) {
 // ── תשלום חדש — בשלבים, כמו בבנק (core/steps.js): לאיזו התחייבות ⟵ איך שולם ⟵ פרטי התשלום ⟵ אישור ──
 // d: donor · pledge (הנבחרת) · fixed (נפתח מהתחייבות — בלי שלב הבחירה) · method · t (השדות כשורת תשלום, כדי שחזרה לעמוד תמלא אותם)
 function payPledgeName(p) { return p.detail || p.pledge_type || p.section || '—'; }
-var PAY_NEW = '__new', PAY_NOW = '__now';
+var PAY_NEW = '__new';
 var ST_PLEDGE = {
   title: 'לאיזו התחייבות?',
   html: function (d) {
@@ -831,15 +831,10 @@ var ST_PLEDGE = {
       var left = leftForPledge(p);
       return { id: p.client_id, name: payPledgeName(p), sub: [p.pledge_type, p.section].filter(function (x) { return x && x !== payPledgeName(p); }).join(' · '),
         end: left > 0 ? 'נותר ' + ils(left) : p.amount > 0 ? 'שולם במלואו' : '', on: p.client_id === d.pledge };
-    }) }, { h: 'התחייבות חדשה', rows: [{ id: PAY_NEW, name: 'התחייבות חדשה' }, { id: PAY_NOW, name: 'התחייבות חדשה עם תשלום מיידי' }] }]);
+    }) }, { rows: [{ id: PAY_NEW, name: 'התחייבות חדשה' }] }]);
   },
   pick: function (d, id) {
-    if (id === PAY_NEW || id === PAY_NOW) {
-      stepsQuit();
-      formPledge(null, d.donor);
-      if (id === PAY_NOW) { var c = $('#p-now'), b = $('#p-now-box'); if (c) c.checked = true; if (b) b.hidden = false; }
-      return false;
-    }
+    if (id === PAY_NEW) { stepsQuit(); formPledge(null, d.donor, true); return false; }
     if (!(pledgeById(id) || {}).ambassador) { toast(MSG_PLEDGE_NO_AMB, null, 'warn'); return false; }
     if (d.pledge !== id) { d.pledge = id; if (d.t && d.t.method !== METHOD_SO) d.t.amount = leftForPledge(pledgeById(id)) || ''; }
   },
@@ -851,7 +846,7 @@ var ST_HOW = {
   title: 'איך שולם?', to: 'לאמצעי התשלום',
   html: function (d) {
     return '<input type="hidden" id="t-method" value="' + esc(d.method) + '">' +
-      methodGridHTML({ target: 't-method', list: lookupLabels(LK_METHOD), cur: d.method, label: 'אמצעי', ico: function (l) { return icon(methodIcon(l)); } });
+      payMethodsHTML('t-method', d.method, lookupLabels(LK_METHOD));
   },
   read: function (d) { d.method = val('t-method'); },
   chip: function (d) { return d.method; },
@@ -903,10 +898,12 @@ var PAY = {
 function payNew(donorId, pledgeId) {
   var p = pledgeId ? pledgeById(pledgeId) : null;
   if (pledgeId && !p) return;
-  if (!p && !pledgesOfDonor(donorId).length) { formPledge(null, donorId); return; }
+  if (!p && !pledgesOfDonor(donorId).length) { formPledge(null, donorId, true); return; }
   if (p && !p.ambassador) { toast(MSG_PLEDGE_NO_AMB, null, 'warn'); return; }
   stepsOpen(PAY, { donor: p ? p.donor_client_id : donorId, pledge: p ? p.client_id : '', fixed: !!p, method: '', t: null });
 }
+// אחרי התחייבות חדשה שנפתחה מהוספת תשלום — ממשיכים ל«איך שולם?», והיא כבר נבחרת
+function payAfter(p) { stepsOpen(PAY, { donor: p.donor_client_id, pledge: p.client_id, fixed: false, method: '', t: null }, 1); }
 
-export { cardDial, cardNoteSave, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, datesToggle, dxShowAuto, dxShowFree, cardRowsHTML, cardShare, formDonor, methodPick, payNew, formPay, formPledge, pSoSync, saveDonor, savePay, savePledge, soClrDraw, soClrPick, soFreeToggle, soSync, soUneqToggle, viewCards };
+export { cardDial, cardNoteSave, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, datesToggle, dxShowAuto, dxShowFree, cardRowsHTML, cardShare, formDonor, methodPick, payAfter, payNew, formPay, formPledge, pSoSync, saveDonor, savePay, savePledge, soClrDraw, soClrPick, soFreeToggle, soSync, soUneqToggle, viewCards };
 
