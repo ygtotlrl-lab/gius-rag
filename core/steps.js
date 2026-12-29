@@ -31,7 +31,6 @@ function stepsOpen(cfg, d, at) {
   document.addEventListener('keydown', onKey, true);
   el.addEventListener('input', badClear);
   // תאריך שנבחר מעביר איתו את החודש (האפליקציה, באותו אירוע) — הכיתוב של שניהם מתעדכן אחריה
-  el.addEventListener('change', function () { setTimeout(function () { el.querySelectorAll('.sf-date input').forEach(dateText); }, 0); });
   if (window.visualViewport) { visualViewport.addEventListener('resize', fit); fit(); }
   paint(1);
 }
@@ -80,6 +79,7 @@ function paint(dir) {
 }
 // השדות בצורת הבנק: סכום — ה-₪ צמוד למספר ו-✕ לניקוי; תאריך — «היום, 28.12.26», וחודש — «דצמבר 2026», ולוח בקצה, והבורר של המכשיר נפתח בלחיצה
 function dress(el) {
+  if (!el.dataset.dressed) { el.dataset.dressed = '1'; el.addEventListener('change', function () { setTimeout(function () { el.querySelectorAll('.sf-date input').forEach(dateText); }, 0); }); }
   el.querySelectorAll('input[data-amt]').forEach(function (i) {
     var w = document.createElement('span'); w.className = 'sf-amt';
     i.replaceWith(w); w.appendChild(i);
@@ -101,6 +101,10 @@ function stepsDay(iso) {
   var t = +p[0] === n.getFullYear() && +p[1] === n.getMonth() + 1 && +p[2] === n.getDate();
   return (t ? MSG_ST.today + ', ' : '') + p[2] + '.' + p[1] + '.' + p[0].slice(2);
 }
+
+// אותם שדות בחלון (עריכה) — html של stepsField בתוך stepsForm, ואחרי שהחלון נפתח — stepsDress
+function stepsForm(html) { return '<div class="steps is-in">' + html + '</div>'; }
+function stepsDress(box) { var el = box && box.querySelector('.steps.is-in'); if (el) { dress(el); amtSync(el); } }
 
 // ── אבני הבניין של העמודים ──
 // שדה — התווית מעל, והערך גדול על קו; שדה טקסט ריק (placeholder=" ") — התווית בתוכו; hint — שורה קטנה מתחת לקו; type=search — חיפוש ברשימה שמתחתיו, בקו העבה של רשימה נפתחת
@@ -224,4 +228,4 @@ var STEPS_ACTIONS = {
 // בחירה שנעשתה מחוץ לעמוד — בחלון שנפתח מעליו; false — אין מסך פתוח
 function stepsPick(id) { if (!root()) return false; stepPick(id); return true; }
 
-export { stepsPick, STEPS_ACTIONS, stepsBad, stepsDay, stepsFaces, stepsField, stepsList, stepsOpen, stepsQuit };
+export { stepsPick, stepsForm, stepsDress, STEPS_ACTIONS, stepsBad, stepsDay, stepsFaces, stepsField, stepsList, stepsOpen, stepsQuit };

@@ -55,7 +55,9 @@ var PATHS = {
   cash:     '<rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="12" cy="12" r="2.4"/><path d="M6.5 10v4M17.5 10v4"/>',
   cheque:   '<rect x="3" y="6.5" width="18" height="11" rx="2"/><path d="M6.5 14.5c1.2-1.8 2.3-1.8 3 0s1.8 1.8 3 0"/><path d="M14.5 10.5h3.5"/>',
   phone:    '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/>',
+  date:     '<path d="M5.4 4.5H3.2a.7.7 0 0 0-.7.7v15.6a.7.7 0 0 0 .7.7h13.3a5 5 0 0 0 5-5V5.2a.7.7 0 0 0-.7-.7h-4M7.1 4.5h7.3M2.5 9.5h19M7.1 2.3v4M16.8 2.3v4"/>',
   repeat:   '<path d="M17 4l3 3-3 3"/><path d="M20 7H9a5 5 0 0 0-5 5"/><path d="M7 20l-3-3 3-3"/><path d="M4 17h11a5 5 0 0 0 5-5"/>',
+  mandate:  '<path d="M14 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3.5V8h4.5M9 14l2.2 2.2L15.2 12"/>',
   check:    '<path d="M5.5 12.5l4.2 4.2L18.5 8"/>',
   dots:     '<circle cx="12" cy="5.5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="18.5" r="1.3"/>',
   // מלווה חיצוני — באמצעי התשלום
@@ -76,7 +78,7 @@ var PATHS = {
 // הצייר — core/icons.js, גוף אחד בכולן; כאן רק הסט.
 var icon = iconSet(PATHS);
 shellIcon('close', icon('close')); // ✕ של המעטפת והליבה — מהסט של האפליקציה
-shellIcon('date', icon('calendar')); // בורר התאריך הכפול (core/datepair.js)
+shellIcon('date', icon('date')); // בורר התאריך הכפול (core/datepair.js)
 ['prev', 'next'].forEach(function (n) { shellIcon(n, icon(n)); }); // הרישום בשלבים (core/steps.js)
 shellIcon('refresh', icon('refresh')); // באנר העדכון
 shellIcon('share', icon('share')); // ייצוא התמונה (core/snap.js)

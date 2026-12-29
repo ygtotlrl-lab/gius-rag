@@ -9,7 +9,7 @@ import { MIRROR, mirrorSave } from '../core/mirror.js';
 import { logAction } from '../core/log.js';
 import { comboDef, comboHTML, comboSet, esc, lookupList, methodIcon, payMethodsHTML, pullRender, shellBare, toast } from '../core/ui.js';
 import { DONOR_NEW_LABEL, DONOR_NO_PHONE, EPS, KV_TABLE, LISTS,
-         LK_METHOD, METHOD_SO, PAY_OTHER, MSG_DONOR_CREATED, MSG_NEED_NAME, STAGES, TABLES } from './constants.js';
+         LK_METHOD, isSoMethod, PAY_OTHER, MSG_DONOR_CREATED, MSG_NEED_NAME, STAGES, TABLES } from './constants.js';
 import { S, shell, state } from './state.js';
 import { icon } from './icons.js';
 
@@ -537,7 +537,7 @@ function monthTxns(m) {
 }
 
 // ── הו״ק ──
-function isSo(t) { return +t.installments > 1 || t.method === METHOD_SO; }
+function isSo(t) { return +t.installments > 1 || isSoMethod(t.method); }
 // החודשים של ההוראה — חודש לכל פעימה מהחודש שבו נרשמה, גם מעבר לסוף השנה; וללא הגבלה — עד סוף השנה הלועזית.
 function soMonths(t) {
   var m = t.txn_month, n = +t.installments > 1 ? +t.installments : 0, out = [];
@@ -578,7 +578,7 @@ function monthAmount(t, m) {
 // ללא הגבלה — הו״ק בלי פעימות: הסכום לחודש.
 function txnSoLabel(t) {
   var n = +t.installments || 0;
-  if (!(n > 1)) return t.method === METHOD_SO ? 'ללא הגבלה · ' + ils(num(t.amount)) + ' לחודש' : '';
+  if (!(n > 1)) return isSoMethod(t.method) ? 'ללא הגבלה · ' + ils(num(t.amount)) + ' לחודש' : '';
   return +t.first_installment > 0 ? n + ' פעימות · ראשונה ' + ils(num(t.first_installment)) : n + ' × ' + ils(monthAmount(t));
 }
 
