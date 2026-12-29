@@ -26,7 +26,7 @@ import { motionHeld, motionLeft } from './motion.js';
 import { viewDash } from './screens/dash.js';
 import { journalBody, journalShare, viewJournal } from './screens/journal.js';
 import { DATEPAIR_ACTIONS } from '../core/datepair.js';
-import { cardDial, cardNoteSave, datesToggle, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, dxShowAuto, dxShowFree, cardRowsHTML, cardShare, formDonor, methodPick, payAfter, payNew, formPay, formPledge, pSoSync, saveDonor, savePay, savePledge, soSync,
+import { cardDial, cardNoteSave, datesToggle, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, dxShowAuto, dxShowFree, cardRowsHTML, cardShare, formDonor, methodPick, payAfter, payNew, formPay, formPledge, saveDonor, savePay, savePledge, soSync,
          soClrDraw, soClrPick, soFreeToggle, soUneqToggle, viewCards } from './screens/cards.js';
 import { formPlan, formSuggest, planShare, savePlan, saveSuggest, viewPlan } from './screens/plan.js';
 import { dtClear, dtDay, dtDone, dtDow, dtInput, dtMon, dtToggle, formTask, saveTask, subAdd, subEdDot, subRm, taskStep, taskSubToggle, tasksBodyHTML, tasksShare, tasksStarRefresh, tasksStarred, viewTasks } from './screens/tasks.js';
@@ -530,7 +530,6 @@ document.addEventListener('input', function (e) {
   if (el.dataset.inp === 'j-body') { journalBody(el); return; }
   if (el.dataset.inp === 'dx-label') { dxShowAuto(); return; }
   if (el.dataset.inp === 'pay-so') { soSync(); soClrDraw('t'); }
-  if (el.dataset.inp === 'p-so' || el.id === 'p-amount') { pSoSync(); soClrDraw('p'); }
 });
 
 // Enter בשורת תת-משימה פותח את הבאה — ואינו שומר את הטופס
@@ -549,7 +548,6 @@ document.addEventListener('change', function (e) {
   if (el.dataset.chg === 'j-who') { state.jWho = el.value; state.jArc = false; render(); return; }
   if (el.dataset.chg === 'cards-aff') { state.cards.aff = el.value; cardsRefresh(); return; }
   if (el.dataset.chg === 'cards-pf') { state.cards.pf = el.value; cardsRefresh(); return; }
-  if (el.dataset.chg === 'p-now') { var nb = $('#p-now-box'); if (nb) nb.hidden = !el.checked; return; }
   // תאריך שנבחר מעביר את החודש אחריו — שני שדות שסותרים זה את זה היו נשמרים בשקט.
   if (el.dataset.chg === 'so-uneq') { soUneqToggle(el.dataset.px); return; }
   if (el.dataset.chg === 'so-free') { soFreeToggle(el.dataset.px); return; }

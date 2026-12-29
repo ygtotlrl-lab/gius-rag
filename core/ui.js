@@ -919,14 +919,14 @@ function receiptHTML(items) {
 // אמצעי תשלום או אופן — רשת אחת: עיגול ובו אייקון האמצעי, והשם מתחתיו; לחיצה על הנבחר מבטלת.
 // הערך בשדה נסתר שהאפליקציה מחזיקה (target); הליבה בונה ומסמנת, והאפליקציה מחליטה מה תלוי בבחירה.
 // האייקון נגזר מהשם במפה אחת — מילה בשם; שם שאינו מוכר — אייקון כללי. השמות — בסט של כל אפליקציה שמשתמשת ברשת.
-var METHOD_ICONS = [[/אשראי/, 'credit'], [/העברה|בנק/, 'bank'], [/מזומן/, 'cash'], [/צ׳ק|צ'ק|צק/, 'cheque'],
+var METHOD_ICONS = [[/אשראי|דיירקט/, 'credit'], [/העברה|בנק/, 'bank'], [/מזומן/, 'cash'], [/צ׳ק|צ'ק|צק/, 'cheque'],
   [/ביט|פייבוקס/, 'phone'], [/הו״ק|הו"ק|קבע/, 'repeat']];
 function methodIcon(m) {
   m = String(m || '');
   for (var i = 0; i < METHOD_ICONS.length; i++) if (METHOD_ICONS[i][0].test(m)) return METHOD_ICONS[i][1];
   return 'cards';
 }
-// o: target (מזהה השדה הנסתר) · list (השמות, בסדר) · cur · ico (שם ⟵ ציור האייקון) · label
+// o: target (מזהה השדה הנסתר) · list (השמות, בסדר) · cur · ico (שם ⟵ ציור האייקון) · label · name (שם ⟵ השם המוצג, כשהוא קצר מהנשמר)
 // ערך שנרשם ואינו ברשימה נשאר בבורר.
 function methodGridHTML(o) {
   var list = (o.list || []).slice(), cur = o.cur || '';
@@ -935,8 +935,19 @@ function methodGridHTML(o) {
     var on = l === cur;
     return '<button type="button" class="mp' + (on ? ' is-on' : '') + '" role="radio" aria-checked="' + on +
       '" data-act="method-pick" data-target="' + esc(o.target) + '" data-val="' + esc(l) + '">' +
-      '<span class="mp-ic">' + o.ico(l) + '</span><span>' + esc(l) + '</span></button>';
+      '<span class="mp-ic">' + o.ico(l) + '</span><span>' + esc(o.name ? o.name(l) : l) + '</span></button>';
   }).join('') + '</div>';
+}
+// אמצעי התשלום — אותם שישה, באותו סדר ובאותו נוסח, בכל אפליקציה שרושמת תשלום; ומה שמיוחד לאפליקציה (extra) — מתחתיהם, תחת «בדרך אחרת»
+var PAY_METHODS = ['העברה בנקאית', 'צ׳ק', 'ביט ופייבוקס', 'מזומן', 'אשראי', 'הו״ק'];
+function payExtra(list) { return (list || []).filter(function (x) { return PAY_METHODS.indexOf(x) < 0; }); }
+// o: כמו ב-methodGridHTML, ו-extra במקום list
+function payMethodsHTML(o) {
+  var x = payExtra(o.extra), cur = o.cur || '';
+  if (cur && PAY_METHODS.indexOf(cur) < 0 && x.indexOf(cur) < 0) x.push(cur);
+  var grid = function (l, c, lab) { return methodGridHTML({ target: o.target, list: l, cur: c, label: lab, ico: o.ico, name: o.name }); };
+  return grid(PAY_METHODS, PAY_METHODS.indexOf(cur) < 0 ? '' : cur, 'אמצעי תשלום') +
+    (x.length ? '<h4 class="mp-h">בדרך אחרת</h4>' + grid(x, x.indexOf(cur) < 0 ? '' : cur, 'בדרך אחרת') : '');
 }
 // בחירה — מעדכנת את השדה הנסתר ואת הסימון, ומחזירה את השדה; האפליקציה ממשיכה ממנו.
 function methodPick(el) {
@@ -1112,5 +1123,5 @@ function centerLetters() {
 export { appVersionHTML, actRun, actWire, alertClose, alertHide, alertShow, amtFmt, amtSet, amtSync, ask, busy, cardWinHTML, centerLetters, closeAsk, closeModal, comboDef, comboFocus,
          comboHTML, comboInput, comboMake, comboMore, comboPick, comboSet, comboValue, dragCancel,
          dragDef, dragDown, goTake, dragMove, dragOrder, dragUp, esc, ksKey, lookupDragApply, lookupList,
-         lookupSeed, lsToast, methodGridHTML, methodIcon, methodPick, modalDismiss, openModal, pullRender,
+         lookupSeed, lsToast, PAY_METHODS, payExtra, payMethodsHTML, methodGridHTML, methodIcon, methodPick, modalDismiss, openModal, pullRender,
          receiptHTML, scrollKeep, scrollPut, shellBare, swApply, swHideUpdate, swShowUpdate, toast, uiHold, uiNoDialog };

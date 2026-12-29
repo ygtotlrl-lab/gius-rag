@@ -221,4 +221,7 @@ var STEPS_ACTIONS = {
   'step-clear': function (el) { var i = el.parentElement.querySelector('input'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); }
 };
 
-export { STEPS_ACTIONS, stepsBad, stepsDay, stepsFaces, stepsField, stepsList, stepsOpen, stepsQuit };
+// בחירה שנעשתה מחוץ לעמוד — בחלון שנפתח מעליו; false — אין מסך פתוח
+function stepsPick(id) { if (!root()) return false; stepPick(id); return true; }
+
+export { stepsPick, STEPS_ACTIONS, stepsBad, stepsDay, stepsFaces, stepsField, stepsList, stepsOpen, stepsQuit };

@@ -4,7 +4,7 @@ import { MSG_SAVED_LOCAL, dayToday, readNum } from '../../core/util.js';
 import { pendTag, runSave } from '../../core/sync.js';
 import { amtSet, cardWinHTML, comboDef, comboHTML, esc, methodPick as coreMethodPick, openModal, receiptHTML, toast } from '../../core/ui.js';
 import { MSG_NO_PHONE, MSG_PHONE_IL, MSG_PHONE_NUM, MSG_PHONE_PRE, MSG_NEED_PLEDGE_PICK } from '../constants.js';
-import { LK_AFFIL, LK_AMBASSADOR, LK_METHOD, LK_PTYPE, LK_SECTION, METHOD_SO, MSG_AMOUNT_POSITIVE, MSG_PICK_AMB, MSG_PICK_SEC,
+import { LK_AFFIL, LK_AMBASSADOR, LK_PTYPE, LK_SECTION, METHOD_SO, MSG_AMOUNT_POSITIVE, MSG_PICK_AMB, MSG_PICK_SEC,
          MSG_PLEDGE_NO_AMB, MSG_NEED_NAME, MSG_PICK_DATE, MSG_PICK_TYPE, MSG_PICK_VALID_MONTH, MSG_SO_COUNT, MSG_SO_FIRST,
          MSG_SO_FIRST_OVER, TTL_DONOR_EDIT, TTL_DONOR_NEW, TTL_PAY_EDIT, TTL_PLEDGE_EDIT, TTL_PLEDGE_NEW } from '../constants.js';
 import { state } from '../state.js';
@@ -12,9 +12,9 @@ import { icon } from '../icons.js';
 import { contactBandHTML } from '../band.js';
 import { bar } from '../../core/chart.js';
 import { snapShare } from '../../core/snap.js';
-import { stepsBad, stepsDay, stepsField, stepsList, stepsOpen, stepsQuit } from '../../core/steps.js';
+import { stepsBad, stepsDay, stepsField, stepsList, stepsOpen, stepsPick } from '../../core/steps.js';
 import { datePairHTML, dpSet, hebFull } from '../../core/datepair.js';
-import { payIcon, payMethodsHTML, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa } from '../domain.js';
+import { payIcon, payGridHTML, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa } from '../domain.js';
 import { $, checked, collectedForPledge, dmyDate, donorById, donorLeft, donorMatches, donorPaid,
          donorTotal, emptyBox, emptyHint, gSortPledges, gSortTxns, ils, initials, insert, leftForPledge,
          lookupLabels, monthAmount, nullable, pendRowKey, pledgeById, pledgeStatus, pledgesOfDonor, selectHTML,
@@ -547,7 +547,7 @@ function saveDonor(id) {
 
 // ── התחייבות ──
 // השגריר חובה — נלקח מהכרטיס וניתן לשינוי; תרומה חד-פעמית — התחייבות ותשלום מלא באותה שמירה.
-// pay — נפתח מהוספת תשלום: אחרי השמירה ממשיכים לתשלום על ההתחייבות החדשה, ולכן בלי «תשלום מיידי»
+// pay — נפתח מהוספת תשלום: אחרי השמירה ממשיכים לתשלום על ההתחייבות החדשה
 function formPledge(p, donorId, pay) {
   var d = donorById(p ? p.donor_client_id : donorId);
   if (!d) return;
@@ -561,18 +561,6 @@ function formPledge(p, donorId, pay) {
       '<label class="fld"><span>פירוט</span><input class="inp" id="p-detail" value="' + esc(p ? p.detail || '' : '') + '"></label>' +
       '<label class="fld"><span>סכום</span><input class="inp" data-amt id="p-amount" inputmode="decimal" value="' + esc(p && +p.amount ? p.amount : '') + '"></label>' +
     '</div>';
-  // חודש · תאריך · אמצעי — של התשלום שנרשם עם ההתחייבות; מוצגים רק כשמסמנים.
-  if (!p && !pay) body += '<label class="fld chk"><input type="checkbox" id="p-now" data-chg="p-now"><span>הוספת תשלום מיידי</span></label>' +
-    '<div id="p-now-box" class="p-now-box" hidden><div class="f2 f2-tight">' + whenHTML('p', null) + '</div>' +
-    methodPickHTML('p', '') +
-    // הו״ק — כמו בטופס התשלום: פעימות, והסכום לפעימה נגזר מסכום ההתחייבות.
-    '<div class="hidden" id="p-so"><div id="p-so-lim"><div class="f2 f2-tight">' +
-      '<label class="fld"><span>פעימות *</span><input class="inp" id="p-so-n" inputmode="numeric" data-inp="p-so"></label>' +
-      '<label class="fld" id="p-so-per"><span>סכום לפעימה</span><input class="inp" id="p-so-amt" data-amt readonly tabindex="-1"></label>' +
-      '<label class="fld" id="p-so-first-box" hidden><span>הפעימה הראשונה *</span><input class="inp" data-amt id="p-so-first" inputmode="decimal"></label>' +
-    '</div>' + uneqHTML('p', false) + '</div>' + freeHTML('p', false) + '</div>' +
-    soClrHTML('p') + '<div class="chk-row">' + clearedHTML('p', false) +
-    noInitHTML('p', false) + '</div></div>';
   openModal((p ? TTL_PLEDGE_EDIT : TTL_PLEDGE_NEW) + d.name, body,
     '<button class="btn ghost" data-act="modal-close">ביטול</button>' +
     (p ? '<button class="btn danger" data-act="pledge-del" data-id="' + esc(p.client_id) + '">מחיקה</button>' : '') +
@@ -584,30 +572,13 @@ function savePledge(id, donorId) {
   // הקטגוריה חובה — ממנה הדשבורד והתכנית משייכים את התשלומים
   if (!val('p-section')) { toast(MSG_PICK_SEC, null, 'warn'); return; }
   if (!type) { toast(MSG_PICK_TYPE, null, 'warn'); return; }
-  // הסכום רשות — יש מי שמתחייב בלי סכום; ריק נשמר 0. תשלום מיידי — רק עם סכום.
+  // הסכום רשות — יש מי שמתחייב בלי סכום; ריק נשמר 0.
   if (amount < 0) { toast(MSG_AMOUNT_POSITIVE, null, 'warn'); return; }
   if (!val('p-amb')) { toast(MSG_PICK_AMB, null, 'warn'); return; }
   var row = { section: nullable(val('p-section')), pledge_type: type, detail: nullable(val('p-detail')),
               ambassador: nullable(val('p-amb')), amount: amount };
   if (id) return update('gr_pledges', id, row);
-  var now = checked('p-now');
-  if (now && !(amount > 0)) { toast(MSG_AMOUNT_POSITIVE, null, 'warn'); return; }
-  var when = now ? readWhen('p') : null;
-  if (now && !when) return;
-  var noInit = now && checked('p-noinit'), method = now ? nullable(val('p-method')) : null, n = null, first = null;
-  if (method === METHOD_SO && !checked('p-so-free')) {
-    n = readNum($('#p-so-n'), 0);
-    if (!(n >= 2 && n === Math.floor(n))) { toast(MSG_SO_COUNT, null, 'warn'); return; }
-    first = readFirst('p', amount);
-    if (first === false) return;
-  }
-  var clr = now ? readCleared('p', when.txn_month, method, n) : {};
-  return insert('gr_pledges', Object.assign({}, row, { donor_client_id: donorId })).then(function (p) {
-    if (!now) return p;
-    return insert('gr_txns', { donor_client_id: donorId, pledge_client_id: p.client_id, amount: amount,
-                              txn_month: when.txn_month, txn_date: when.txn_date, method: method, installments: n,
-                              first_installment: first, cleared: clr.cleared, cleared_months: clr.cleared_months, not_initiated: noInit });
-  });
+  return insert('gr_pledges', Object.assign({}, row, { donor_client_id: donorId }));
 }
 
 // «תשלום לא יזום» — תיבת סימון בטופס התשלום, כבויה כברירה: כל תשלום נספר בדשבורד, ורק מה שסומן אינו נספר.
@@ -656,18 +627,17 @@ function readCleared(px, month, method, n) {
   return { cleared: p.length === soMonths(t).length, cleared_months: p };
 }
 
-// אמצעי התשלום — הרשת של הליבה (payMethodsHTML); הערך בשדה הנסתר <px>-method, והקוראים נשארים val().
+// אמצעי התשלום — הרשת של הליבה (payGridHTML); הערך בשדה הנסתר <px>-method, והקוראים נשארים val().
 function methodPickHTML(px, cur) {
   return '<div class="fld"><span id="' + px + '-method-lbl">אמצעי</span>' +
     '<input type="hidden" id="' + px + '-method" value="' + esc(cur || '') + '">' +
-    payMethodsHTML(px + '-method', cur, lookupLabels(LK_METHOD)) + '</div>';
+    payGridHTML(px + '-method', cur) + '</div>';
 }
 // בחירה — בליבה; ומה שתלוי באמצעי כאן: הו״ק פותח פעימות.
 function methodPick(el) {
   var h = coreMethodPick(el);
   if (!h) return;
-  if (h.id === 't-method') soToggle(h.value);
-  else pSoToggle(h.value);
+  soToggle(h.value);
   soClrDraw(h.id.split('-')[0]);
 }
 
@@ -745,23 +715,12 @@ function soToggle(method) {
   if (on) soSync();
 }
 
-// מתג «הפעימות אינן שוות» — בשני הטפסים.
+// מתג «הפעימות אינן שוות».
 function soUneqToggle(px) {
   var on = checked(px + '-so-uneq'), per = $('#' + px + '-so-per'), fb = $('#' + px + '-so-first-box');
   if (per) per.hidden = on;
   if (fb) fb.hidden = !on;
   if (px === 't') { var a = $('#t-amount'); if (a) a.readOnly = !on; if (!on) soSync(); }
-}
-
-// התשלום המיידי שבטופס ההתחייבות — הו״ק פותח את הפעימות, והסכום לפעימה = סכום ההתחייבות ÷ הפעימות.
-function pSoSync() {
-  var n = readNum($('#p-so-n'), 0), a = readNum($('#p-amount'), 0), o = $('#p-so-amt');
-  if (o) amtSet(o, n > 0 && a > 0 ? Math.round(a / n * 100) / 100 : '');
-}
-function pSoToggle(method) {
-  var box = $('#p-so');
-  if (box) box.classList.toggle('hidden', method !== METHOD_SO);
-  pSoSync();
 }
 
 // עריכת תשלום — חלון; תשלום חדש — בשלבים (payNew).
@@ -834,7 +793,7 @@ var ST_PLEDGE = {
     }) }, { rows: [{ id: PAY_NEW, name: 'התחייבות חדשה' }] }]);
   },
   pick: function (d, id) {
-    if (id === PAY_NEW) { stepsQuit(); formPledge(null, d.donor, true); return false; }
+    if (id === PAY_NEW) { formPledge(null, d.donor, true); return false; }
     if (!(pledgeById(id) || {}).ambassador) { toast(MSG_PLEDGE_NO_AMB, null, 'warn'); return false; }
     if (d.pledge !== id) { d.pledge = id; if (d.t && d.t.method !== METHOD_SO) d.t.amount = leftForPledge(pledgeById(id)) || ''; }
   },
@@ -846,7 +805,7 @@ var ST_HOW = {
   title: 'איך שולם?', to: 'לאמצעי התשלום',
   html: function (d) {
     return '<input type="hidden" id="t-method" value="' + esc(d.method) + '">' +
-      payMethodsHTML('t-method', d.method, lookupLabels(LK_METHOD));
+      payGridHTML('t-method', d.method);
   },
   read: function (d) { d.method = val('t-method'); },
   chip: function (d) { return d.method; },
@@ -902,8 +861,8 @@ function payNew(donorId, pledgeId) {
   if (p && !p.ambassador) { toast(MSG_PLEDGE_NO_AMB, null, 'warn'); return; }
   stepsOpen(PAY, { donor: p ? p.donor_client_id : donorId, pledge: p ? p.client_id : '', fixed: !!p, method: '', t: null });
 }
-// אחרי התחייבות חדשה שנפתחה מהוספת תשלום — ממשיכים ל«איך שולם?», והיא כבר נבחרת
-function payAfter(p) { stepsOpen(PAY, { donor: p.donor_client_id, pledge: p.client_id, fixed: false, method: '', t: null }, 1); }
+// אחרי התחייבות חדשה שנפתחה מהוספת תשלום — ממשיכים ל«איך שולם?», והיא כבר נבחרת; בכרטיס שלא היו בו התחייבויות — הרישום נפתח שם
+function payAfter(p) { if (!stepsPick(p.client_id)) stepsOpen(PAY, { donor: p.donor_client_id, pledge: p.client_id, fixed: false, method: '', t: null }, 1); }
 
-export { cardDial, cardNoteSave, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, datesToggle, dxShowAuto, dxShowFree, cardRowsHTML, cardShare, formDonor, methodPick, payAfter, payNew, formPay, formPledge, pSoSync, saveDonor, savePay, savePledge, soClrDraw, soClrPick, soFreeToggle, soSync, soUneqToggle, viewCards };
+export { cardDial, cardNoteSave, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, datesToggle, dxShowAuto, dxShowFree, cardRowsHTML, cardShare, formDonor, methodPick, payAfter, payNew, formPay, formPledge, saveDonor, savePay, savePledge, soClrDraw, soClrPick, soFreeToggle, soSync, soUneqToggle, viewCards };
 

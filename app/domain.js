@@ -7,9 +7,9 @@ import { PL_STAMP_KEY, _rowsPaged, ctxEpoch, ctxStale, errToast, idEq, mergeCore
 import { MSG_LS_FULL } from '../core/storage.js';
 import { MIRROR, mirrorSave } from '../core/mirror.js';
 import { logAction } from '../core/log.js';
-import { comboDef, comboHTML, comboSet, esc, lookupList, methodGridHTML, methodIcon, pullRender, shellBare, toast } from '../core/ui.js';
+import { comboDef, comboHTML, comboSet, esc, lookupList, methodIcon, payMethodsHTML, pullRender, shellBare, toast } from '../core/ui.js';
 import { DONOR_NEW_LABEL, DONOR_NO_PHONE, EPS, KV_TABLE, LISTS,
-         METHOD_SO, PAY_OTHER, MSG_DONOR_CREATED, MSG_NEED_NAME, STAGES, TABLES } from './constants.js';
+         LK_METHOD, METHOD_SO, PAY_OTHER, MSG_DONOR_CREATED, MSG_NEED_NAME, STAGES, TABLES } from './constants.js';
 import { S, shell, state } from './state.js';
 import { icon } from './icons.js';
 
@@ -815,14 +815,13 @@ function donorMatches(q, aff, mode, pf) {
 // ── אמצעי התשלום ──
 // האייקון — של הליבה לפי מילה בשם, ולאמצעים שאינם תשלום ישיר — מ-PAY_OTHER
 function payIcon(m) { var o = PAY_OTHER.filter(function (x) { return x[0] === m; })[0]; return o ? o[1] : methodIcon(m); }
-// הבחירה — רשת האמצעים שבהגדרות, ומתחתיה «בדרך אחרת» (PAY_OTHER); הערך בשדה הנסתר target
-function payMethodsHTML(target, cur, list) {
-  var other = PAY_OTHER.map(function (x) { return x[0]; }), oth = other.indexOf(cur) >= 0, ico = function (l) { return icon(payIcon(l)); };
-  return methodGridHTML({ target: target, list: list.filter(function (x) { return other.indexOf(x) < 0; }), cur: oth ? '' : cur, label: 'אמצעי', ico: ico }) +
-    '<h4 class="steps-h mv-other">בדרך אחרת</h4>' + methodGridHTML({ target: target, list: other, cur: oth ? cur : '', label: 'בדרך אחרת', ico: ico });
+// הבחירה — הרשת של הליבה; תחת «בדרך אחרת» — PAY_OTHER, ומה שנוסף בהגדרות
+function payGridHTML(target, cur) {
+  var own = PAY_OTHER.map(function (x) { return x[0]; });
+  return payMethodsHTML({ target: target, cur: cur, extra: own.concat(lookupList(LK_METHOD, []).filter(function (x) { return own.indexOf(x) < 0; })), ico: function (l) { return icon(payIcon(l)); } });
 }
 
-export { payIcon, payMethodsHTML, clearedTag, isSo, soMonths, soPaidMonths, txnMuted, txnPaid, pauseBtnHTML, pauseTagHTML, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, DONOR_DATE_KINDS, dateById, datesByMonth, dateShow, datesOf, dateOthers, dateUnlink, $, applyMirrorToState, checked, collectedForPledge, datalistHTML, dmyDate, donorById,
+export { payIcon, payGridHTML, clearedTag, isSo, soMonths, soPaidMonths, txnMuted, txnPaid, pauseBtnHTML, pauseTagHTML, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, DONOR_DATE_KINDS, dateById, datesByMonth, dateShow, datesOf, dateOthers, dateUnlink, $, applyMirrorToState, checked, collectedForPledge, datalistHTML, dmyDate, donorById,
          donorFieldHTML, donorLeft, donorMatches, donorName, donorNewCancel, donorNewSave, donorPaid,
          donorTotal, emptyBox, emptyHint, gSortDonors, gSortGroups, gSortPlan, planGroup, gSortPledges,
          gSortNotes, gSortTasks, gSortTxns, ils, initials, insert, leftForPledge, listDef, lookupById, lookupLabels,
