@@ -342,9 +342,9 @@ public final class ShellKit {
 
     // למה הטלפון לא התקין, ומה לעשות — בשתי שורות לכל היותר, כי אנדרואיד חותך טוסט ארוך.
     private static String updWhy(int st) {
-        if (st == PackageInstaller.STATUS_FAILURE_BLOCKED) return "הטלפון חסם אותו — יש לכבות את החוסם בהגדרות האבטחה";
+        if (st == PackageInstaller.STATUS_FAILURE_BLOCKED) return "הטלפון חסם את ההתקנה — יש לכבות את החוסם בהגדרות האבטחה";
         if (st == PackageInstaller.STATUS_FAILURE_STORAGE) return "אין מקום בטלפון — יש לפנות מקום ולנסות שוב";
-        if (st == PackageInstaller.STATUS_FAILURE_CONFLICT || st == PackageInstaller.STATUS_FAILURE_INVALID || st == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE) return "הוא אינו מתאים לטלפון — יש לפנות למנהל";
+        if (st == PackageInstaller.STATUS_FAILURE_CONFLICT || st == PackageInstaller.STATUS_FAILURE_INVALID || st == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE) return "הגרסה אינה מתאימה לטלפון — יש לפנות למנהל";
         return "תקלה בטלפון — יש לנסות שוב";
     }
 
