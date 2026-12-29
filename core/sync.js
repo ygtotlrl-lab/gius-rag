@@ -272,7 +272,7 @@ function errToast(e) {
   console.error('[save]', e);
   // הודעה של האפליקציה (בעברית) מוצגת כמות שהיא; כשל של מערכת — «השמירה נכשלה» וסוג הכשל.
   var raw = (e && (e.message || e.error_description)) || '';
-  toast(/[\u0590-\u05FF]/.test(raw) ? raw : e ? MSG_SAVE_FAIL + ' — ' + errMsg(e) : MSG_SAVE_FAIL, null, 'bad');
+  toast(/[\u0590-\u05FF]/.test(raw) ? raw : MSG_SAVE_FAIL + ': ' + errMsg(e), null, 'bad');
 }
 function afterSave(msg) {
   closeModal();
@@ -601,7 +601,7 @@ function pendRender() {
 function pendRenderAlert() {
   var late = pendLateCount();
   if (!late || (_pendAlertDismissed && (Date.now() - _pendAlertDismissed) < 6 * 60 * 60 * 1000)) { alertHide('pend'); return; }
-  alertShow('pend', pendPhrase(late) + ' מעל 24 שעות — ' + (pendDeniedAll() ? MSG_PEND_DENIED : 'בדוק חיבור לאינטרנט') + '. הנתונים שמורים במכשיר בלבד.', pendAlertDismiss);
+  alertShow('pend', pendPhrase(late) + ' מעל 24 שעות — ' + (pendDeniedAll() ? MSG_PEND_DENIED : 'בדקו את החיבור לאינטרנט') + '. הנתונים שמורים במכשיר בלבד.', pendAlertDismiss);
 }
 
 // רענון תקופתי — סף ה-24 שעות חייב להיחצות גם כשהמשתמש לא נגע בכלום.

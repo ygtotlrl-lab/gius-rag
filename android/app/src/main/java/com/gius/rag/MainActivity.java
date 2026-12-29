@@ -219,7 +219,7 @@ public class MainActivity extends ShellActivity {
                             JSONObject o = new JSONObject(String.valueOf(message.getData()));
                             shareFile(o.optString("data"), o.optString("mime"), o.optString("name"), o.optString("text"));
                         } catch (Exception e) {
-                            toastUi("שגיאה בהכנת הקובץ לשיתוף");
+                            toastUi("הכנת הקובץ לשיתוף נכשלה — נסו שוב");
                         }
                     }
                 });
@@ -235,7 +235,7 @@ public class MainActivity extends ShellActivity {
                         try {
                             shareFiles(new JSONObject(String.valueOf(message.getData())).getJSONArray("files"));
                         } catch (Exception e) {
-                            toastUi("שגיאה בהכנת הקובץ לשיתוף");
+                            toastUi("הכנת הקובץ לשיתוף נכשלה — נסו שוב");
                         }
                     }
                 });
@@ -279,7 +279,7 @@ public class MainActivity extends ShellActivity {
             File dir = new File(getCacheDir(), "shared");
             shareSaved(writeShared(base64Data, mime, name, dir), mime, text);
         } catch (Exception e) {
-            toastUi("שגיאה בהכנת הקובץ לשיתוף");
+            toastUi("הכנת הקובץ לשיתוף נכשלה — נסו שוב");
         }
     }
 
@@ -328,7 +328,7 @@ public class MainActivity extends ShellActivity {
                 uris.add(FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f));
             }
         } catch (Exception e) {
-            toastUi("שגיאה בהכנת הקובץ לשיתוף");
+            toastUi("הכנת הקובץ לשיתוף נכשלה — נסו שוב");
             return;
         }
         if (uris.isEmpty()) return;
@@ -347,7 +347,7 @@ public class MainActivity extends ShellActivity {
                 try {
                     startActivity(Intent.createChooser(send, "שיתוף הקובץ"));
                 } catch (Exception e) {
-                    Toast.makeText(MainActivity.this, "שגיאה בשיתוף", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "השיתוף נכשל — נסו שוב", Toast.LENGTH_SHORT).show();
                 }
             }
         });
@@ -359,7 +359,7 @@ public class MainActivity extends ShellActivity {
         try {
             uri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
         } catch (Exception e) {
-            toastUi("שגיאה בהכנת הקובץ לשיתוף");
+            toastUi("הכנת הקובץ לשיתוף נכשלה — נסו שוב");
             return;
         }
         runOnUiThread(new Runnable() {
@@ -376,7 +376,7 @@ public class MainActivity extends ShellActivity {
                 try {
                     startActivity(toStart);
                 } catch (Exception e) {
-                    Toast.makeText(MainActivity.this, "שגיאה בשיתוף", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "השיתוף נכשל — נסו שוב", Toast.LENGTH_SHORT).show();
                 }
             }
         });
@@ -400,7 +400,7 @@ public class MainActivity extends ShellActivity {
                         JSONObject o = new JSONObject(String.valueOf(message.getData()));
                         printHtml(o.optString("html"), o.optString("name"));
                     } catch (Exception e) {
-                        toastUi("שגיאה בהכנת המסמך");
+                        toastUi("הכנת המסמך נכשלה — נסו שוב");
                     }
                 }
             });
@@ -413,7 +413,7 @@ public class MainActivity extends ShellActivity {
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                if (printView != null) { toastUi("מסמך קודם עדיין בהכנה"); return; }
+                if (printView != null) { toastUi("מסמך קודם עדיין בהכנה — נסו שוב בעוד רגע"); return; }
                 final WebView pv = new WebView(MainActivity.this);
                 printView = pv;
                 pv.getSettings().setJavaScriptEnabled(false);
@@ -499,7 +499,7 @@ public class MainActivity extends ShellActivity {
                     PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
                     pm.print(title, pv.createPrintDocumentAdapter(title), attrs);
                 } catch (Throwable e) {
-                    toastUi("שגיאה בהכנת המסמך: " + e.getClass().getSimpleName());
+                    toastUi("הכנת המסמך נכשלה — נסו שוב");
                 }
                 printDone(pv);
             }

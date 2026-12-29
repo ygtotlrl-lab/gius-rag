@@ -41,8 +41,8 @@ var SW_OFFLINE_HTML =
   '<svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2.3-1.6M2 8.8a15 15 0 0 1 4.2-2.7M22 8.8A15 15 0 0 0 10.7 5"/><circle cx="12" cy="19.5" r=".8" fill="currentColor"/></svg>' +
   '<h1>' + swEsc(self.APP.name) + ' — אין חיבור לאינטרנט</h1>' +
   '<p>האפליקציה עדיין לא נשמרה במלואה במכשיר.<br>' +
-  'התחבר לרשת פעם אחת, ומאז היא תיפתח גם ללא חיבור.</p>' +
-  '<a href="./">נסה שוב</a>' +
+  'התחברו לרשת פעם אחת, ומאז היא תיפתח גם בלי חיבור.</p>' +
+  '<a href="./">ניסיון נוסף</a>' +
   '</div></body></html>';
 
 var SW_SCOPE = new URL('./', self.location);
@@ -287,7 +287,7 @@ function swCacheFirst(request, u) {
 
 // ── מה שנצפה נשמר — KEEP שב-sw.js של האפליקציה (תבנית לנתיב), ובלעדיו אין ──
 // קובץ כבד מחוץ ל-scope (עמוד סרוק): נענה מהמכשיר, ונשמר בפעם הראשונה שהוא נטען — במטמון משלו, שאינו נושא גרסה ועדכון אינו מוחק אותו.
-// ואינו מתרענן: עמוד שתוקן — בשם חדש.
+// ואינו מתרענן: עמוד שתוקן — בשם חדש; ומה שהתבנית אינה כוללת עוד — יורד בהפעלת הגרסה.
 var SW_KEEP = typeof KEEP === 'undefined' ? null : KEEP;
 var SW_KEEP_NAME = 'keep-' + self.APP.id;
 function swKeep(request) {
@@ -300,6 +300,14 @@ function swKeep(request) {
       });
     });
   }).catch(function () { return swSubMiss(); });
+}
+
+function swKeepPrune() {
+  return SW_KEEP && caches.open(SW_KEEP_NAME).then(function (cache) {
+    return cache.keys().then(function (reqs) {
+      return Promise.all(reqs.map(function (r) { return SW_KEEP.test(new URL(r.url).pathname) || cache.delete(r); }));
+    });
+  });
 }
 
 function swRevalidate(request, u) {
@@ -343,7 +351,7 @@ self.addEventListener('activate', function (event) {
     }).catch(function () {})
       .then(function () { return ensureCdnCached(); })
       .then(function () { return self.clients.claim(); })
-      .then(function () { ensureAssetsCached(); })
+      .then(function () { ensureAssetsCached(); return swKeepPrune(); })
   );
 });
 

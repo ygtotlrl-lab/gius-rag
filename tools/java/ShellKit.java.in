@@ -116,7 +116,7 @@ public final class ShellKit {
             r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
             ((DownloadManager) a.getSystemService(Context.DOWNLOAD_SERVICE)).enqueue(r);
             Toast.makeText(a, "מוריד: " + name, Toast.LENGTH_SHORT).show();
-        } catch (Exception e) { Toast.makeText(a, "ההורדה נכשלה", Toast.LENGTH_LONG).show(); }
+        } catch (Exception e) { Toast.makeText(a, "ההורדה נכשלה — נסו שוב", Toast.LENGTH_LONG).show(); }
     }
 
     private static void pollBlob(final Activity a, final WebView w, final String name, final String prefix, final int n) {
@@ -125,8 +125,8 @@ public final class ShellKit {
                 @Override public void onReceiveValue(String v) {
                     String d = null;
                     try { if (v != null && !"null".equals(v)) d = new org.json.JSONArray("[" + v + "]").getString(0); } catch (Exception e) { }
-                    if (d == null) { if (n < 150) pollBlob(a, w, name, prefix, n + 1); else Toast.makeText(a, "ההורדה נכשלה", Toast.LENGTH_LONG).show(); return; }
-                    if ("error".equals(d)) { Toast.makeText(a, "ההורדה נכשלה", Toast.LENGTH_LONG).show(); return; }
+                    if (d == null) { if (n < 150) pollBlob(a, w, name, prefix, n + 1); else Toast.makeText(a, "ההורדה נכשלה — נסו שוב", Toast.LENGTH_LONG).show(); return; }
+                    if ("error".equals(d)) { Toast.makeText(a, "ההורדה נכשלה — נסו שוב", Toast.LENGTH_LONG).show(); return; }
                     saveData(a, d, name, prefix);
                 }
             });
@@ -162,7 +162,7 @@ public final class ShellKit {
                 o.write(bytes); o.close();
             }
             Toast.makeText(a, "נשמר בהורדות: " + name, Toast.LENGTH_LONG).show();
-        } catch (Exception e) { Toast.makeText(a, "שמירת הקובץ נכשלה", Toast.LENGTH_LONG).show(); }
+        } catch (Exception e) { Toast.makeText(a, "שמירת הקובץ נכשלה — נסו שוב", Toast.LENGTH_LONG).show(); }
     }
 
     // אנדרואיד 6–9 — כתיבה לתיקיית ההורדות דורשת הרשאה; בלעדיה — בקשה, והפעולה נעשית שוב אחרי האישור.
@@ -170,7 +170,7 @@ public final class ShellKit {
         if (Build.VERSION.SDK_INT < 23 || Build.VERSION.SDK_INT >= 29) return true;
         if (a.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) return true;
         a.requestPermissions(new String[]{ Manifest.permission.WRITE_EXTERNAL_STORAGE }, REQ_STORAGE);
-        Toast.makeText(a, "אשר גישה לאחסון ונסה שוב", Toast.LENGTH_LONG).show();
+        Toast.makeText(a, "אין גישה לאחסון — אשרו אותה ונסו שוב", Toast.LENGTH_LONG).show();
         return false;
     }
 
@@ -291,7 +291,7 @@ public final class ShellKit {
     // ── העדכון מתוך האפליקציה ──
     // כל APK מפורסם בענף apk שבריפו yoman-avoda — <BASE><החבילה>.apk, ולצידו <החבילה>.json: {"vc": <versionCode>, "apk": "<החבילה>.apk"}.
     // בדיקה בכל פתיחה ובכל חזרה לאפליקציה (לכל היותר פעם בדקה). גרסה חדשה — מורדת ברקע ונמסרת ל-PackageInstaller,
-    // ואישור ההתקנה של אנדרואיד מחכה בהתראה בשורת ההתראות: «גרסה חדשה — הקש להתקנה». ההתראה נשארת עד שהעדכון הותקן,
+    // ואישור ההתקנה של אנדרואיד מחכה בהתראה בשורת ההתראות: «גרסה חדשה — הקישו להתקנה». ההתראה נשארת עד שהעדכון הותקן,
     // ואינה נעלמת בנגיעה במסך או ברענון הדף; כשההתראות חסומות — חלון האישור של אנדרואיד עולה ישר.
     // ההתקנה — מעל הקיימת ורק בחתימה זהה; בפעם הראשונה הטלפון מבקש להתיר התקנה מהאפליקציה.
     public static final String BASE = "https://raw.githubusercontent.com/ygtotlrl-lab/yoman-avoda/apk/";
@@ -340,6 +340,14 @@ public final class ShellKit {
         commit(app, f, vc);
     }
 
+    // למה הטלפון לא התקין, ומה לעשות — בשתי שורות לכל היותר, כי אנדרואיד חותך טוסט ארוך.
+    private static String updWhy(int st) {
+        if (st == PackageInstaller.STATUS_FAILURE_BLOCKED) return "הטלפון חסם אותו — כבו את החוסם בהגדרות האבטחה";
+        if (st == PackageInstaller.STATUS_FAILURE_STORAGE) return "אין מקום בטלפון — פנו מקום ונסו שוב";
+        if (st == PackageInstaller.STATUS_FAILURE_CONFLICT || st == PackageInstaller.STATUS_FAILURE_INVALID || st == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE) return "הוא אינו מתאים לטלפון — פנו למנהל";
+        return "תקלה בטלפון — נסו שוב";
+    }
+
     private static void commit(final Context app, File f, final int vc) throws Exception {
         PackageInstaller pi = app.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
@@ -368,7 +376,7 @@ public final class ShellKit {
                 updCancel(c);
                 try { c.unregisterReceiver(this); } catch (Exception e) { }
                 if (st != PackageInstaller.STATUS_SUCCESS && st != PackageInstaller.STATUS_FAILURE_ABORTED)
-                    Toast.makeText(c, "העדכון לא הותקן", Toast.LENGTH_LONG).show();
+                    Toast.makeText(c, "העדכון לא הותקן: " + updWhy(st), Toast.LENGTH_LONG).show();
             }
         };
         IntentFilter flt = new IntentFilter(act);
@@ -408,7 +416,7 @@ public final class ShellKit {
             PendingIntent go = PendingIntent.getActivity(c, UPD_ID, ui, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             b.setSmallIcon(ico != 0 ? ico : c.getApplicationInfo().icon)
              .setContentTitle("גרסה חדשה של «" + label + "»")
-             .setContentText("הקש להתקנת העדכון")
+             .setContentText("הקישו להתקנת העדכון")
              .setAutoCancel(false)
              .setOngoing(true)
              .setContentIntent(go);
