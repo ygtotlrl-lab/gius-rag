@@ -6,7 +6,8 @@ import { shellIcon } from './icons.js';
 // cfg: title · sub(d) · steps(d) ⟵ [שלב] · okLab · save(d) ⟵ הבטחה, true כשנשמר · done(d) ⟵ { t, big, sub }, ובלעדיו המסך נסגר
 //      · again(d) ⟵ טיוטה לרישום נוסף · againLab · sumTitle
 // שלב: title · html(d) · wire(root, d) · read(d) — מהשדות לטיוטה · check(d) ⟵ אמת כשתקין, ואחרת קוראת ל-stepsBad · chip(d) · sum(d) ⟵ [[שם, ערך]]
-//      · pick(d, id) — שלב שהבחירה היא המעבר בו, בלי כפתור; false — נשארים
+//      · to — היעד בכפתור של השלב שלפניו: «המשך לבחירת סכום»
+//      · pick(d, id) — שלב שהבחירה היא המעבר בו, והכפתור בסוף העמוד (next — צמוד לתחתית, כשאפשר גם להקליד); false — נשארים
 var F = null;
 var MSG_ST = { sum: 'לפני אישור הפעולה יש לוודא שהפרטים נכונים', next: 'המשך', end: 'סיום', back: 'חזרה', close: 'סגירה', clear: 'ניקוי', none: 'ללא תאריך', today: 'היום',
   drop: 'לצאת בלי לשמור?', dropText: 'הפרטים שמולאו יימחקו.', dropYes: 'יציאה', dropNo: 'המשך' };
@@ -61,13 +62,14 @@ function sumHTML(ss) {
     }).join('');
   }).join('');
 }
+function nextLab(ss) { var n = F.back ? null : ss[F.i + 1]; return MSG_ST.next + (n && n.to ? ' ' + n.to : ''); }
 // dir — הכיוון שממנו נכנס השלב: 1 קדימה · ‎-1 חזרה
 function paint(dir) {
   var el = root(), ss = list(), s = ss[F.i];
   el.innerHTML = headHTML(ss.length) + '<div class="steps-pg ' + (dir > 0 ? 'is-fwd' : 'is-back') + '" data-ks>' + chipsHTML(ss) +
     '<div class="steps-q"><h3>' + esc(s ? s.title : F.cfg.sumTitle || MSG_ST.sum) + '</h3></div>' +
     '<div class="steps-in steps-bd">' + (s ? s.html(F.d) : sumHTML(ss)) + '</div>' +
-    (s && s.pick && !s.next ? '' : '<div class="steps-ft"><button type="button" class="btn" data-act="step-next" data-ksave data-noguard>' + esc(s ? MSG_ST.next : F.cfg.okLab) + '</button></div>') + '</div>';
+    '<div class="steps-ft' + (s && s.pick && !s.next ? ' is-end' : '') + '"><button type="button" class="btn" data-act="step-next" data-ksave data-noguard>' + esc(s ? nextLab(ss) : F.cfg.okLab) + '</button></div></div>';
   el.querySelector('.steps-bar i').style.setProperty('--p', Math.round((F.i + 1) / (ss.length + 2) * 100) + '%');
   dress(el);
   amtSync(el);
@@ -103,10 +105,10 @@ function stepsDay(iso) {
 // שדה — התווית מעל, והערך גדול על קו; שדה טקסט ריק (placeholder=" ") — התווית בתוכו; hint — שורה קטנה מתחת לקו
 function stepsField(lab, input, hint) { return '<label class="sf"><span>' + esc(lab) + '</span>' + input + (hint ? '<small class="sf-h">' + esc(hint) + '</small>' : '') + '</label>'; }
 function nameMark(n) { var p = String(n || '?').trim().split(/\s+/); return (p[0] || '?').charAt(0) + (p[1] ? p[1].charAt(0) : ''); }
-// האחרונים — עיגולים בשורה: [{ id, name, ico }]
+// האחרונים — עיגולים בשורה: [{ id, name, ico }]; השם בשתי שורות, המילה הראשונה למעלה
 function stepsFaces(a) {
   return a.length ? '<div class="steps-faces">' + a.map(function (x) {
-    return '<button type="button" data-act="step-pick" data-id="' + esc(x.id) + '"><i>' + (x.ico || esc(nameMark(x.name))) + '</i><span>' + esc(x.name) + '</span></button>';
+    return '<button type="button" data-act="step-pick" data-id="' + esc(x.id) + '"><i>' + (x.ico || esc(nameMark(x.name))) + '</i><span>' + esc(x.name).replace(' ', '<br>') + '</span></button>';
   }).join('') + '</div>' : '';
 }
 // רשימה לבחירה — [{ h: כותרת, rows: [{ id, name, sub, end, on, ico }] }]

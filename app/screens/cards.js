@@ -3,7 +3,7 @@ import { richHTML, richShow } from '../../core/rich.js';
 import { MSG_SAVED_LOCAL, dayToday, readNum } from '../../core/util.js';
 import { pendTag, runSave } from '../../core/sync.js';
 import { amtSet, cardWinHTML, comboDef, comboHTML, esc, methodGridHTML, methodIcon, methodPick as coreMethodPick, openModal, receiptHTML, toast } from '../../core/ui.js';
-import { MSG_NO_PHONE, MSG_PHONE_IL, MSG_PHONE_NUM, MSG_PHONE_PRE } from '../constants.js';
+import { MSG_NO_PHONE, MSG_PHONE_IL, MSG_PHONE_NUM, MSG_PHONE_PRE, MSG_NEED_PLEDGE_PICK } from '../constants.js';
 import { LK_AFFIL, LK_AMBASSADOR, LK_METHOD, LK_PTYPE, LK_SECTION, METHOD_SO, MSG_AMOUNT_POSITIVE, MSG_PICK_AMB, MSG_PICK_SEC,
          MSG_PLEDGE_NO_AMB, MSG_NEED_NAME, MSG_PICK_DATE, MSG_PICK_TYPE, MSG_PICK_VALID_MONTH, MSG_SO_COUNT, MSG_SO_FIRST,
          MSG_SO_FIRST_OVER, TTL_DONOR_EDIT, TTL_DONOR_NEW, TTL_PAY_EDIT, TTL_PLEDGE_EDIT, TTL_PLEDGE_NEW } from '../constants.js';
@@ -843,11 +843,12 @@ var ST_PLEDGE = {
     if (!(pledgeById(id) || {}).ambassador) { toast(MSG_PLEDGE_NO_AMB, null, 'warn'); return false; }
     if (d.pledge !== id) { d.pledge = id; if (d.t && d.t.method !== METHOD_SO) d.t.amount = leftForPledge(pledgeById(id)) || ''; }
   },
+  check: function (d) { if (d.pledge) return true; stepsBad(MSG_NEED_PLEDGE_PICK); return false; },
   chip: function (d) { return payPledgeName(pledgeById(d.pledge)); },
   sum: function (d) { return [['התחייבות', payPledgeName(pledgeById(d.pledge))]]; }
 };
 var ST_HOW = {
-  title: 'איך שולם?',
+  title: 'איך שולם?', to: 'לאמצעי התשלום',
   html: function (d) {
     return '<input type="hidden" id="t-method" value="' + esc(d.method) + '">' +
       methodGridHTML({ target: 't-method', list: lookupLabels(LK_METHOD), cur: d.method, label: 'אמצעי', ico: function (l) { return icon(methodIcon(l)); } });
@@ -857,7 +858,7 @@ var ST_HOW = {
   sum: function (d) { return [['אמצעי', d.method || '—']]; }
 };
 var ST_PAY = {
-  title: 'פרטי התשלום',
+  title: 'פרטי התשלום', to: 'לבחירת סכום',
   html: function (d) {
     var so = d.method === METHOD_SO, t = d.t, p = pledgeById(d.pledge), left = leftForPledge(p);
     // הוראת קבע שהוחלפה באמצעי אחר, או להפך — הפעימות אינן עוברות
