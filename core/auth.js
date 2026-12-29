@@ -54,7 +54,7 @@ function _lkWarnEl() {
   ttl.textContent = 'האפליקציה תינעל';
   var txt = document.createElement('div');
   txt.className = 'lk-txt';
-  txt.textContent = 'דקה של חוסר פעילות נותרה. לחץ להמשך.';
+  txt.textContent = 'דקה של חוסר פעילות נותרה. יש ללחוץ להמשך.';
   var btn = document.createElement('button');
   btn.type = 'button';
   btn.textContent = 'אני כאן';
