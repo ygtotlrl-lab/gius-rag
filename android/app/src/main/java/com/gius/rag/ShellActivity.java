@@ -481,7 +481,7 @@ public abstract class ShellActivity extends Activity {
             + "a{background:" + accentColor() + ";color:#fff;text-decoration:none;padding:12px 28px;border-radius:10px;font-weight:700}"
             + "</style></head><body>"
             + "<h1>אין חיבור לאינטרנט</h1>"
-            + "<p>" + offlineLine() + "<br>בדקו את החיבור ונסו שוב.</p>"
+            + "<p>" + offlineLine() + "<br>יש לבדוק את החיבור ולנסות שוב.</p>"
             + "<a href='" + appUrl() + "'>ניסיון נוסף</a>"
             + "</body></html>";
         webView.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);

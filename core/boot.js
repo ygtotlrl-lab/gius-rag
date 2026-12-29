@@ -3,7 +3,7 @@
   var BOOT_TIMEOUT_MS = 20000;
   var MSG_BOOT_STUCK = 'האפליקציה לא עלתה';
   // ספריית החיבור לשרת נטענת לפני קוד האפליקציה — בעלייה היא כבר נטענה או כבר נכשלה, ואין טעם לחכות לה.
-  var MSG_BOOT_LIB = 'ספריית החיבור לשרת לא נטענה — בדקו את החיבור לאינטרנט ורעננו';
+  var MSG_BOOT_LIB = 'ספריית החיבור לשרת לא נטענה — יש לבדוק את החיבור לאינטרנט ולרענן';
   function libOk() { return !!(window.supabase && window.supabase.createClient); }
   var MSG_BOOT_RELOAD = 'רענון';
   var done = false, failed = false;

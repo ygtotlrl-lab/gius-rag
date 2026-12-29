@@ -508,7 +508,7 @@ public abstract class ShellActivity extends Activity {
             + "a{background:" + accentColor() + ";color:#fff;text-decoration:none;padding:12px 28px;border-radius:10px;font-weight:700}"
             + "</style></head><body>"
             + "<h1>אין חיבור לאינטרנט</h1>"
-            + "<p>" + offlineLine() + "<br>בדקו את החיבור ונסו שוב.</p>"
+            + "<p>" + offlineLine() + "<br>יש לבדוק את החיבור ולנסות שוב.</p>"
             + "<a href='" + appUrl() + "'>ניסיון נוסף</a>"
             + "</body></html>";
         webView.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
@@ -593,7 +593,7 @@ public abstract class ShellActivity extends Activity {
                     return true;
                 }
                 @Override public void onReceivedError(WebView x, WebResourceRequest q, WebResourceError e) {
-                    if (q.isForMainFrame() && w.isShowing()) { w.dismiss(); toastUi("האתר לא נטען — בדקו את החיבור ונסו שוב"); }
+                    if (q.isForMainFrame() && w.isShowing()) { w.dismiss(); toastUi("האתר לא נטען — יש לבדוק את החיבור ולנסות שוב"); }
                 }
             });
             v.setWebChromeClient(new WebChromeClient() {

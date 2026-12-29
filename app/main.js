@@ -583,7 +583,7 @@ function boot() {
     if (okPull || mirrorHasData()) { render(); return; }
     viewBare('<div class="load-err"><div class="load-err-card">' +
       '<h1>שגיאת טעינה</h1><div class="sub">אין עדיין עותק מקומי של הנתונים, ולא הצלחנו לטעון מהשרת. ' +
-      'התחברו לרשת פעם אחת — מכאן והלאה האפליקציה תעבוד גם בלעדיה.</div>' +
+      'יש להתחבר לרשת פעם אחת — מכאן והלאה האפליקציה תעבוד גם בלעדיה.</div>' +
       '<button class="reload-btn btn block" data-act="reload">רענון</button>' +
       '</div></div>');
   });

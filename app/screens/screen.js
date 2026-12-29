@@ -34,7 +34,7 @@ var MSG_SCR_NEED_DAY = 'נא לבחור תאריך';
 var MSG_SCR_MISSING = 'חסר שם — משלימים בתאריכים הנוספים שבכרטיס ';
 var SCR_MISSING = 'חסר פרטים';
 var MSG_SCR_COPIED = 'הקישור למסך הועתק';
-var MSG_SCR_COPY_FAIL = 'ההעתקה נכשלה — נסו שוב';
+var MSG_SCR_COPY_FAIL = 'ההעתקה נכשלה — יש לנסות שוב';
 
 function scrCfg() {
   var c = settingJson(SCR_CFG_KEY, {}) || {};

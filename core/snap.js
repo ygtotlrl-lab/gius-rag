@@ -7,7 +7,7 @@ import { shareFile, shareFiles } from './share.js';
 import { shellIcon } from './icons.js';
 
 var MSG_SNAP = {
-  prep: 'מכין תמונה...', offline: 'יצירת התמונה לא זמינה — נדרש חיבור לאינטרנט פעם אחת', fail: 'יצירת התמונה נכשלה — נסו שוב',
+  prep: 'מכין תמונה...', offline: 'יצירת התמונה לא זמינה — נדרש חיבור לאינטרנט פעם אחת', fail: 'יצירת התמונה נכשלה — יש לנסות שוב',
   parts: 'שיתוף בחלקים', part: 'חלק', of: 'מתוך', done: 'שותף'
 };
 

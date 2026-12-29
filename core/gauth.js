@@ -20,10 +20,10 @@ var OWNER_WA = '972512953770';
 var MSG_ASK_SUB = 'לקבלת גישה אפשר לפנות למנהל בוואטסאפ. ההודעה כבר מוכנה, ובה כתובת המייל שלכם.';
 var MSG_ASK_BTN = 'בקשת גישה בוואטסאפ';
 var MSG_ASK_TEXT = 'שלום, אשמח לקבל גישה לאפליקציה «{1}».\nכתובת המייל שלי: {2}\nהשם שלי: ';
-var MSG_SESSION_RENEW = 'החיבור פג — היכנסו שוב';
-var MSG_SIGNIN_FAIL = 'הכניסה לא הושלמה — נסו שוב';
-var MSG_GSI_FAIL = 'הכניסה עם Google לא נטענה — רעננו את הדף ונסו שוב';
-var MSG_ROW_NET = 'אין תשובה מהשרת — נסו שוב';
+var MSG_SESSION_RENEW = 'החיבור פג — יש להיכנס שוב';
+var MSG_SIGNIN_FAIL = 'הכניסה לא הושלמה — יש לנסות שוב';
+var MSG_GSI_FAIL = 'הכניסה עם Google לא נטענה — יש לרענן את הדף ולנסות שוב';
+var MSG_ROW_NET = 'אין תשובה מהשרת — יש לנסות שוב';
 var ROW_TRIES = 3, ROW_WAIT_MS = 1200;
 var MSG_NEEDS_NET = 'הכניסה הראשונה דורשת חיבור לרשת';
 
@@ -409,7 +409,7 @@ async function gauthUsersOpen() {
     var perm = r && r.error === 'perm';
     if (perm) _usersDrop();
     else if (had) { if (l) toast(MSG_PULL_STALE, null, 'off'); return; }
-    if (l) l.innerHTML = '<div class="ga-empty">' + (perm ? 'רק מנהל רואה את המשתמשים' : 'אין חיבור לשרת — נסו שוב') + (r && r.error && !perm ? '<br><small>' + esc(String(r.error)) + '</small>' : '') + '</div>';
+    if (l) l.innerHTML = '<div class="ga-empty">' + (perm ? 'רק מנהל רואה את המשתמשים' : 'אין חיבור לשרת — יש לנסות שוב') + (r && r.error && !perm ? '<br><small>' + esc(String(r.error)) + '</small>' : '') + '</div>';
     return;
   }
   _usersPut(r.rows, both[1] && Object.keys(both[1]).length ? both[1] : _devs);

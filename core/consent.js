@@ -4,11 +4,11 @@
 // הכתובות היחסיות — מתיקיית הדף, שתי רמות מתחת לשורש האפליקציה.
 var ROOT = new URL('../../', location.href);
 var MSG_CONSENT_NO_ID = 'חסר מזהה הבקשה — התחילו את החיבור מתוך קלוד';
-var MSG_CONSENT_GSI = 'הכניסה עם Google לא נטענה — רעננו את הדף ונסו שוב';
-var MSG_CONSENT_LOGIN = 'הכניסה לא הושלמה — נסו שוב';
+var MSG_CONSENT_GSI = 'הכניסה עם Google לא נטענה — יש לרענן את הדף ולנסות שוב';
+var MSG_CONSENT_LOGIN = 'הכניסה לא הושלמה — יש לנסות שוב';
 var MSG_CONSENT_STALE = 'הבקשה אינה בתוקף — התחילו את החיבור מחדש מתוך קלוד';
-var MSG_CONSENT_APPROVE = 'האישור נכשל — נסו שוב מתוך קלוד';
-var MSG_CONSENT_ERR = 'תקלה לא צפויה — נסו שוב';
+var MSG_CONSENT_APPROVE = 'האישור נכשל — יש לנסות שוב מתוך קלוד';
+var MSG_CONSENT_ERR = 'תקלה לא צפויה — יש לנסות שוב';
 
 var APP = self.APP || {};
 var box = document.getElementById('consent');

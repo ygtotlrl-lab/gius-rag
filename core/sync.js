@@ -601,7 +601,7 @@ function pendRender() {
 function pendRenderAlert() {
   var late = pendLateCount();
   if (!late || (_pendAlertDismissed && (Date.now() - _pendAlertDismissed) < 6 * 60 * 60 * 1000)) { alertHide('pend'); return; }
-  alertShow('pend', pendPhrase(late) + ' מעל 24 שעות — ' + (pendDeniedAll() ? MSG_PEND_DENIED : 'בדקו את החיבור לאינטרנט') + '. הנתונים שמורים במכשיר בלבד.', pendAlertDismiss);
+  alertShow('pend', pendPhrase(late) + ' מעל 24 שעות — ' + (pendDeniedAll() ? MSG_PEND_DENIED : 'יש לבדוק את החיבור לאינטרנט') + '. הנתונים שמורים במכשיר בלבד.', pendAlertDismiss);
 }
 
 // רענון תקופתי — סף ה-24 שעות חייב להיחצות גם כשהמשתמש לא נגע בכלום.

@@ -220,7 +220,7 @@ public class MainActivity extends ShellActivity {
                             if (o.optBoolean("open")) openFile(o.optString("data"), o.optString("mime"), o.optString("name"));
                             else shareFile(o.optString("data"), o.optString("mime"), o.optString("name"), o.optString("text"));
                         } catch (Exception e) {
-                            toastUi("הכנת הקובץ לשיתוף נכשלה — נסו שוב");
+                            toastUi("הכנת הקובץ לשיתוף נכשלה — יש לנסות שוב");
                         }
                     }
                 });
@@ -236,7 +236,7 @@ public class MainActivity extends ShellActivity {
                         try {
                             shareFiles(new JSONObject(String.valueOf(message.getData())).getJSONArray("files"));
                         } catch (Exception e) {
-                            toastUi("הכנת הקובץ לשיתוף נכשלה — נסו שוב");
+                            toastUi("הכנת הקובץ לשיתוף נכשלה — יש לנסות שוב");
                         }
                     }
                 });
@@ -280,7 +280,7 @@ public class MainActivity extends ShellActivity {
             File dir = new File(getCacheDir(), "shared");
             shareSaved(writeShared(base64Data, mime, name, dir), mime, text);
         } catch (Exception e) {
-            toastUi("הכנת הקובץ לשיתוף נכשלה — נסו שוב");
+            toastUi("הכנת הקובץ לשיתוף נכשלה — יש לנסות שוב");
         }
     }
 
@@ -292,7 +292,7 @@ public class MainActivity extends ShellActivity {
             uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider",
                 writeShared(base64Data, mime, name, new File(getCacheDir(), "shared")));
         } catch (Exception e) {
-            toastUi("הכנת הקובץ נכשלה — נסו שוב");
+            toastUi("הכנת הקובץ נכשלה — יש לנסות שוב");
             return;
         }
         runOnUiThread(new Runnable() {
@@ -302,7 +302,7 @@ public class MainActivity extends ShellActivity {
                     startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime)
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
                 } catch (Exception e) {
-                    toastUi("אין בטלפון אפליקציה לקובץ הזה — התקינו אותה ונסו שוב");
+                    toastUi("אין בטלפון אפליקציה לקובץ הזה — יש להתקין אותה ולנסות שוב");
                 }
             }
         });
@@ -354,7 +354,7 @@ public class MainActivity extends ShellActivity {
                 uris.add(FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f));
             }
         } catch (Exception e) {
-            toastUi("הכנת הקובץ לשיתוף נכשלה — נסו שוב");
+            toastUi("הכנת הקובץ לשיתוף נכשלה — יש לנסות שוב");
             return;
         }
         if (uris.isEmpty()) return;
@@ -373,7 +373,7 @@ public class MainActivity extends ShellActivity {
                 try {
                     startActivity(Intent.createChooser(send, "שיתוף הקובץ"));
                 } catch (Exception e) {
-                    Toast.makeText(MainActivity.this, "השיתוף נכשל — נסו שוב", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "השיתוף נכשל — יש לנסות שוב", Toast.LENGTH_SHORT).show();
                 }
             }
         });
@@ -385,7 +385,7 @@ public class MainActivity extends ShellActivity {
         try {
             uri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
         } catch (Exception e) {
-            toastUi("הכנת הקובץ לשיתוף נכשלה — נסו שוב");
+            toastUi("הכנת הקובץ לשיתוף נכשלה — יש לנסות שוב");
             return;
         }
         runOnUiThread(new Runnable() {
@@ -402,7 +402,7 @@ public class MainActivity extends ShellActivity {
                 try {
                     startActivity(toStart);
                 } catch (Exception e) {
-                    Toast.makeText(MainActivity.this, "השיתוף נכשל — נסו שוב", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "השיתוף נכשל — יש לנסות שוב", Toast.LENGTH_SHORT).show();
                 }
             }
         });
@@ -426,7 +426,7 @@ public class MainActivity extends ShellActivity {
                         JSONObject o = new JSONObject(String.valueOf(message.getData()));
                         printHtml(o.optString("html"), o.optString("name"));
                     } catch (Exception e) {
-                        toastUi("הכנת המסמך נכשלה — נסו שוב");
+                        toastUi("הכנת המסמך נכשלה — יש לנסות שוב");
                     }
                 }
             });
@@ -439,7 +439,7 @@ public class MainActivity extends ShellActivity {
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                if (printView != null) { toastUi("מסמך קודם עדיין בהכנה — נסו שוב בעוד רגע"); return; }
+                if (printView != null) { toastUi("מסמך קודם עדיין בהכנה — יש לנסות שוב בעוד רגע"); return; }
                 final WebView pv = new WebView(MainActivity.this);
                 printView = pv;
                 pv.getSettings().setJavaScriptEnabled(false);
@@ -525,7 +525,7 @@ public class MainActivity extends ShellActivity {
                     PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
                     pm.print(title, pv.createPrintDocumentAdapter(title), attrs);
                 } catch (Throwable e) {
-                    toastUi("הכנת המסמך נכשלה — נסו שוב");
+                    toastUi("הכנת המסמך נכשלה — יש לנסות שוב");
                 }
                 printDone(pv);
             }

@@ -41,7 +41,7 @@ var SW_OFFLINE_HTML =
   '<svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2.3-1.6M2 8.8a15 15 0 0 1 4.2-2.7M22 8.8A15 15 0 0 0 10.7 5"/><circle cx="12" cy="19.5" r=".8" fill="currentColor"/></svg>' +
   '<h1>' + swEsc(self.APP.name) + ' — אין חיבור לאינטרנט</h1>' +
   '<p>האפליקציה עדיין לא נשמרה במלואה במכשיר.<br>' +
-  'התחברו לרשת פעם אחת, ומאז היא תיפתח גם בלי חיבור.</p>' +
+  'יש להתחבר לרשת פעם אחת, ומאז היא תיפתח גם בלי חיבור.</p>' +
   '<a href="./">ניסיון נוסף</a>' +
   '</div></body></html>';
 
