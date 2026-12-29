@@ -243,6 +243,16 @@ body:has(.card-win){overflow:hidden}
 .mp.is-on .mp-ic{background:var(--brand-soft);border-color:var(--brand-fill)}
 .mp:focus-visible{outline:none}
 .mp:focus-visible .mp-ic{outline:2px solid var(--brand-fill);outline-offset:2px}
+/* בחירה בין שתי אפשרויות בחלון — כרטיס גדול לכל אחת: ציור, שם והסבר קצר */
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-5)}
+.pick-t{margin:0 0 var(--sp-5);line-height:1.5}
+.pk{display:flex;flex-direction:column;align-items:center;gap:var(--sp-4);cursor:pointer;text-align:center;background:var(--card-2);border:1px solid var(--border);border-radius:var(--radius);
+  padding:var(--sp-6) var(--sp-5);font:inherit;font-size:var(--fs-4);font-weight:500;color:var(--text);transition:border-color var(--dur-3),background var(--dur-3)}
+.pk small{font-size:var(--fs-2);font-weight:400;color:var(--text-2);line-height:1.4}
+.pk:active{transform:translateY(1px)}
+@media (hover:hover){.pk:hover{border-color:var(--brand-fill);background:var(--brand-soft)}}
+.pi{display:flex;align-items:center;justify-content:center;height:44px;color:var(--brand-ink)}
+.pi svg{width:40px;height:40px;margin:0;display:block}
 /* ── עורך תקופות הפעילות (core/periods.js) — אחד בהנהלה ובשכר לימוד: שורה לכל תקופה — מ · עד · הסרה ── */
 .per-list{display:flex;flex-direction:column;gap:var(--sp-3);margin-bottom:var(--sp-3)}
 /* כל תקופה — כרטיס קטן: התווית קטנה מעל הבורר, והבוררים בגובה מגע מלא */

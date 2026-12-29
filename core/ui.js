@@ -943,7 +943,8 @@ function methodPick(el) {
   var h = document.getElementById(el.getAttribute('data-target')), v = el.getAttribute('data-val');
   if (!h) { console.error('[method] אין שדה #' + el.getAttribute('data-target')); return null; }
   h.value = h.value === v ? '' : v;
-  el.parentElement.querySelectorAll('.mp').forEach(function (b) {
+  // כל הרשתות של אותו שדה — בחירה באחת מבטלת את הנבחר שבאחרת
+  document.querySelectorAll('.mp[data-target="' + h.id + '"]').forEach(function (b) {
     var on = b.getAttribute('data-val') === h.value;
     b.classList.toggle('is-on', on); b.setAttribute('aria-checked', String(on));
   });

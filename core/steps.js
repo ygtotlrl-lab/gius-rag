@@ -3,7 +3,7 @@
 import { ask, amtSync, esc } from './ui.js';
 import { shellIcon } from './icons.js';
 
-// cfg: title · steps(d) ⟵ [שלב] · okLab · save(d) ⟵ הבטחה, true כשנשמר · done(d) ⟵ { t, big, sub }, ובלעדיו המסך נסגר
+// cfg: title · steps(d) ⟵ [שלב] · okLab · ask(d, go) — שאלה בחלון אחרי האישור ולפני השמירה: אמת כשנפתחה, והתשובה קוראת ל-go · save(d) ⟵ הבטחה, true כשנשמר · done(d) ⟵ { t, big, sub }, ובלעדיו המסך נסגר
 //      · who(d) ⟵ [שם, ערך] — מה שנקבע לפני השלבים (הכרטיס שממנו נפתחו): ראשון בתגיות ובאישור, בלי עריכה · again(d) ⟵ טיוטה לרישום נוסף · againLab · sumTitle
 // שלב: title · html(d) · wire(root, d) · read(d) — מהשדות לטיוטה · check(d) ⟵ אמת כשתקין, ואחרת קוראת ל-stepsBad · chip(d) · sum(d) ⟵ [[שם, ערך]]
 //      · to — היעד בכפתור של השלב שלפניו: «המשך לבחירת סכום»
@@ -144,6 +144,7 @@ function stepNext() {
     if (s.check && !s.check(F.d)) return;
     goNext(); return;
   }
+  if (F.cfg.ask && F.cfg.ask(F.d, stepNext)) return;
   F.busy = true;
   return F.cfg.save(F.d).then(function (ok) {
     if (!F) return;
