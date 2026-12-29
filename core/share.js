@@ -4,11 +4,11 @@
 
 // AndroidShareBridge (addWebMessageListener) נוסה ראשון — בו WebView עצמו אוכף את רשימת המקורות;
 // AndroidShare (addJavascriptInterface) נשאר ל-WebView ישן מ-88, והמעטפת מאמתת בו את מקור הדף.
-function _bridge(b64, mime, name, text) {
+function _bridge(b64, mime, name, text, open) {
   try {
     var br = window.AndroidShareBridge;
     if (br && typeof br.postMessage === 'function') {
-      br.postMessage(JSON.stringify({ data: b64, mime: mime, name: name || '', text: text || '' }));
+      br.postMessage(JSON.stringify({ data: b64, mime: mime, name: name || '', text: text || '', open: !!open }));
       return true;
     }
     if (window.AndroidShare && typeof window.AndroidShare.shareFile === 'function') {
@@ -56,6 +56,13 @@ function shareFile(b64, mime, name, text) {
     }
   } catch (e) { /* הורדה */ }
   _download(blob, name);
+}
+
+// פתיחה באפליקציה אחרת — קובץ שאין לו תצוגה בדף (גיליון): במעטפת — השאלה הקבועה של הטלפון, ומעטפת ישנה — גיליון השיתוף;
+// ובדפדפן — הורדה, והמכשיר פותח.
+function openFile(b64, mime, name) {
+  name = _safeName(name);
+  if (!_bridge(b64, mime, name, '', true)) _download(_blob(b64, mime), name);
 }
 
 // כמה קבצים בשיתוף אחד — list: [{ b64, mime, name }] (דוח שחולק לכמה תמונות).
@@ -111,4 +118,4 @@ function printFile(html, name) {
   document.body.appendChild(f);
 }
 
-export { printFile, shareBlob, shareFile, shareFiles };
+export { openFile, printFile, shareBlob, shareFile, shareFiles };

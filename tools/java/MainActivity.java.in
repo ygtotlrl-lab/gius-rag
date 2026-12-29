@@ -230,7 +230,8 @@ public class MainActivity extends ShellActivity {
                         if (!isMainFrame || !APP_ORIGIN.equals(String.valueOf(sourceOrigin))) return;
                         try {
                             JSONObject o = new JSONObject(String.valueOf(message.getData()));
-                            shareFile(o.optString("data"), o.optString("mime"), o.optString("name"), o.optString("text"));
+                            if (o.optBoolean("open")) openFile(o.optString("data"), o.optString("mime"), o.optString("name"));
+                            else shareFile(o.optString("data"), o.optString("mime"), o.optString("name"), o.optString("text"));
                         } catch (Exception e) {
                             toastUi("הכנת הקובץ לשיתוף נכשלה — נסו שוב");
                         }
@@ -298,6 +299,30 @@ public class MainActivity extends ShellActivity {
         }
     }
 
+    // פתיחה באפליקציה אחרת — השאלה הקבועה של הטלפון («פתיחה באמצעות»), ובה «תמיד»; בלי createChooser, שמוחק את הבחירה הקבועה.
+    private void openFile(final String base64Data, final String mimeType, final String name) {
+        final Uri uri;
+        final String mime = mimeOf(mimeType);
+        try {
+            uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider",
+                writeShared(base64Data, mime, name, new File(getCacheDir(), "shared")));
+        } catch (Exception e) {
+            toastUi("הכנת הקובץ נכשלה — נסו שוב");
+            return;
+        }
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                } catch (Exception e) {
+                    toastUi("אין בטלפון אפליקציה לקובץ הזה — התקינו אותה ונסו שוב");
+                }
+            }
+        });
+    }
+
     private static String mimeOf(String mimeType) {
         return (mimeType == null || mimeType.isEmpty()) ? "image/jpeg" : mimeType;
     }
@@ -309,6 +334,7 @@ public class MainActivity extends ShellActivity {
         final String ext = "application/pdf".equals(mime) ? ".pdf"
             : "image/png".equals(mime) ? ".png"
             : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet".equals(mime) ? ".xlsx"
+            : "application/vnd.ms-excel".equals(mime) ? ".xls"
             : "text/csv".equals(mime) ? ".csv"
             : ".jpg";
         String base = name == null ? "" : name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]+", " ").trim();
