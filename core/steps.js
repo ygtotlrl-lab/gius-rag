@@ -72,7 +72,7 @@ function sumHTML(ss) {
   var w = F.cfg.who ? F.cfg.who(F.d) : null;
   return (w ? '<div class="steps-row is-fixed"><small>' + esc(w[0]) + '</small><b>' + esc(w[1]) + '</b></div>' : '') + ss.map(function (s, i) {
     return (s.sum ? s.sum(F.d) : []).map(function (r) {
-      return '<button type="button" class="steps-row" data-act="step-go" data-i="' + i + '"><small>' + esc(r[0]) + '</small><b>' + esc(r[1]).replace(/ ₪$/, '<i>₪</i>') + '</b></button>';
+      return '<button type="button" class="steps-row" data-act="step-go" data-i="' + i + '"><small>' + esc(r[0]) + '</small><b>' + esc(r[1]).replace(/[\s\u200e\u200f\u00a0]*₪[\u200e\u200f]*$/, '&rlm;<i>₪</i>') + '</b></button>';
     }).join('');
   }).join('');
 }
