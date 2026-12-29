@@ -820,12 +820,12 @@ function savePay(id, pledgeId) {
   return row ? update('gr_txns', id, row) : undefined;
 }
 
-// ── תשלום חדש — בשלבים, כמו בבנק (core/steps.js): איזו התחייבות ⟵ איך שולם ⟵ פרטי התשלום ⟵ אישור ──
+// ── תשלום חדש — בשלבים, כמו בבנק (core/steps.js): לאיזו התחייבות ⟵ איך שולם ⟵ פרטי התשלום ⟵ אישור ──
 // d: donor · pledge (הנבחרת) · fixed (נפתח מהתחייבות — בלי שלב הבחירה) · method · t (השדות כשורת תשלום, כדי שחזרה לעמוד תמלא אותם)
 function payPledgeName(p) { return p.detail || p.pledge_type || p.section || '—'; }
 var PAY_NEW = '__new', PAY_NOW = '__now';
 var ST_PLEDGE = {
-  title: 'על איזו התחייבות?',
+  title: 'לאיזו התחייבות?',
   html: function (d) {
     return stepsList([{ rows: gSortPledges(pledgesOfDonor(d.donor)).map(function (p) {
       var left = leftForPledge(p);
