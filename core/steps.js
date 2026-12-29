@@ -9,7 +9,7 @@ import { shellIcon } from './icons.js';
 //      · to — היעד בכפתור של השלב שלפניו: «המשך לבחירת סכום»
 //      · pick(d, id) — שלב שהבחירה היא המעבר בו, והכפתור בסוף העמוד (next — צמוד לתחתית, כשאפשר גם להקליד); false — נשארים
 var F = null;
-var MSG_ST = { sum: 'לפני אישור הפעולה יש לוודא שהפרטים נכונים', next: 'המשך', end: 'סיום', back: 'חזרה', close: 'סגירה', clear: 'ניקוי', none: 'ללא תאריך', today: 'היום',
+var MSG_ST = { sum: 'לפני אישור הפעולה יש לוודא שהפרטים נכונים', next: 'המשך', end: 'סיום', back: 'חזרה', close: 'סגירה', clear: 'ניקוי', none: 'ללא תאריך', today: 'היום', when: 'מתי?', whenHint: 'ניתן לבחור תאריך מלוח השנה', note: 'הערה', noteHint: 'כאן ניתן להוסיף הערה שתוצג בתנועה',
   drop: 'לצאת בלי לשמור?', dropText: 'הפרטים שמולאו יימחקו.', dropYes: 'יציאה', dropNo: 'המשך' };
 
 function root() { return document.getElementById('steps'); }
@@ -109,6 +109,11 @@ function stepsDress(box) { var el = box && box.querySelector('.steps.is-in'); if
 // ── אבני הבניין של העמודים ──
 // שדה — התווית מעל, והערך גדול על קו; שדה טקסט ריק (placeholder=" ") — התווית בתוכו; hint — שורה קטנה מתחת לקו; type=search — חיפוש ברשימה שמתחתיו, בקו העבה של רשימה נפתחת
 function stepsField(lab, input, hint) { return '<label class="sf"><span>' + esc(lab) + '</span>' + input + (hint ? '<small class="sf-h">' + esc(hint) + '</small>' : '') + '</label>'; }
+// תאריך והערה — אותו נוסח ואותו הסבר בכל רישום ובכל עריכה; attrs — מאפיינים נוספים לשדה
+function stepsWhen(id, iso, attrs) { return stepsField(MSG_ST.when, '<input id="' + id + '" type="date" ' + (attrs || '') + ' value="' + esc(iso || '') + '">', MSG_ST.whenHint); }
+function stepsNote(id, txt) { return stepsField(MSG_ST.note, '<input id="' + id + '" type="text" autocomplete="off" placeholder=" " value="' + esc(txt || '') + '">', MSG_ST.noteHint); }
+// הסבר אחד מתחת לשני הבוררים (לועזי ועברי)
+function stepsDates(html) { return html + '<small class="sf-h">' + MSG_ST.whenHint + '</small>'; }
 function nameMark(n) { var p = String(n || '?').trim().split(/\s+/); return (p[0] || '?').charAt(0) + (p[1] ? p[1].charAt(0) : ''); }
 // האחרונים — עיגולים בשורה: [{ id, name, ico }]; השם בשתי שורות, המילה הראשונה למעלה
 function stepsFaces(a) {
@@ -228,4 +233,4 @@ var STEPS_ACTIONS = {
 // בחירה שנעשתה מחוץ לעמוד — בחלון שנפתח מעליו; false — אין מסך פתוח
 function stepsPick(id) { if (!root()) return false; stepPick(id); return true; }
 
-export { stepsPick, stepsForm, stepsDress, STEPS_ACTIONS, stepsBad, stepsDay, stepsFaces, stepsField, stepsList, stepsOpen, stepsQuit };
+export { stepsWhen, stepsNote, stepsDates, stepsPick, stepsForm, stepsDress, STEPS_ACTIONS, stepsBad, stepsDay, stepsFaces, stepsField, stepsList, stepsOpen, stepsQuit };

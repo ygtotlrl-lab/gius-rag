@@ -548,17 +548,10 @@ document.addEventListener('change', function (e) {
   if (el.dataset.chg === 'j-who') { state.jWho = el.value; state.jArc = false; render(); return; }
   if (el.dataset.chg === 'cards-aff') { state.cards.aff = el.value; cardsRefresh(); return; }
   if (el.dataset.chg === 'cards-pf') { state.cards.pf = el.value; cardsRefresh(); return; }
-  // תאריך שנבחר מעביר את החודש אחריו — שני שדות שסותרים זה את זה היו נשמרים בשקט.
   if (el.dataset.chg === 'so-uneq') { soUneqToggle(el.dataset.px); return; }
   if (el.dataset.chg === 'so-free') { soFreeToggle(el.dataset.px); return; }
-  if (el.dataset.chg === 'when-date') {
-    var mInp = document.getElementById(el.dataset.m);
-    if (mInp && el.value) mInp.value = monthKeyOf(el.value);
-    soClrDraw(el.dataset.m.split('-')[0]);
-    return;
-  }
+  if (el.dataset.chg === 'when-date') { soClrDraw(el.dataset.px); return; }
   // שייכות — בטופס הכרטיס; נשמרת עם השמירה.
-  if (el.dataset.chg === 'when-month') { soClrDraw(el.dataset.px); return; }
   if (el.dataset.chg === 'so-clr') { soClrPick(el); return; }
   if (el.dataset.chg === 'aff-pick') { var ch = el.closest('.chip'); if (ch) ch.classList.toggle('on', el.checked); return; }
 });

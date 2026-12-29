@@ -5,14 +5,14 @@ import { pendTag, runSave } from '../../core/sync.js';
 import { amtSet, cardWinHTML, comboDef, comboHTML, esc, methodPick as coreMethodPick, openModal, receiptHTML, toast } from '../../core/ui.js';
 import { MSG_NO_PHONE, MSG_PHONE_IL, MSG_PHONE_NUM, MSG_PHONE_PRE, MSG_NEED_PLEDGE_PICK } from '../constants.js';
 import { LK_AFFIL, LK_AMBASSADOR, LK_PTYPE, LK_SECTION, METHOD_SO, isSoMethod, MSG_AMOUNT_POSITIVE, MSG_PICK_AMB, MSG_PICK_SEC,
-         MSG_PLEDGE_NO_AMB, MSG_NEED_NAME, MSG_PICK_DATE, MSG_PICK_TYPE, MSG_PICK_VALID_MONTH, MSG_SO_COUNT, MSG_SO_FIRST,
+         MSG_PLEDGE_NO_AMB, MSG_NEED_NAME, MSG_PICK_DATE, MSG_PICK_TYPE, MSG_PICK_PAY_DATE, MSG_SO_COUNT, MSG_SO_FIRST,
          MSG_SO_FIRST_OVER, TTL_DONOR_EDIT, TTL_DONOR_NEW, TTL_PAY_EDIT, TTL_PLEDGE_EDIT, TTL_PLEDGE_NEW } from '../constants.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { contactBandHTML } from '../band.js';
 import { bar } from '../../core/chart.js';
 import { snapShare } from '../../core/snap.js';
-import { stepsBad, stepsDay, stepsField, stepsList, stepsOpen, stepsPick } from '../../core/steps.js';
+import { stepsBad, stepsDay, stepsDress, stepsField, stepsForm, stepsList, stepsNote, stepsOpen, stepsPick, stepsWhen } from '../../core/steps.js';
 import { datePairHTML, dpSet, hebFull } from '../../core/datepair.js';
 import { payIcon, payGridHTML, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa } from '../domain.js';
 import { $, checked, collectedForPledge, dmyDate, donorById, donorLeft, donorMatches, donorPaid,
@@ -597,9 +597,10 @@ function soClrHTML(px, t) {
 }
 function soFormMonths(px) {
   var d = val(px + '-date'), n = readNum($('#' + px + '-so-n'), 0);
+  if (!d) return [];
   if (checked(px + '-so-free')) n = 0;
   else if (!(n >= 2 && n <= 120)) return [];
-  return soMonths({ txn_month: d ? monthKeyOf(d) : val(px + '-month'), installments: n, method: METHOD_SO });
+  return soMonths({ txn_month: monthKeyOf(d), installments: n, method: METHOD_SO });
 }
 function soClrDraw(px) {
   var box = $('#' + px + '-so-clr'), one = $('#' + px + '-cleared-box');
@@ -628,11 +629,6 @@ function readCleared(px, month, method, n) {
 }
 
 // אמצעי התשלום — הרשת של הליבה (payGridHTML); הערך בשדה הנסתר <px>-method, והקוראים נשארים val().
-function methodPickHTML(px, cur) {
-  return '<div class="fld"><span id="' + px + '-method-lbl">אמצעי</span>' +
-    '<input type="hidden" id="' + px + '-method" value="' + esc(cur || '') + '">' +
-    payGridHTML(px + '-method', cur) + '</div>';
-}
 // בחירה — בליבה; ומה שתלוי באמצעי כאן: הו״ק פותח פעימות.
 function methodPick(el) {
   var h = coreMethodPick(el);
@@ -644,20 +640,16 @@ function methodPick(el) {
 // חסר או שגוי — ברישום בשלבים באדום מתחת לשדה, ובחלון — טוסט
 function warnAt(msg, id) { if (!stepsBad(msg, id)) toast(msg, null, 'warn'); }
 
-// ── חודש ותאריך ──
-// החודש חובה ובברירת המחדל החודש הנוכחי; התאריך רשות, וכשממולא — החודש עובר אחריו.
+// ── תאריך ──
+// חובה, וברירת המחדל — היום; החודש נגזר ממנו. תשלום ישן שנרשם בחודש בלבד — נפתח בעריכה בראשון לחודש שלו.
 function whenHTML(px, t) {
-  var m = t ? (t.txn_month || '') : monthKeyOf(dayToday());
-  // שני השדות בלבד — הקורא עוטף אותם בשורה (בתשלום — עם הסכום).
-  return '<label class="fld"><span>חודש *</span><input class="inp" type="month" id="' + px + '-month" data-chg="when-month" data-px="' + px + '" value="' + esc(m) + '"></label>' +
-    '<label class="fld"><span>תאריך</span><input class="inp" type="date" id="' + px + '-date" data-chg="when-date" data-m="' + px + '-month" value="' + esc(t && t.txn_date ? t.txn_date : '') + '"></label>';
+  var iso = t ? (t.txn_date || (t.txn_month ? t.txn_month + '-01' : '')) : dayToday();
+  return stepsWhen(px + '-date', iso, 'data-chg="when-date" data-px="' + px + '"');
 }
-
-// פיירפוקס נופל לטקסט ב-type=month — החודש נבדק כאן ולא נסמך על הדפדפן.
 function readWhen(px) {
-  var date = val(px + '-date'), m = date ? monthKeyOf(date) : val(px + '-month');
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) { warnAt(MSG_PICK_VALID_MONTH, px + '-month'); return null; }
-  return { txn_month: m, txn_date: date || null };
+  var date = val(px + '-date');
+  if (!date) { warnAt(MSG_PICK_PAY_DATE, px + '-date'); return null; }
+  return { txn_month: monthKeyOf(date), txn_date: date };
 }
 
 // ── תשלום ──
@@ -729,22 +721,17 @@ function formPay(t) {
   if (!p) return;
   var so = isSoMethod(t.method), uneq = so && +t.first_installment > 0, free = so && !(+t.installments > 1);
   openModal(TTL_PAY_EDIT + (p.pledge_type || ''),
-    // ההתחייבות — רוב השורה, לקריאה בלבד, והסכום צר בצד שמאל.
-    '<div class="f2-main"><label class="fld"><span>התחייבות</span><input class="inp" readonly tabindex="-1" value="' +
-        esc([p.pledge_type, p.section, p.detail].filter(Boolean).join(' · ')) + '"></label>' +
-      '<label class="fld"><span>סכום *</span><input class="inp" data-amt id="t-amount" inputmode="decimal" value="' + esc(t.amount) + '"' +
-        (so && !uneq && !free ? ' readonly' : '') + '></label>' +
-    '</div>' +
-    // חודש · תאריך בשורה, בחצאים; אמצעי — רשת העיגולים; שתי תיבות הסימון בשורה אחת.
-    '<div class="f2 f2-tight">' + whenHTML('t', t) + '</div>' +
-    methodPickHTML('t', t.method) +
-    soHTML(t, so) +
-    '<label class="fld"><span>הערה</span><input class="inp" id="t-note" value="' + esc(t.note || '') + '"></label>' +
-    soClrHTML('t', t) + '<div class="chk-row">' + clearedHTML('t', !!t.cleared) +
-    noInitHTML('t', !!t.not_initiated) + '</div>',
+    // אותם שדות ואותה רשת כמו בהוספה; ההתחייבות — לקריאה בלבד.
+    stepsForm('<p class="pay-of">' + esc([p.pledge_type, p.section, p.detail].filter(Boolean).join(' · ')) + '</p>' +
+      stepsField(so ? 'כמה בסך הכל?' : 'כמה שולם?', '<input data-amt id="t-amount" type="text" inputmode="decimal" autocomplete="off" value="' + esc(t.amount) + '"' +
+        (so && !uneq && !free ? ' readonly' : '') + '>') +
+      whenHTML('t', t) + stepsNote('t-note', t.note) +
+      '<input type="hidden" id="t-method" value="' + esc(t.method || '') + '">' + payGridHTML('t-method', t.method) + soHTML(t, so) +
+      soClrHTML('t', t) + clearedHTML('t', !!t.cleared) + noInitHTML('t', !!t.not_initiated)),
     '<button class="btn ghost" data-act="modal-close">ביטול</button>' +
     '<button class="btn danger" data-act="pay-del" data-id="' + esc(t.client_id) + '">מחיקה</button>' +
     '<button class="btn" data-act="pay-save" data-id="' + esc(t.client_id) + '" data-pledge="' + esc(p.client_id) + '" data-ksave>' + icon('save') + 'שמירה</button>');
+  stepsDress(document.getElementById('modal'));
   soClrDraw('t');
 }
 
@@ -821,8 +808,8 @@ var ST_PAY = {
     return '<input type="hidden" id="t-method" value="' + esc(d.method) + '">' + soHTML(so && t && !t.free && !(+t.installments > 1) ? null : t, so) +
       stepsField(so ? 'כמה בסך הכל?' : 'כמה שולם?', '<input id="t-amount" data-amt type="text" inputmode="decimal" autocomplete="off" value="' + esc(t ? t.amount : so ? '' : left || '') + '"' + (lock ? ' readonly' : '') + '>',
         left > 0 ? 'נותר בהתחייבות ' + ils(left) : '') +
-      '<div class="f2 f2-tight">' + whenHTML('t', t) + '</div>' +
-      stepsField('הערה', '<input id="t-note" type="text" autocomplete="off" placeholder=" " value="' + esc((t && t.note) || '') + '">') +
+      whenHTML('t', t) +
+      stepsNote('t-note', t && t.note) +
       soClrHTML('t', t) + clearedHTML('t', !!(t && t.cleared)) + noInitHTML('t', !!(t && t.not_initiated));
   },
   wire: function () { soClrDraw('t'); },
@@ -830,7 +817,7 @@ var ST_PAY = {
   read: function (d) {
     var so = isSoMethod(d.method), free = so && checked('t-so-free'), uneq = so && !free && checked('t-so-uneq');
     d.t = { method: d.method, amount: readNum($('#t-amount'), 0) || '', installments: so && !free ? readNum($('#t-so-n'), 0) || null : null, free: free,
-            first_installment: uneq ? readNum($('#t-so-first'), 0) || null : null, txn_month: val('t-month'), txn_date: val('t-date'), note: val('t-note'),
+            first_installment: uneq ? readNum($('#t-so-first'), 0) || null : null, txn_date: val('t-date'), note: val('t-note'),
             cleared: checked('t-cleared'), not_initiated: checked('t-noinit'), cleared_months: $('#t-so-clr').dataset.on.split(',').filter(Boolean) };
   },
   check: function (d) { d.row = payRow(); return !!d.row; },
