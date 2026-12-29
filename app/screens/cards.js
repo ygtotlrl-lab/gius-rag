@@ -889,7 +889,7 @@ var ST_PAY = {
 };
 var PAY = {
   title: 'הוספת תשלום', okLab: 'מאשר תשלום', againLab: 'תשלום נוסף',
-  sub: function (d) { return (donorById(d.donor) || {}).name || ''; },
+  who: function (d) { return ['כרטיס', (donorById(d.donor) || {}).name || '']; },
   steps: function (d) { return (d.fixed ? [] : [ST_PLEDGE]).concat([ST_HOW, ST_PAY]); },
   save: function (d) {
     var ok = false;

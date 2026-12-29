@@ -1,10 +1,10 @@
 // core/steps.js — רישום בשלבים על כל המסך, כמו העברה באפליקציה של בנק: עמוד לכל קבוצת נתונים, אישור ומסך סיום. גוף אחד בכל האפליקציות
-// הפס — בצבע האפליקציה: חזרה · השם ומה שמתחתיו · ✕ · קו ההתקדמות; מתחתיו מה שכבר נבחר בתגיות, השאלה, השדות והכפתור. האייקונים — מהסט של האפליקציה (shellIcon).
+// הפס — בצבע האפליקציה: חזרה · השם ומתחתיו שם האפליקציה · ✕ · קו ההתקדמות; מתחתיו מה שכבר נבחר בתגיות, השאלה, השדות והכפתור. האייקונים — מהסט של האפליקציה (shellIcon).
 import { ask, amtSync, esc } from './ui.js';
 import { shellIcon } from './icons.js';
 
-// cfg: title · sub(d) · steps(d) ⟵ [שלב] · okLab · save(d) ⟵ הבטחה, true כשנשמר · done(d) ⟵ { t, big, sub }, ובלעדיו המסך נסגר
-//      · again(d) ⟵ טיוטה לרישום נוסף · againLab · sumTitle
+// cfg: title · steps(d) ⟵ [שלב] · okLab · save(d) ⟵ הבטחה, true כשנשמר · done(d) ⟵ { t, big, sub }, ובלעדיו המסך נסגר
+//      · who(d) ⟵ [שם, ערך] — מה שנקבע לפני השלבים (הכרטיס שממנו נפתחו): ראשון בתגיות ובאישור, בלי עריכה · again(d) ⟵ טיוטה לרישום נוסף · againLab · sumTitle
 // שלב: title · html(d) · wire(root, d) · read(d) — מהשדות לטיוטה · check(d) ⟵ אמת כשתקין, ואחרת קוראת ל-stepsBad · chip(d) · sum(d) ⟵ [[שם, ערך]]
 //      · to — היעד בכפתור של השלב שלפניו: «המשך לבחירת סכום»
 //      · pick(d, id) — שלב שהבחירה היא המעבר בו, והכפתור בסוף העמוד (next — צמוד לתחתית, כשאפשר גם להקליד); false — נשארים
@@ -40,10 +40,9 @@ function fit() { var el = root(); if (el) el.style.setProperty('--st-h', Math.ro
 
 // ── הציור ──
 function headHTML(n) {
-  var sub = F.cfg.sub ? F.cfg.sub(F.d) : '';
   return '<header class="steps-hd"><div class="steps-in">' +
     '<button type="button" class="steps-ib" data-act="step-back" aria-label="' + MSG_ST.back + '"' + (F.done ? ' hidden' : '') + '>' + shellIcon('prev') + '</button>' +
-    '<div class="steps-t"><h2>' + esc(F.cfg.title) + '</h2>' + (sub ? '<p>' + esc(sub) + '</p>' : '') + '</div>' +
+    '<div class="steps-t"><h2>' + esc(F.cfg.title) + '</h2><p>' + esc(self.APP.name) + '</p></div>' +
     '<button type="button" class="steps-ib" data-act="step-close" aria-label="' + MSG_ST.close + '">' + shellIcon('close') + '</button>' +
     '<div class="steps-bar" role="progressbar" aria-valuemin="1" aria-valuemax="' + (n + 2) + '" aria-valuenow="' + (F.done ? n + 2 : F.i + 1) + '"><i></i></div></div></header>';
 }
@@ -53,10 +52,12 @@ function chipsHTML(ss) {
     var c = s.chip ? s.chip(F.d) : '';
     return c && i !== F.i ? '<button type="button" class="steps-chip" data-act="step-go" data-i="' + i + '">' + esc(c) + '</button>' : '';
   }).join('');
-  return h ? '<div class="steps-chips"><div class="steps-in">' + h + '</div></div>' : '';
+  var w = h && F.cfg.who ? F.cfg.who(F.d) : null;
+  return h ? '<div class="steps-chips"><div class="steps-in">' + (w ? '<span class="steps-chip is-fixed">' + esc(w[1]) + '</span>' : '') + h + '</div></div>' : '';
 }
 function sumHTML(ss) {
-  return ss.map(function (s, i) {
+  var w = F.cfg.who ? F.cfg.who(F.d) : null;
+  return (w ? '<div class="steps-row is-fixed"><small>' + esc(w[0]) + '</small><b>' + esc(w[1]) + '</b></div>' : '') + ss.map(function (s, i) {
     return (s.sum ? s.sum(F.d) : []).map(function (r) {
       return '<button type="button" class="steps-row" data-act="step-go" data-i="' + i + '"><small>' + esc(r[0]) + '</small><b>' + esc(r[1]) + '</b></button>';
     }).join('');
@@ -102,7 +103,7 @@ function stepsDay(iso) {
 }
 
 // ── אבני הבניין של העמודים ──
-// שדה — התווית מעל, והערך גדול על קו; שדה טקסט ריק (placeholder=" ") — התווית בתוכו; hint — שורה קטנה מתחת לקו
+// שדה — התווית מעל, והערך גדול על קו; שדה טקסט ריק (placeholder=" ") — התווית בתוכו; hint — שורה קטנה מתחת לקו; type=search — חיפוש ברשימה שמתחתיו, בקו העבה של רשימה נפתחת
 function stepsField(lab, input, hint) { return '<label class="sf"><span>' + esc(lab) + '</span>' + input + (hint ? '<small class="sf-h">' + esc(hint) + '</small>' : '') + '</label>'; }
 function nameMark(n) { var p = String(n || '?').trim().split(/\s+/); return (p[0] || '?').charAt(0) + (p[1] ? p[1].charAt(0) : ''); }
 // האחרונים — עיגולים בשורה: [{ id, name, ico }]; השם בשתי שורות, המילה הראשונה למעלה
