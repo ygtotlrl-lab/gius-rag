@@ -855,7 +855,7 @@ var ST_HOW = {
   },
   read: function (d) { d.method = val('t-method'); },
   chip: function (d) { return d.method; },
-  sum: function (d) { return [['אמצעי', d.method || '—']]; }
+  sum: function (d) { return [['אמצעי תשלום', d.method || '—']]; }
 };
 var ST_PAY = {
   title: 'פרטי התשלום', to: 'לבחירת סכום',
