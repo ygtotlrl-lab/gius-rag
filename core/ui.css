@@ -411,15 +411,15 @@ select:not([multiple]):not([size]){min-width:0;max-width:100%;-webkit-appearance
   --st-ok:var(--ok);--st-on-ok:var(--card);
   position:fixed;inset:0 0 auto;height:var(--st-h);z-index:var(--z-3);background:var(--st-page);color:var(--text);display:flex;flex-direction:column;overflow:hidden}
 .steps-in{width:100%;max-width:600px;margin:0 auto;padding-inline:26px}
-.steps-hd{flex:none;background:var(--st-bg);color:var(--st-ink);padding:calc(27px + env(safe-area-inset-top)) 0 10px}
+.steps-hd{flex:none;background:var(--st-bg);color:var(--st-ink);padding:calc(28px + env(safe-area-inset-top)) 0 10px}
 .steps-hd .steps-in{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;row-gap:17px}
 .steps-ib{width:40px;height:40px;display:grid;place-items:center;padding:0;border:0;background:none;color:inherit;border-radius:50%;cursor:pointer}
 .steps-ib .ico{width:26px;height:26px;margin:0}
 .steps-ib:first-child{margin-inline-start:-10px}.steps-ib:first-child[hidden]{display:grid;visibility:hidden}.steps-ib:nth-child(3){justify-self:end;margin-inline-end:-10px}
 .steps-ib:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
-.steps-t{text-align:center;min-width:0;min-height:40px;display:flex;flex-direction:column;justify-content:center}
-.steps-t h2{margin:0;color:inherit;font-family:Heebo,sans-serif;font-size:20px;font-weight:500;line-height:1.2}
-.steps-t p{margin:0;font-size:13px;line-height:1.3;overflow-wrap:anywhere}
+.steps-t{text-align:center;padding-top:5px;min-width:0;height:40px;display:flex;flex-direction:column;justify-content:center}
+.steps-t h2{margin:0;color:inherit;font-family:Heebo,sans-serif;font-size:20px;font-weight:500;line-height:22px}
+.steps-t p{margin:0;font-size:13px;line-height:15px;overflow-wrap:anywhere}
 .steps-bar{grid-column:1/-1;height:2px;margin-inline:18px;background:color-mix(in srgb,currentColor 28%,transparent)}
 .steps-bar i{--p:0%;display:block;width:var(--p);height:100%;background:currentColor;transition:width var(--dur-4) var(--ease)}
 .steps-pg{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
