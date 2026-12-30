@@ -3,16 +3,16 @@ import { richHTML, richShow } from '../../core/rich.js';
 import { MSG_SAVED_LOCAL, dayToday, readNum } from '../../core/util.js';
 import { pendTag, runSave } from '../../core/sync.js';
 import { amtSet, ask, cardWinHTML, comboDef, comboHTML, esc, methodPick as coreMethodPick, openModal, receiptHTML, toast } from '../../core/ui.js';
-import { MSG_DELETE_ACT, MSG_DEL_PAY, MSG_DELETED, MSG_NO_PHONE, MSG_PHONE_IL, MSG_PHONE_NUM, MSG_PHONE_PRE, MSG_NEED_PLEDGE_PICK } from '../constants.js';
+import { MSG_DELETE_ACT, MSG_DEL_PAY, MSG_DELETED, MSG_NO_PHONE, MSG_PHONE_IL, MSG_PHONE_NUM, MSG_PHONE_PRE } from '../constants.js';
 import { LK_AFFIL, LK_AMBASSADOR, LK_PTYPE, LK_SECTION, METHOD_SO, isSoMethod, MSG_AMOUNT_POSITIVE, MSG_PICK_AMB, MSG_PICK_SEC,
-         MSG_PLEDGE_NO_AMB, MSG_NEED_NAME, MSG_PICK_DATE, MSG_PICK_TYPE, MSG_PICK_PAY_DATE, MSG_SO_COUNT, MSG_SO_PART,
+         MSG_PLEDGE_NO_AMB, MSG_NEED_NAME, MSG_PICK_DATE, MSG_PICK_TYPE,
          TTL_DONOR_EDIT, TTL_DONOR_NEW, TTL_PLEDGE_EDIT, TTL_PLEDGE_NEW } from '../constants.js';
 import { state } from '../state.js';
 import { icon } from '../icons.js';
 import { contactBandHTML } from '../band.js';
 import { bar } from '../../core/chart.js';
 import { snapShare } from '../../core/snap.js';
-import { stepsBad, stepsDay, stepsDress, stepsEdit, stepsField, stepsList, stepsNote, stepsOpen, stepsPick, stepsWhen } from '../../core/steps.js';
+import { STEP_ERR, stepsBad, stepsDay, stepsDress, stepsEdit, stepsField, stepsList, stepsNote, stepsOpen, stepsPick, stepsWhen } from '../../core/steps.js';
 import { GREG_SHORT, datePairHTML, dpSet, hebFull } from '../../core/datepair.js';
 import { shiftMonth, payIcon, payGridHTML, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa } from '../domain.js';
 import { $, checked, collectedForPledge, dmyDate, donorById, donorLeft, donorMatches, donorPaid,
@@ -637,19 +637,11 @@ function methodPick(el) {
   soClrDraw(h.id.split('-')[0]);
 }
 
-// חסר או שגוי — ברישום בשלבים באדום מתחת לשדה, ובחלון — טוסט
-function warnAt(msg, id) { if (!stepsBad(msg, id)) toast(msg, null, 'warn'); }
-
 // ── תאריך ──
 // חובה, וברירת המחדל — היום; החודש נגזר ממנו.
 function whenHTML(px, t) {
   var iso = t ? t.txn_date || '' : dayToday();
   return stepsWhen(px + '-date', iso, 'data-chg="when-date" data-px="' + px + '"');
-}
-function readWhen(px) {
-  var date = val(px + '-date');
-  if (!date) { warnAt(MSG_PICK_PAY_DATE, px + '-date'); return null; }
-  return { txn_month: monthKeyOf(date), txn_date: date };
 }
 
 // ── תשלום ──
@@ -702,14 +694,6 @@ function uneqHTML(px, on) {
     '><span>הפעימות אינן שוות</span></label>';
 }
 
-// הפעימות — רק כשאינן שוות: סכום בכל אחת. null — פעימות שוות; false — חסר, וההודעה מתחת לשדה.
-function readParts(n) {
-  if (!checked('t-so-uneq')) return null;
-  var v = soParts().slice(0, n);
-  for (var i = 0; i < n; i++) if (!(v[i] > 0)) { warnAt(MSG_SO_PART, 't-so-p' + i); return false; }
-  return v;
-}
-
 // הסכום הכולל בטופס — פעימות × סכום לפעימה, ובפעימות שאינן שוות — סכומן; בכל הקלדה.
 function soSync() {
   if (checked('t-so-free')) return;
@@ -736,23 +720,28 @@ function soUneqToggle() {
 
 // השורה מהשדות שבטופס (t-*), בהוספה ובעריכה כאחד; null — משהו חסר או שגוי, וההודעה כבר מוצגת
 function payRow() {
-  var method = nullable(val('t-method')), n = null, parts = null, amount;
-  var free = isSoMethod(method) && checked('t-so-free');
-  if (isSoMethod(method) && !free) {
+  var method = nullable(val('t-method')), n = null, parts = null, amount, ok = true;
+  var bad = function (msg, id) { stepsBad(msg, id); ok = false; };
+  if (isSoMethod(method) && !checked('t-so-free')) {
     n = readNum($('#t-so-n'), 0);
-    if (!(n >= 2 && n === Math.floor(n))) { warnAt(MSG_SO_COUNT, 't-so-n'); return null; }
-    parts = readParts(n);
-    if (parts === false) return null;
-    if (parts) amount = Math.round(parts.reduce(function (x, y) { return x + y; }, 0) * 100) / 100;
-    else {
+    if (!(n >= 2 && n === Math.floor(n))) bad(STEP_ERR.min(2), 't-so-n');
+    else if (checked('t-so-uneq')) {
+      parts = soParts().slice(0, n);
+      for (var i = 0; i < Math.min(n, 120); i++) if (!(parts[i] > 0)) bad(STEP_ERR.amt, 't-so-p' + i);
+      amount = Math.round(parts.reduce(function (x, y) { return x + y; }, 0) * 100) / 100;
+    }
+    if (!checked('t-so-uneq')) {
       var per = readNum($('#t-so-amt'), 0);
-      if (!(per > 0)) { warnAt(MSG_AMOUNT_POSITIVE, 't-so-amt'); return null; }
+      if (!(per > 0)) bad(STEP_ERR.amt, 't-so-amt');
       amount = Math.round(n * per * 100) / 100;
     }
-  } else amount = readNum($('#t-amount'), 0);
-  if (!(amount > 0)) { warnAt(MSG_AMOUNT_POSITIVE, 't-amount'); return null; }
-  var when = readWhen('t');
-  if (!when) return null;
+  } else {
+    amount = readNum($('#t-amount'), 0);
+    if (!(amount > 0)) bad(STEP_ERR.amt, 't-amount');
+  }
+  var when = { txn_date: val('t-date'), txn_month: monthKeyOf(val('t-date')) };
+  if (!when.txn_date) bad(STEP_ERR.fld('תאריך'), 't-date');
+  if (!ok) return null;
   var row = { txn_month: when.txn_month, txn_date: when.txn_date, amount: amount, method: method, installments: n, parts: parts,
               note: nullable(val('t-note')), not_initiated: checked('t-noinit') };
   return Object.assign(row, readCleared('t', when.txn_month, method, n));
@@ -776,7 +765,7 @@ var ST_PLEDGE = {
     if (!(pledgeById(id) || {}).ambassador) { toast(MSG_PLEDGE_NO_AMB, null, 'warn'); return false; }
     if (d.pledge !== id) { d.pledge = id; if (d.t && !isSoMethod(d.t.method)) d.t.amount = leftForPledge(pledgeById(id)) || ''; }
   },
-  check: function (d) { if (d.pledge) return true; stepsBad(MSG_NEED_PLEDGE_PICK); return false; },
+  check: function (d) { if (d.pledge) return true; stepsBad(STEP_ERR.pick('התחייבות לרישום התשלום')); return false; },
   chip: function (d) { return payPledgeName(pledgeById(d.pledge)); },
   sum: function (d) { return [['התחייבות', payPledgeName(pledgeById(d.pledge))]]; }
 };

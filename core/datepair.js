@@ -2,7 +2,7 @@
 // dateWheel(לוח, יום, פונקציה) — לכל שדה; והבורר הכפול — שני שדות לאותו יום, לועזי ועברי, ולכל אחד אותו חלון בלוח שלו.
 // הערך של הבורר הכפול — <px>-date, השדה הנסתר, ב-ISO. אייקון הלוח — מהסט של האפליקציה (shellIcon('date')).
 import { dayIso, dayNoon, dayToday } from './util.js';
-import { esc } from './ui.js';
+import { esc, fadeOut } from './ui.js';
 import { shellIcon } from './icons.js';
 import { hebDate, hebDayLabel, hebIsLeap, hebMonthNames, hebToGreg, hebYearInfo, hebYearLabelFull } from './hebrew.js';
 
@@ -135,7 +135,7 @@ function dateWheelClose(ok) {
   W = null;
   window.removeEventListener('keydown', wKey, true);
   clearTimeout(w.t);
-  w.el.remove();
+  fadeOut(w.el);
   if (w.back && w.back.focus) w.back.focus({ preventScroll: true });
   if (ok) w.done(w.iso);
   return true;

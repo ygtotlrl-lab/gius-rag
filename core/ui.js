@@ -303,6 +303,12 @@ function goTake() {
 // ── שכבת חלון הדו-שיח ──
 // הכותרת ב-textContent ולא ב-HTML — היא מגיעה גם משם שהמשתמש הקליד.
 // הסרת locked מותנית בכך שהדיאלוג השני סגור — אחרת סגירת אחד משחררת את גלילת השני.
+// חלון או מסך שנסגר — נמוג ויורד; מרגע הסגירה אינו נלחץ ואין לו מזהים
+function fadeOut(el) {
+  [el].concat([].slice.call(el.querySelectorAll('[id]'))).forEach(function (e) { e.removeAttribute('id'); });
+  el.inert = true; el.classList.add('is-gone');
+  setTimeout(function () { el.remove(); }, 160);
+}
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
@@ -1120,7 +1126,7 @@ function centerLetters() {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
 }
 
-export { appVersionHTML, actRun, actWire, alertClose, alertHide, alertShow, amtFmt, amtSet, amtSync, ask, busy, cardWinHTML, centerLetters, closeAsk, closeModal, comboDef, comboFocus,
+export { appVersionHTML, actRun, actWire, alertClose, alertHide, alertShow, amtFmt, amtSet, amtSync, ask, busy, cardWinHTML, centerLetters, closeAsk, closeModal, comboDef, comboFocus, fadeOut,
          comboHTML, comboInput, comboMake, comboMore, comboPick, comboSet, comboValue, dragCancel,
          dragDef, dragDown, goTake, dragMove, dragOrder, dragUp, esc, ksKey, lookupDragApply, lookupList,
          lookupSeed, lsToast, PAY_METHODS, payExtra, payMethodsHTML, methodGridHTML, methodIcon, methodPick, modalDismiss, openModal, pullRender,

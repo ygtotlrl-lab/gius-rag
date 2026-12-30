@@ -1,6 +1,6 @@
 // core/steps.js — רישום בשלבים על כל המסך, כמו העברה באפליקציה של בנק: עמוד לכל קבוצת נתונים, אישור ומסך סיום. גוף אחד בכל האפליקציות
 // הפס — בצבע האפליקציה: חזרה · השם ומתחתיו שם האפליקציה · ✕ · קו ההתקדמות; מתחתיו מה שכבר נבחר בתגיות, השאלה, השדות והכפתור. האייקונים — מהסט של האפליקציה (shellIcon).
-import { amtSync, esc } from './ui.js';
+import { amtSync, esc, fadeOut } from './ui.js';
 import { shellIcon } from './icons.js';
 import { dateWheel, dateWheelClose } from './datepair.js';
 import { dayToday } from './util.js';
@@ -14,6 +14,14 @@ import { dayToday } from './util.js';
 var F = null;
 var MSG_ST = { sum: 'לפני אישור הפעולה יש לוודא שהפרטים נכונים', next: 'המשך', end: 'סיום', back: 'חזרה', close: 'סגירה', clear: 'ניקוי', none: 'ללא תאריך', today: 'היום', when: 'מתי?', whenHint: 'ניתן לבחור תאריך מלוח השנה', note: 'הערה', noteHint: 'כאן ניתן להוסיף הערה שתוצג בתנועה',
   leave: ['לא השלמת את הפעולה.', 'בטוח שאתה רוצה לצאת?'], stay: 'חזרה', go: 'רוצה לצאת', save: 'שמירה', del: 'מחיקה' };
+
+// נוסחי השדה החסר — כמו באפליקציה של בנק, אחד לכל הרישומים: סכום · מספר מתחת למותר · שדה ריק · בחירה שלא נעשתה
+var STEP_ERR = {
+  amt: 'אנא הקלד ערך גדול או שווה ל-₪0.01',
+  min: function (n) { return 'אנא הקלד ערך גדול או שווה ל-' + n; },
+  fld: function (name) { return 'השדה ' + name + ' אינו תקין. אנא נסה שנית'; },
+  pick: function (what) { return 'בחר ' + what; }
+};
 
 function root() { return document.getElementById('steps'); }
 function list() { return F.cfg.steps(F.d); }
@@ -43,7 +51,7 @@ function stepsEdit(cfg, d) {
   var each = function (f) { return function (a, b) { cfg.parts.forEach(function (s) { if (s[f]) s[f](a, b); }); }; };
   var one = { title: cfg.page, wire: each('wire'), read: each('read'),
     html: function (x) { return cfg.parts.map(function (s, i) { return (i && s.title ? '<h4 class="steps-h">' + esc(s.title) + '</h4>' : '') + s.html(x); }).join(''); },
-    check: function (x) { return cfg.parts.every(function (s) { return !s.check || s.check(x); }); } };
+    check: function (x) { return !cfg.parts.filter(function (s) { return s.check && !s.check(x); }).length; } };
   stepsOpen(Object.assign({ edit: true, okLab: MSG_ST.save, steps: function () { return [one]; } }, cfg), d);
   one.read(F.d); F.first = JSON.stringify(F.d);
 }
@@ -58,12 +66,12 @@ function headHTML(n) {
     '<button type="button" class="steps-ib" data-act="step-close" aria-label="' + MSG_ST.close + '">' + shellIcon('close') + '</button>' +
     '<div class="steps-bar' + (F.cfg.edit ? ' is-off' : '') + '" role="progressbar" aria-valuemin="1" aria-valuemax="' + (n + 2) + '" aria-valuenow="' + (F.done ? n + 2 : F.i + 1) + '"><i></i></div></div></header>';
 }
-// מה שכבר נבחר — תגיות מחוברות בקו, ולחיצה פותחת את השלב
-function chipsHTML(ss) {
+// מה שכבר נבחר — תגיות מחוברות בקו, ולחיצה פותחת את השלב; החדשה (is-new) יוצאת מאחורי הקודמת, אחרי שהעמוד נכנס
+function chipsHTML(ss, dir) {
   if (F.cfg.edit) return F.cfg.chips ? '<div class="steps-chips"><div class="steps-in">' + F.cfg.chips(F.d).filter(Boolean).map(function (c) { return '<span class="steps-chip is-fixed">' + esc(c) + '</span>'; }).join('') + '</div></div>' : '';
   var h = ss.slice(0, F.back ? ss.length : F.i).map(function (s, i) {
     var c = s.chip ? s.chip(F.d) : '';
-    return c && i !== F.i ? '<button type="button" class="steps-chip" data-act="step-go" data-i="' + i + '">' + esc(c) + '</button>' : '';
+    return c && i !== F.i ? '<button type="button" class="steps-chip' + (dir > 0 && i === F.i - 1 ? ' is-new' : '') + '" data-act="step-go" data-i="' + i + '">' + esc(c) + '</button>' : '';
   }).join('');
   var w = h && F.cfg.who ? F.cfg.who(F.d) : null;
   return h ? '<div class="steps-chips"><div class="steps-in">' + (w ? '<span class="steps-chip is-fixed">' + esc(w[1]) + '</span>' : '') + h + '</div></div>' : '';
@@ -80,16 +88,16 @@ function nextLab(ss) { if (F.cfg.edit) return F.cfg.okLab; var n = F.back ? null
 // dir — הכיוון שממנו נכנס השלב: 1 קדימה · ‎-1 חזרה · 0 — הפתיחה. העמוד שהיה יוצא מהצד השני, והקו שלמעלה מתארך מהמקום שבו עמד
 function paint(dir) {
   var el = root(), ss = list(), s = ss[F.i], old = dir ? el.querySelector('.steps-pg') : null, at = old ? old.scrollTop : 0;
-  el.innerHTML = headHTML(ss.length) + '<div class="steps-pg' + (dir ? dir > 0 ? ' is-fwd' : ' is-back' : '') + '" data-ks>' + chipsHTML(ss) +
+  el.innerHTML = headHTML(ss.length) + '<div class="steps-pg' + (dir ? dir > 0 ? ' is-fwd' : ' is-back' : '') + '" data-ks>' + chipsHTML(ss, dir) +
     '<div class="steps-q' + (s ? '' : ' is-sum') + '"><h3>' + esc(s ? s.title : F.cfg.sumTitle || MSG_ST.sum) + '</h3></div>' +
     '<div class="steps-in steps-bd' + (s ? '' : ' is-sum') + '">' + (s ? s.html(F.d) : sumHTML(ss)) + (F.cfg.del ? '<button type="button" class="steps-del" data-act="step-del">' + MSG_ST.del + '</button>' : '') + '</div>' +
-    '<div class="steps-ft' + (s && s.pick && !s.next ? ' is-end' : '') + '"><button type="button" class="btn" data-act="step-next" data-ksave data-noguard>' + esc(s ? nextLab(ss) : F.cfg.okLab) + '</button></div></div>';
+    '<div class="steps-ft' + (s && !s.next ? ' is-end' : '') + '"><button type="button" class="btn" data-act="step-next" data-ksave data-noguard>' + esc(s ? nextLab(ss) : F.cfg.okLab) + '</button></div></div>';
   barTo((F.i + 1) / (ss.length + 2) * 100);
   if (old) ghost(el, old, at, dir);
   dress(el);
   amtSync(el);
   if (s && s.wire) s.wire(el, F.d);
-  var c = el.querySelector('.steps-chips .steps-in'); if (c && c.lastElementChild) c.lastElementChild.scrollIntoView({ block: 'nearest', inline: 'end' });
+  var c = el.querySelector('.steps-chips .steps-in'); if (c) c.scrollLeft = -c.scrollWidth;
   var inp = el.querySelector('[data-first]'); if (inp) inp.focus();
 }
 function barTo(p) {
@@ -103,7 +111,7 @@ function ghost(el, old, at, dir) {
   old.className = 'steps-pg is-out' + (dir > 0 ? ' to-r' : ' to-l'); old.inert = true;
   old.style.top = el.querySelector('.steps-hd').offsetHeight + 'px';
   el.appendChild(old); old.scrollTop = at;
-  setTimeout(function () { old.remove(); }, 420);
+  setTimeout(function () { old.remove(); }, 260);
 }
 // השדות בצורת הבנק: סכום — ה-₪ צמוד למספר; שדה טקסט — שמו עולה מעליו ונקטן כשעומדים עליו; ובשניהם ✕ לניקוי; תאריך — «היום, 28.12.26» ולוח בקצה, ולחיצה פותחת את הבורר (core/datepair.js)
 function xBtn(c) { return '<button type="button" class="sf-x' + (c || '') + '" data-act="step-clear" tabindex="-1" aria-label="' + MSG_ST.clear + '">' + shellIcon('close') + '</button>'; }
@@ -166,17 +174,21 @@ function stepsList(gs) {
     }).join('');
   }).join('');
 }
-// חסר או אינו תקין — באדום מתחת לשדה id (ובלעדיו — בסוף העמוד); מחזירה false כשאין מסך פתוח, והקורא מציג טוסט
+// חסר או אינו תקין — הקו באדום, והכיתוב במקום ההסבר שמתחת לשדה id, בלי להזיז את העמוד (ובלי id — בסוף העמוד); כל השדות החסרים מסומנים יחד,
+// וכל אחד מתנקה כשמתקנים אותו. מחזירה false כשאין מסך פתוח, והקורא מציג טוסט
 function stepsBad(msg, id) {
   var el = root(); if (!el) return false;
-  badClear();
-  var i = id && document.getElementById(id), f = i && i.closest('.sf,.fld');
+  var i = id && document.getElementById(id), f = i && i.closest('.sf,.fld'), one = !el.querySelector('.sf-err');
   var p = document.createElement('p'); p.className = 'sf-err'; p.setAttribute('role', 'alert'); p.textContent = msg;
   if (f) { f.classList.add('is-bad'); f.appendChild(p); } else el.querySelector('.steps-bd').appendChild(p);
-  p.scrollIntoView({ block: 'center' });
+  if (one) p.scrollIntoView({ block: 'nearest' });
   return true;
 }
-function badClear() { root().querySelectorAll('.sf-err').forEach(function (e) { e.remove(); }); root().querySelectorAll('.is-bad').forEach(function (e) { e.classList.remove('is-bad'); }); }
+function badClear(e) {
+  var f = e && e.target.closest('.is-bad');
+  root().querySelectorAll('.sf-err').forEach(function (p) { if (!e || p.parentElement === f || !p.parentElement.matches('.is-bad')) p.remove(); });
+  root().querySelectorAll('.is-bad').forEach(function (x) { if (!e || x === f) x.classList.remove('is-bad'); });
+}
 
 // ── התנועה בין העמודים ──
 function goNext() { var n = list().length; F.i = F.back ? n : F.i + 1; F.back = false; paint(1); }
@@ -229,7 +241,7 @@ function shut() {
   window.removeEventListener('popstate', onPop);
   document.removeEventListener('keydown', onKey, true);
   if (window.visualViewport) visualViewport.removeEventListener('resize', fit);
-  var el = root(), c = F && F.cfg.closed; if (el) el.remove();
+  var el = root(), c = F && F.cfg.closed; if (el) fadeOut(el);
   F = null;
   document.body.classList.remove('locked');
   if (c) c();
@@ -247,7 +259,7 @@ var LEAVE_ART = '<svg viewBox="6 19 116 124" aria-hidden="true"><path class="a-b
   '<g transform="rotate(-6 60 72)"><rect class="a-pg" x="31" y="24" width="60" height="82" rx="6"/><path class="a-ln" d="M57 46h22M57 65h22M57 84h14"/><path class="a-ok" d="M40.5 46l3.5 3.5 6-7M40.5 65l3.5 3.5 6-7"/><circle class="a-no" cx="45" cy="84" r="4.5"/></g>' +
   '<g transform="rotate(38 92 92)"><path class="a-pen" d="M87 62h11v36l-5.5 11-5.5-11z"/><path class="a-tip" d="M87 98h11l-5.5 11z"/><path class="a-cap" d="M87 62h11v7H87z"/></g></svg>';
 function leaveAsk() {
-  if (document.querySelector('.stx')) return;
+  if (document.querySelector('.stx:not(.is-gone)')) return;
   var x = document.createElement('div');
   x.className = 'stx'; x.setAttribute('role', 'alertdialog'); x.setAttribute('aria-modal', 'true'); x.setAttribute('aria-label', MSG_ST.leave.join(' '));
   x.innerHTML = '<div class="stx-box"><button type="button" class="stx-x" data-act="step-stay" aria-label="' + MSG_ST.close + '">' + shellIcon('close') + '</button>' + LEAVE_ART +
@@ -255,7 +267,7 @@ function leaveAsk() {
   root().appendChild(x);
   x.tabIndex = -1; x.focus();
 }
-function leaveNo() { var x = document.querySelector('.stx'); if (x) x.remove(); return !!x; }
+function leaveNo() { var x = document.querySelector('.stx:not(.is-gone)'); if (x) fadeOut(x); return !!x; }
 // «חזור» של הטלפון ושל הדפדפן — עמוד אחד אחורה, ומהראשון ומהסיום — סגירה
 function onPop() {
   if (!F) return;
@@ -284,4 +296,4 @@ var STEPS_ACTIONS = {
 // בחירה שנעשתה מחוץ לעמוד — בחלון שנפתח מעליו; false — אין מסך פתוח
 function stepsPick(id) { if (!root()) return false; stepPick(id); return true; }
 
-export { stepsWhen, stepsNote, stepsDates, stepsPick, stepsDress, stepsEdit, STEPS_ACTIONS, stepsBad, stepsDay, stepsFaces, stepsField, stepsList, stepsOpen, stepsQuit };
+export { STEP_ERR, stepsWhen, stepsNote, stepsDates, stepsPick, stepsDress, stepsEdit, STEPS_ACTIONS, stepsBad, stepsDay, stepsFaces, stepsField, stepsList, stepsOpen, stepsQuit };
