@@ -938,7 +938,7 @@ function methodGridHTML(o) {
       '<span class="mp-ic">' + o.ico(l) + '</span><span>' + esc(o.name ? o.name(l) : l) + '</span></button>';
   }).join('') + '</div>';
 }
-// אמצעי התשלום — אותם שישה, באותו סדר ובאותו נוסח, בכל אפליקציה שרושמת תשלום; ומה שמיוחד לאפליקציה (extra) — מתחתיהם, תחת «בדרך אחרת»
+// אמצעי התשלום — אותם שבעה, באותו סדר ובאותו נוסח, בכל אפליקציה שרושמת תשלום; ומה שמיוחד לאפליקציה (extra) — מתחתיהם, תחת «בדרך אחרת»
 var PAY_METHODS = ['העברה בנקאית', 'צ׳ק', 'ביט ופייבוקס', 'מזומן', 'אשראי', 'הו״ק', 'הרשאה לחיוב חשבון'];
 function payExtra(list) { return (list || []).filter(function (x) { return PAY_METHODS.indexOf(x) < 0; }); }
 // o: כמו ב-methodGridHTML, ו-extra במקום list
