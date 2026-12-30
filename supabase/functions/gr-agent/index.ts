@@ -92,7 +92,13 @@ const SCHEMA = [
   'בכל טבלה גם: updated_at · deleted · deleted_at · deleted_by — השער ממלא אותם.',
 ].join('\n');
 
-// ── כללי החובה — כמו בטפסים של האפליקציה ──
+// ── כללי החובה — כמו בטפסים של האפליקציה, והודעה שיש בטופס היא אותה הודעה, מילה במילה (`STEP_ERR` ב-core/steps.js · `MSG_*` ב-app/constants.js) ──
+const ERR = {
+  amt: 'אנא הקלד ערך גדול או שווה ל-₪0.01',
+  min: (n: number) => 'אנא הקלד ערך גדול או שווה ל-' + n,
+  fld: (name: string) => 'השדה ' + name + ' אינו תקין. אנא נסה שנית',
+};
+const noDonor = (id: unknown) => has(id) ? 'הכרטיס לא נמצא' : 'נא לבחור כרטיס';
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const has = (v: unknown) => v != null && String(v).trim() !== '';
 async function live(w: Who, t: string, id: unknown, cols: string) {
@@ -104,7 +110,7 @@ const RULES: Record<string, (w: Who, o: Record<string, any>) => Promise<string>>
   donors: async (_w, o) => has(o.name) ? '' : 'נא למלא שם',
   dates: async (w, o) => {
     if (!['family', 'yahrzeit', 'wed', 'other'].includes(String(o.kind))) return 'סוג התאריך — family · yahrzeit · wed · other';
-    if (!/^\d{4}-\d{2}-\d{2}/.test(String(o.ddate || ''))) return 'נא לבחור תאריך';
+    if (!/^\d{4}-\d{2}-\d{2}/.test(String(o.ddate || ''))) return 'בוחרים תאריך — עברי או לועזי';
     const ids = Array.isArray(o.donor_ids) ? [...new Set(o.donor_ids.map(String))] : [];
     if (!ids.length) return 'תאריך שייך לכרטיס אחד לפחות (donor_ids)';
     for (const id of ids) if (!(await live(w, 'donors', id, 'client_id'))) return 'הכרטיס לא נמצא: ' + id;
@@ -114,7 +120,7 @@ const RULES: Record<string, (w: Who, o: Record<string, any>) => Promise<string>>
     return dup ? 'התאריך כבר רשום (' + dup.client_id + ') — להוספת כרטיס מעדכנים את donor_ids שלו' : '';
   },
   pledges: async (w, o) => {
-    if (!(await live(w, 'donors', o.donor_client_id, 'client_id'))) return 'הכרטיס לא נמצא';
+    if (!(await live(w, 'donors', o.donor_client_id, 'client_id'))) return noDonor(o.donor_client_id);
     if (!has(o.section)) return 'נא לבחור קטגוריה';
     if (!has(o.pledge_type)) return 'נא לבחור סוג';
     if (!has(o.ambassador)) return 'נא לבחור שגריר';
@@ -122,22 +128,24 @@ const RULES: Record<string, (w: Who, o: Record<string, any>) => Promise<string>>
   },
   txns: async (w, o) => {
     const p = await live(w, 'pledges', o.pledge_client_id, 'donor_client_id,ambassador');
-    if (!p) return 'ההתחייבות לא נמצאה — תשלום הוא תמיד של התחייבות';
+    if (!p) return ERR.fld('ההתחייבות');
     if (!has(p.ambassador)) return 'להתחייבות אין שגריר — יש לבחור אותו בעריכת ההתחייבות';
     if (String(o.donor_client_id) !== String(p.donor_client_id)) return 'הכרטיס של התשלום — הכרטיס של ההתחייבות';
-    if (!(Number(o.amount) > 0)) return 'נא להזין סכום גדול מאפס';
-    if (!MONTH.test(String(o.txn_month || ''))) return 'נא לבחור חודש תקין';
-    if (!/^\d{4}-\d{2}-\d{2}/.test(String(o.txn_date || ''))) return 'נא לבחור תאריך';
-    if (o.installments != null && !(Number(o.installments) >= 2 && Number.isInteger(Number(o.installments)))) return 'מספר הפעימות — 2 לפחות';
-    if (o.parts != null && !(Array.isArray(o.parts) && o.parts.length === Number(o.installments) && o.parts.every((x: unknown) => Number(x) > 0) && Math.abs(o.parts.reduce((a: number, x: unknown) => a + Number(x), 0) - Number(o.amount)) < 0.01)) return 'הפעימות — סכום חיובי לכל פעימה, וסכומן שווה לסכום הכולל';
+    if (!(Number(o.amount) > 0)) return ERR.amt;
+    // בטופס החודש נגזר מהתאריך — ולכן לשניהם הודעה אחת
+    if (!MONTH.test(String(o.txn_month || '')) || !/^\d{4}-\d{2}-\d{2}/.test(String(o.txn_date || ''))) return ERR.fld('תאריך');
+    if (o.installments != null && !(Number(o.installments) >= 2 && Number.isInteger(Number(o.installments)))) return ERR.min(2);
+    if (Array.isArray(o.parts) && o.parts.some((x: unknown) => !(Number(x) > 0))) return ERR.amt;
+    if (o.parts != null && !(Array.isArray(o.parts) && o.parts.length === Number(o.installments) && Math.abs(o.parts.reduce((a: number, x: unknown) => a + Number(x), 0) - Number(o.amount)) < 0.01)) return 'הפעימות — סכום לכל פעימה, וסכומן שווה לסכום הכולל';
     if (o.cleared_months != null && !(Array.isArray(o.cleared_months) && o.cleared_months.every((m: unknown) => MONTH.test(String(m))))) return 'cleared_months — מערך חודשים, YYYY-MM';
     return '';
   },
   plan_items: async (w, o) => {
-    if (!(await live(w, 'donors', o.donor_client_id, 'client_id'))) return 'הכרטיס לא נמצא';
+    if (!(await live(w, 'donors', o.donor_client_id, 'client_id'))) return noDonor(o.donor_client_id);
     return MONTH.test(String(o.plan_month || '')) ? '' : 'נא לבחור חודש תקין';
   },
   tasks: async (_w, o) => has(o.title) ? '' : 'נא למלא כותרת',
+  lookups: async (_w, o) => has(o.label) ? '' : 'נא להזין ערך',
 };
 async function check(w: Who, t: string, o: Record<string, any>) {
   const why = RULES[t] ? await RULES[t](w, o) : '';
