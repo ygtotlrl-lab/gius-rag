@@ -7,9 +7,9 @@ import { PL_STAMP_KEY, _rowsPaged, ctxEpoch, ctxStale, errToast, idEq, mergeCore
 import { MSG_LS_FULL } from '../core/storage.js';
 import { MIRROR, mirrorSave } from '../core/mirror.js';
 import { logAction } from '../core/log.js';
-import { comboDef, comboHTML, comboSet, esc, lookupList, pullRender, shellBare, toast } from '../core/ui.js';
+import { comboDef, comboHTML, comboSet, esc, lookupList, methodIcon, payMethodsHTML, pullRender, shellBare, toast } from '../core/ui.js';
 import { DONOR_NEW_LABEL, DONOR_NO_PHONE, EPS, KV_TABLE, LISTS,
-         METHOD_SO, MSG_DONOR_CREATED, MSG_NEED_NAME, STAGES, TABLES } from './constants.js';
+         LK_METHOD, isSoMethod, PAY_OTHER, MSG_DONOR_CREATED, MSG_NEED_NAME, STAGES, TABLES } from './constants.js';
 import { S, shell, state } from './state.js';
 import { icon } from './icons.js';
 
@@ -537,7 +537,7 @@ function monthTxns(m) {
 }
 
 // ── הו״ק ──
-function isSo(t) { return +t.installments > 1 || t.method === METHOD_SO; }
+function isSo(t) { return +t.installments > 1 || isSoMethod(t.method); }
 // החודשים של ההוראה — חודש לכל פעימה מהחודש שבו נרשמה, גם מעבר לסוף השנה; וללא הגבלה — עד סוף השנה הלועזית.
 function soMonths(t) {
   var m = t.txn_month, n = +t.installments > 1 ? +t.installments : 0, out = [];
@@ -565,21 +565,26 @@ function isInitiated(t) { return !t.not_initiated; }
 function monthTxnsInit(m) { return monthTxns(m).filter(isInitiated); }
 
 // הסכום של תשלום בחודש — ובהו״ק הפעימה שלו; בלי חודש — הפעימה הראשונה.
-// פעימות שאינן שוות — הראשונה נשמרת (`first_installment`) וגוברת על החלוקה השווה, והשאר מתחלק שווה.
+// פעימות שאינן שוות — הסכום של כל אחת שמור (`parts`), לפי הסדר.
 function monthAmount(t, m) {
   var n = +t.installments || 0;
   if (!(n > 1)) return num(t.amount);
-  var first = +t.first_installment > 0 ? num(t.first_installment) : Math.round(num(t.amount) / n * 100) / 100;
-  if (!m || m === t.txn_month) return first;
-  return Math.round((num(t.amount) - first) / (n - 1) * 100) / 100;
+  if (!t.parts) return Math.round(num(t.amount) / n * 100) / 100;
+  var i = m ? soMonths(t).indexOf(m) : 0;
+  return i < 0 ? 0 : num(t.parts[i]);
 }
 
-// פירוט הו״ק לתצוגה — הפעימות והסכום לפעימה; בפעימות שאינן שוות — הפעימות והראשונה; ריק לתשלום רגיל.
+// פירוט הו״ק לתצוגה — הפעימות והסכום לפעימה; בפעימות שאינן שוות — הסכומים לפי הסדר, ורצף שווה מקובץ; ריק לתשלום רגיל.
 // ללא הגבלה — הו״ק בלי פעימות: הסכום לחודש.
+function partsLabel(v) {
+  var g = [];
+  v.forEach(function (x) { var l = g[g.length - 1]; if (l && l[0] === x) l[1]++; else g.push([x, 1]); });
+  return g.length > 4 ? 'לא שוות' : g.map(function (x) { return (x[1] > 1 ? x[1] + ' × ' : '') + ils(x[0]); }).join(' · ');
+}
 function txnSoLabel(t) {
   var n = +t.installments || 0;
-  if (!(n > 1)) return t.method === METHOD_SO ? 'ללא הגבלה · ' + ils(num(t.amount)) + ' לחודש' : '';
-  return +t.first_installment > 0 ? n + ' פעימות · ראשונה ' + ils(num(t.first_installment)) : n + ' × ' + ils(monthAmount(t));
+  if (!(n > 1)) return isSoMethod(t.method) ? 'ללא הגבלה · ' + ils(num(t.amount)) + ' לחודש' : '';
+  return t.parts ? n + ' פעימות · ' + partsLabel(t.parts) : n + ' × ' + ils(monthAmount(t));
 }
 
 // תגית הסליקה בשורת תשלום — בהו״ק כמה חודשים נסלקו, ובתשלום רגיל רק כשטרם נסלק.
@@ -590,10 +595,10 @@ function clearedTag(t) {
 }
 function txnMuted(t) { return isSo(t) ? !soPaidMonths(t).length : !t.cleared; }
 
-// מתי — התאריך, ובלעדיו החודש; תשלום בלי חודש הוא מה שנגבה לפני המעבר לאפליקציה.
+// מתי — התאריך; תשלום בלי תאריך הוא מה שנגבה לפני המעבר לאפליקציה.
 function txnWhen(t) {
   if (t.txn_date) return dmyDate(t.txn_date);
-  return t.txn_month ? monthLabel(t.txn_month) : 'לפני המעבר';
+  return 'לפני המעבר';
 }
 
 // היעד הקבוע — מפתח בטבלת ההגדרות, וחל על כל חודש.
@@ -812,7 +817,16 @@ function donorMatches(q, aff, mode, pf) {
   return gSortDonors(list, mode);
 }
 
-export { clearedTag, isSo, soMonths, soPaidMonths, txnMuted, txnPaid, pauseBtnHTML, pauseTagHTML, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, DONOR_DATE_KINDS, dateById, datesByMonth, dateShow, datesOf, dateOthers, dateUnlink, $, applyMirrorToState, checked, collectedForPledge, datalistHTML, dmyDate, donorById,
+// ── אמצעי התשלום ──
+// האייקון — של הליבה לפי מילה בשם, ולאמצעים שאינם תשלום ישיר — מ-PAY_OTHER
+function payIcon(m) { var o = PAY_OTHER.filter(function (x) { return x[0] === m; })[0]; return o ? o[1] : methodIcon(m); }
+// הבחירה — הרשת של הליבה; תחת «בדרך אחרת» — PAY_OTHER, ומה שנוסף בהגדרות
+function payGridHTML(target, cur) {
+  var own = PAY_OTHER.map(function (x) { return x[0]; });
+  return payMethodsHTML({ target: target, cur: cur, extra: own.concat(lookupList(LK_METHOD, []).filter(function (x) { return own.indexOf(x) < 0; })), ico: function (l) { return icon(payIcon(l)); } });
+}
+
+export { payIcon, payGridHTML, clearedTag, isSo, soMonths, soPaidMonths, txnMuted, txnPaid, pauseBtnHTML, pauseTagHTML, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, DONOR_DATE_KINDS, dateById, datesByMonth, dateShow, datesOf, dateOthers, dateUnlink, $, applyMirrorToState, checked, collectedForPledge, datalistHTML, dmyDate, donorById,
          donorFieldHTML, donorLeft, donorMatches, donorName, donorNewCancel, donorNewSave, donorPaid,
          donorTotal, emptyBox, emptyHint, gSortDonors, gSortGroups, gSortPlan, planGroup, gSortPledges,
          gSortNotes, gSortTasks, gSortTxns, ils, initials, insert, leftForPledge, listDef, lookupById, lookupLabels,

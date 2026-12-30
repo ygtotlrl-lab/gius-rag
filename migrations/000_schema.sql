@@ -699,14 +699,14 @@ create table if not exists public.gr_txns (
   txn_month text,
   installments integer,
   not_initiated boolean not null default false,
-  first_installment numeric(14,2),
+  parts jsonb,
   -- הו״ק — החודשים שנסלקו (YYYY-MM); רק הם נספרים
   cleared_months text[] not null default '{}',
   constraint gr_txns_pkey PRIMARY KEY (client_id),
   constraint gr_txns_donor_fk FOREIGN KEY (donor_client_id) REFERENCES gr_donors(client_id) ON DELETE RESTRICT,
   constraint gr_txns_pledge_fk FOREIGN KEY (pledge_client_id) REFERENCES gr_pledges(client_id) ON DELETE RESTRICT,
   constraint gr_txns_amount_check CHECK ((amount > (0)::numeric)),
-  constraint g_txns_first_installment_check CHECK (((first_installment IS NULL) OR ((installments IS NOT NULL) AND (first_installment > (0)::numeric) AND (first_installment <= amount)))),
+  constraint gr_txns_parts_check CHECK (((parts IS NULL) OR ((jsonb_typeof(parts) = 'array'::text) AND (jsonb_array_length(parts) = installments)))),
   constraint g_txns_installments_check CHECK (((installments IS NULL) OR (installments >= 2))),
   constraint gr_txns_cleared_months_check CHECK ((array_to_string(cleared_months, ',') ~ '^([0-9]{4}-(0[1-9]|1[0-2])(,|$))*$'::text)),
   constraint g_txns_txn_month_check CHECK (((txn_month IS NULL) OR (txn_month ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'::text)))

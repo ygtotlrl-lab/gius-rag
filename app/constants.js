@@ -29,8 +29,8 @@ var LISTS = [
   { kind: LK_PTYPE, title: 'סוגי התחייבויות', one: 'סוג',
     dflt: ['עליה לתורה', 'פרנס שבת', 'דינר', 'קמפיין', 'זכות החודש', 'ברכת השנה', 'שטר', 'מייסדים', 'זכות השמחה',
            'הוראת קבע', 'מגבית', 'חוב ישן', 'כללי', 'ימים נוראים וחגים', 'קופת צדקה', 'מקווה'] },
-  { kind: LK_METHOD, title: 'אמצעי תשלום', one: 'אמצעי',
-    dflt: ['העברה בנקאית', 'צ׳ק', 'ביט ופייבוקס', 'מזומן', 'אשראי', 'הו״ק'] },
+  { kind: LK_METHOD, title: 'אמצעי תשלום נוספים', one: 'אמצעי',
+    dflt: [] }, // שבעת הקבועים — PAY_METHODS של הליבה
   { kind: LK_AFFIL, title: 'שייכויות', one: 'שייכות',
     dflt: [] },
   { kind: LK_AMBASSADOR, title: 'שגרירים', one: 'שגריר', dflt: [] },
@@ -115,12 +115,13 @@ var MSG_PICK_SEC = 'נא לבחור קטגוריה';
 var MSG_PLEDGE_NO_AMB = 'להתחייבות אין שגריר — יש לבחור אותו בעריכת ההתחייבות';
 var MSG_AMOUNT_POSITIVE = 'נא להזין סכום גדול מאפס';
 var MSG_SO_COUNT = 'מספר הפעימות — 2 לפחות';
-var MSG_SO_FIRST = 'הפעימה הראשונה — סכום חיובי';
-var MSG_SO_FIRST_OVER = 'הפעימה הראשונה גדולה מהסכום הכולל';
+var MSG_SO_PART = 'נא למלא סכום בכל פעימה';
 // האמצעי שפותח את הפעימות — שורה ברשימת האמצעים, והתשלום עצמו מסווג לפי installments ולא לפי התווית.
 var METHOD_SO = 'הו״ק';
+var METHOD_DEBIT = 'הרשאה לחיוב חשבון'; // הוראת קבע בבנק — כל מה שחל על הו״ק חל עליה
+function isSoMethod(m) { return m === METHOD_SO || m === METHOD_DEBIT; }
 var MSG_NEED_DATE = 'נא לבחור תאריך';
-var MSG_PICK_VALID_MONTH = 'נא לבחור חודש תקין';
+var MSG_PICK_PAY_DATE = 'נא לבחור את תאריך התשלום';
 var MSG_DONOR_CREATED = 'הכרטיס נוצר';
 var DONOR_NEW_LABEL = '＋ כרטיס חדש';
 var DONOR_NO_PHONE = 'ללא טלפון';
@@ -173,7 +174,6 @@ var TTL_DONOR_EDIT = 'עריכת כרטיס';
 var TTL_DONOR_NEW = 'כרטיס חדש';
 var TTL_PLEDGE_EDIT = 'עריכת התחייבות — ';
 var TTL_PLEDGE_NEW = 'התחייבות — ';
-var TTL_PAY_EDIT = 'עריכת תשלום — ';
 var TTL_PLAN_EDIT = 'עריכת שורה';
 var TTL_PLAN_NEW = 'שורה חדשה — ';
 var TTL_TASK_EDIT = 'עריכת משימה';
@@ -186,12 +186,15 @@ var MSG_REMOVED = 'הוסר';
 var MSG_GOAL_DEFAULT_SAVED = 'היעד הקבוע נשמר';
 var MSG_GOAL_BONUS_SAVED = 'יעד הבונוס נשמר';
 
-export { TASK_SECTIONS, TASK_SOON_DAYS, MSG_TASK_DONE_PRE, MSG_TASK_DONE_POST, MSG_TASK_DONE_ACT, MSG_TASK_BACK_PRE, MSG_TASK_BACK_POST, MSG_TASK_BACK_ACT, MSG_TASK_NEXT, CAT_SUGGEST, DONOR_NEW_LABEL, DONOR_NO_PHONE, EPS, KV_TABLE, LISTS, LK_AFFIL, LK_AMBASSADOR,
+var MSG_NEED_PLEDGE_PICK = 'נא לבחור התחייבות';
+// אמצעי שאינו תשלום ישיר — קבועים, מתחת לאמצעים שבהגדרות: [השם, האייקון]
+var PAY_OTHER = [['תרומה', 'heart'], ['קיזוז', 'coins'], ['ספק חיצוני', 'building'], ['משלם חיצוני', 'user'], ['מלווה חיצוני', 'loans']];
+export { PAY_OTHER, MSG_NEED_PLEDGE_PICK, TASK_SECTIONS, TASK_SOON_DAYS, MSG_TASK_DONE_PRE, MSG_TASK_DONE_POST, MSG_TASK_DONE_ACT, MSG_TASK_BACK_PRE, MSG_TASK_BACK_POST, MSG_TASK_BACK_ACT, MSG_TASK_NEXT, CAT_SUGGEST, DONOR_NEW_LABEL, DONOR_NO_PHONE, EPS, KV_TABLE, LISTS, LK_AFFIL, LK_AMBASSADOR,
          LK_DOMAIN, LK_METHOD, LK_PTYPE, LK_SECTION, MORE,
-         METHOD_SO, MSG_AMOUNT_POSITIVE, MSG_SO_COUNT, MSG_SO_FIRST, MSG_SO_FIRST_OVER, MSG_DELETE_ACT, MSG_REMOVE_ACT, MSG_DEL_DONOR,
+         METHOD_SO, METHOD_DEBIT, isSoMethod, MSG_AMOUNT_POSITIVE, MSG_SO_COUNT, MSG_SO_PART, MSG_DELETE_ACT, MSG_REMOVE_ACT, MSG_DEL_DONOR,
          MSG_DEL_LOOKUP, MSG_DEL_NOTE, MSG_DEL_DED, MSG_DEL_PAY, MSG_DEL_PLAN, MSG_DEL_PLEDGE,
          MSG_DEL_TASK, MSG_DONOR_CREATED, MSG_NEED_DATE,
          APP_FIRST_MONTH, MSG_PICK_DATE, MSG_NO_PHONE, MSG_PHONE_PRE, MSG_PHONE_NUM, MSG_PHONE_IL, MSG_NEED_NAME, LOAN_KINDS, MONTH_SHORT, MSG_CK_AMT, MSG_CK_COUNT, MSG_CK_FIRST, MSG_CK_SUM_PRE, MSG_LOAN_KIND, MSG_NEED_TITLE, MSG_NEED_VALUE, MSG_PICK_AMB, MSG_PICK_DONOR, MSG_PICK_SEC,
-         MSG_PICK_TYPE, MSG_PLEDGE_NO_AMB, MSG_PICK_VALID_MONTH, MSG_VALUE_EXISTS, NOTE_COLORS, PLAN_KINDS,
+         MSG_PICK_TYPE, MSG_PLEDGE_NO_AMB, MSG_PICK_PAY_DATE, MSG_VALUE_EXISTS, NOTE_COLORS, PLAN_KINDS,
          PUSH_TABLES, STAGES, SUPABASE_ANON_KEY, SUPABASE_URL, TABLES, TABS,
-         TTL_MORE, TTL_EDIT_PRE, TTL_ADD_PRE, TTL_GOAL_DEFAULT, TTL_GOAL_BONUS, MSG_GOAL_BONUS_SAVED, TTL_GOAL_YEAR, TTL_DONOR_EDIT, TTL_DONOR_NEW, TTL_PLEDGE_EDIT, TTL_PLEDGE_NEW, TTL_PAY_EDIT, TTL_PLAN_EDIT, TTL_PLAN_NEW, TTL_TASK_EDIT, TTL_TASK_NEW, MSG_SAVE_ACT, MSG_DELETED, MSG_SAVED_OK, MSG_TASK_SAVED, MSG_REMOVED, MSG_GOAL_DEFAULT_SAVED };
+         TTL_MORE, TTL_EDIT_PRE, TTL_ADD_PRE, TTL_GOAL_DEFAULT, TTL_GOAL_BONUS, MSG_GOAL_BONUS_SAVED, TTL_GOAL_YEAR, TTL_DONOR_EDIT, TTL_DONOR_NEW, TTL_PLEDGE_EDIT, TTL_PLEDGE_NEW, TTL_PLAN_EDIT, TTL_PLAN_NEW, TTL_TASK_EDIT, TTL_TASK_NEW, MSG_SAVE_ACT, MSG_DELETED, MSG_SAVED_OK, MSG_TASK_SAVED, MSG_REMOVED, MSG_GOAL_DEFAULT_SAVED };

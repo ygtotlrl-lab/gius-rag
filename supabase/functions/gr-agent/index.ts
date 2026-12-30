@@ -81,7 +81,7 @@ const SCHEMA = [
   'donors: client_id*, name*, ambassador, phone, role, birth_date (date), notes, affiliations (text[]), starred (VIP), is_general, screen_on (VIP ששוחרר למסך התצוגה; ברירת המחדל — מושהה)',
   'dates: client_id*, kind* (family — יום הולדת במשפחה · yahrzeit — יארצייט · wed — יום נישואין · other), ddate* (date, הלועזי של האירוע המקורי), donor_ids* (text[] — כל הכרטיסים שהתאריך שלהם), label (של מי / פירוט), show (שם אחר למסך התצוגה — רק כשהוא שונה מ-label; ריק — במסך מוצג label)',
   'pledges: client_id*, donor_client_id*, section* (קטגוריה), pledge_type*, detail, ambassador*, amount (≥0, 0 — ללא סכום), note',
-  'txns: client_id*, donor_client_id* (של ההתחייבות), pledge_client_id*, amount* (>0), txn_month* (YYYY-MM), txn_date (date), method, installments (≥2 בהו״ק · ריק בהו״ק — ללא הגבלה), first_installment, cleared_months (text[] של YYYY-MM — בהו״ק: החודשים שנסלקו; רק הם נספרים כנגבו, בכרטיס כולם ובדשבורד עד סוף השנה הלועזית של txn_month), cleared (תשלום רגיל — נסלק), not_initiated, note. הו״ק היא שורה אחת לכל ההוראה (method «הו״ק», amount — הסכום הכולל, ובללא הגבלה — הסכום לחודש), ולא שורה לכל חודש; כשחודש נסלק — מוסיפים אותו ל-cleared_months',
+  'txns: client_id*, donor_client_id* (של ההתחייבות), pledge_client_id*, amount* (>0), txn_month* (YYYY-MM), txn_date (date), method, installments (≥2 בהו״ק · ריק בהו״ק — ללא הגבלה), parts (רק כשהפעימות אינן שוות — מערך סכומים, אחד לכל פעימה לפי הסדר, וסכומם = amount), cleared_months (text[] של YYYY-MM — בהו״ק: החודשים שנסלקו; רק הם נספרים כנגבו, בכרטיס כולם ובדשבורד עד סוף השנה הלועזית של txn_month), cleared (תשלום רגיל — נסלק), not_initiated, note. הו״ק היא שורה אחת לכל ההוראה (method «הו״ק», amount — הסכום הכולל, ובללא הגבלה — הסכום לחודש), ולא שורה לכל חודש; כשחודש נסלק — מוסיפים אותו ל-cleared_months',
   'plan_items: client_id*, donor_client_id*, plan_month* (YYYY-MM), section, kind, expected, ambassador, care_date (date), note, irrelevant, sort',
   'journal: client_id*, jday* (date), section*, body — owner מתמלא מעצמו',
   'tasks: client_id*, title*, stage, assignee, domain, due_date (date), due_time, repeat (jsonb), subtasks (jsonb), starred, note, sort',
@@ -128,7 +128,7 @@ const RULES: Record<string, (w: Who, o: Record<string, any>) => Promise<string>>
     if (!(Number(o.amount) > 0)) return 'נא להזין סכום גדול מאפס';
     if (!MONTH.test(String(o.txn_month || ''))) return 'נא לבחור חודש תקין';
     if (o.installments != null && !(Number(o.installments) >= 2 && Number.isInteger(Number(o.installments)))) return 'מספר הפעימות — 2 לפחות';
-    if (o.first_installment != null && !(Number(o.first_installment) > 0 && Number(o.first_installment) <= Number(o.amount))) return 'הפעימה הראשונה — חיובית, ולא מעבר לסכום';
+    if (o.parts != null && !(Array.isArray(o.parts) && o.parts.length === Number(o.installments) && o.parts.every((x: unknown) => Number(x) > 0) && Math.abs(o.parts.reduce((a: number, x: unknown) => a + Number(x), 0) - Number(o.amount)) < 0.01)) return 'הפעימות — סכום חיובי לכל פעימה, וסכומן שווה לסכום הכולל';
     if (o.cleared_months != null && !(Array.isArray(o.cleared_months) && o.cleared_months.every((m: unknown) => MONTH.test(String(m))))) return 'cleared_months — מערך חודשים, YYYY-MM';
     return '';
   },
