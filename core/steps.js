@@ -288,7 +288,7 @@ var STEPS_ACTIONS = {
   'step-again': function () { stepAgain(); },
   'step-close': function () { stepsClose(); },
   'step-stay':  function () { leaveNo(); },
-  'step-leave': function () { stepsQuit(); },
+  'step-leave': function () { leaveNo(); setTimeout(stepsQuit, 160); }, // החלון נמוג, ואחריו המסך
   'step-del':   function () { return F.cfg.del(F.d).then(function (ok) { if (!F) return; if (ok === true) stepsQuit(); else document.body.classList.add('locked'); }); },
   'step-clear': function (el) { var i = el.parentElement.querySelector('input'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); }
 };
