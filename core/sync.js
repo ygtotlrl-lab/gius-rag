@@ -1,7 +1,7 @@
 // core/sync.js — סנכרון, מיזוג ודחיפה
 
 import { MSG_PULL_STALE, MSG_SAVED_LOCAL, MSG_SAVE_FAIL, MSG_STALE_CODE, app, errMsg, getDeviceId, isNetErr,
-         kvParse, netTimeout } from './util.js';
+         kvParse, netTimeout, sbSession } from './util.js';
 import { lsFlush, lsGet, lsKeys, lsLog, lsSet, lsWire } from './storage.js';
 import { alertHide, alertShow, closeModal, esc, pullRender, swShowUpdate, toast } from './ui.js';
 import { mirrorWipe } from './mirror.js';
@@ -833,7 +833,13 @@ function noSession(e) {
 function userDenied(e) {
   return String((e && e.code) || '') === '42501' && /row-level security/.test(String((e && e.message) || ''));
 }
+// בלי סשן אין דחיפה — הממתינים נשארים, ונדחפים כשהוא נוצר.
 function pushTable(t, ctx) {
+  return sbSession(app.PL_CFG.client()).then(function (has) {
+    return has ? _pushTable(t, ctx) : { ok: false, still: [], n: 0 };
+  });
+}
+function _pushTable(t, ctx) {
   if (_eraCloud === undefined) { eraKick(); return Promise.resolve({ ok: false, still: [], n: 0 }); }
   if (!eraValid()) {
     if (!_eraHoldSaid) { _eraHoldSaid = true; console.warn('[push] העותק המקומי אינו תקף — הדחיפה ממתינה לעידן'); }
@@ -884,7 +890,12 @@ function pushTable(t, ctx) {
       var part = rows.slice(i, i + app.PUSH_CFG.chunk);
       i += part.length;
       return pushRow(t, part).then(function () { part.forEach(won); },
-                                   function () { return solo(part, 0); })
+                                   function (e) {
+          if (!noSession(e)) return solo(part, 0);
+          // סשן שפג או בוטל — כל השורות ייפלו כמותה, ולכן אף אחת אינה נשלחת לבדה
+          part.concat(rows.slice(i)).forEach(function (r) { lost(r, e); });
+          i = rows.length;
+        })
         .then(batch);
     }
     return batch().then(function () {
@@ -1113,4 +1124,4 @@ export { newClientId, idEq, mergeCore, mergeWinner, tombAt, tombInherit, tombKil
          pendHas, pendMark, pendMarkMany, pendRender, pendTag,
          PL_STAMP_KEY, plBoot, plForget, plStampRead, plStampWrite,
          plFreshWithin, plTick, plTouch, pullStale, pushDirty, pushTable,
-         rtyBoot, rtyNote, runSave, sbWatch, schedulePush };
+         rtyBoot, rtyKick, rtyNote, runSave, sbWatch, schedulePush };

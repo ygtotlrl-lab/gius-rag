@@ -1,7 +1,7 @@
 // core/log.js — יומן הפעולות
 // הגיבוי אינו כאן — הוא בשרת: משימה לילית במסד (bk_nightly) שומרת עותק של כל הטבלאות, ואינה תלויה במכשיר, ברשת או בכניסה.
 
-import { app, netTimeout } from './util.js';
+import { app, netTimeout, sbSession } from './util.js';
 import { lsGet, lsSet, lsWire } from './storage.js';
 
 var LOG_TABLE = 'sh_sync_log'; // הכתיבה היא insert בלבד
@@ -50,7 +50,7 @@ function logAction(action, key, count, details) {
     row = _logRow(action, key, count, details);
     var c = _logClient();
     if (!c) { _logQueue([row]); return; }
-    c.from(LOG_TABLE).insert(row).then(
+    sbSession(c).then(function (has) { return has ? c.from(LOG_TABLE).insert(row) : { error: true }; }).then(
       function (r) { if (r && r.error) _logQueue([row]); },
       function () { _logQueue([row]); }
     );
@@ -75,7 +75,7 @@ async function logFlush() {
   try { qk = _logVal(app.LOG_CFG.logQueueKey); q = JSON.parse(lsGet(qk, '[]') || '[]'); } catch (e) { return 0; }
   if (!Array.isArray(q) || !q.length) return 0;
   var c = _logClient();
-  if (!c) return 0;
+  if (!c || !(await sbSession(c))) return 0;
   lsSet(qk, '[]');
   var failed = [], sent = 0;
   for (var i = 0; i < q.length; i++) {

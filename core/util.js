@@ -76,7 +76,7 @@ var DAY_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי'
 // שם שאינו נמסר הוא undefined ולא שגיאה — מודול שנושא יכולת שאין לאפליקציה אינו קורא לה.
 const app = {};
 // גרסת הליבה — נרשמת בכל כניסה ביומן הסנכרון, כדי לדעת מהשרת איזה קוד רץ בכל מכשיר.
-const CORE_REV = '2026-12-29.5';
+const CORE_REV = '2026-12-30.2';
 function appConfigure(cfg) {
   Object.defineProperties(app, Object.getOwnPropertyDescriptors(cfg));
 }
@@ -132,6 +132,10 @@ function isNetErr(e) {
   var m = ((e && (e.message || e.details || '')) + '').toLowerCase();
   return m.indexOf('fetch') !== -1 || m.indexOf('network') !== -1 ||
          m.indexOf('failed to') !== -1 || m.indexOf('timeout') !== -1;
+}
+// יש סשן במכשיר — בלעדיו המסד סגור, וכתיבה הייתה נדחית שורה אחר שורה. נקרא מהאחסון ולא מהלקוח: קריאה מהלקוח מרעננת ברשת וממתינה לה.
+async function sbSession(c) {
+  try { return !!(await c.auth.storage.getItem(c.auth.storageKey)); } catch (e) { return true; }
 }
 function netTimeout(p, ms) {
   return Promise.race([
@@ -223,6 +227,6 @@ export { CORE_REV, app, appConfigure, fnUrl, readNum, sortCompare, uniqList, uni
          MSG_PULL_STALE, MSG_SAVED_LOCAL, MSG_SAVE_FAIL, MSG_SERVER_ERR, MSG_STALE_CODE,
          MSG_SWITCHED_TO, MSG_SW_TIMEOUT,
          MSG_USER_DISABLED_OUT,
-         errMsg, getDeviceId, isNetErr, kvParse, netTimeout, DAY_MONTHS, dayAdd, dayDiff, dayIso,
+         errMsg, getDeviceId, isNetErr, kvParse, netTimeout, sbSession, DAY_MONTHS, dayAdd, dayDiff, dayIso,
          dayNoon,
          dayToday };
