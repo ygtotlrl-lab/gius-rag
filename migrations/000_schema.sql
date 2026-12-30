@@ -709,7 +709,8 @@ create table if not exists public.gr_txns (
   constraint gr_txns_parts_check CHECK (((parts IS NULL) OR ((jsonb_typeof(parts) = 'array'::text) AND (jsonb_array_length(parts) = installments)))),
   constraint g_txns_installments_check CHECK (((installments IS NULL) OR (installments >= 2))),
   constraint gr_txns_cleared_months_check CHECK ((array_to_string(cleared_months, ',') ~ '^([0-9]{4}-(0[1-9]|1[0-2])(,|$))*$'::text)),
-  constraint g_txns_txn_month_check CHECK (((txn_month IS NULL) OR (txn_month ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'::text)))
+  constraint g_txns_txn_month_check CHECK (((txn_month IS NULL) OR (txn_month ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'::text))),
+  constraint gr_txns_when_req CHECK ((deleted OR ((txn_month IS NOT NULL) AND (txn_date IS NOT NULL))))
 );
 
 create table if not exists public.gr_users (

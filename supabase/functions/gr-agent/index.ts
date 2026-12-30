@@ -81,7 +81,7 @@ const SCHEMA = [
   'donors: client_id*, name*, ambassador, phone, role, birth_date (date), notes, affiliations (text[]), starred (VIP), is_general, screen_on (VIP ששוחרר למסך התצוגה; ברירת המחדל — מושהה)',
   'dates: client_id*, kind* (family — יום הולדת במשפחה · yahrzeit — יארצייט · wed — יום נישואין · other), ddate* (date, הלועזי של האירוע המקורי), donor_ids* (text[] — כל הכרטיסים שהתאריך שלהם), label (של מי / פירוט), show (שם אחר למסך התצוגה — רק כשהוא שונה מ-label; ריק — במסך מוצג label)',
   'pledges: client_id*, donor_client_id*, section* (קטגוריה), pledge_type*, detail, ambassador*, amount (≥0, 0 — ללא סכום), note',
-  'txns: client_id*, donor_client_id* (של ההתחייבות), pledge_client_id*, amount* (>0), txn_month* (YYYY-MM), txn_date (date), method (העברה בנקאית · צ׳ק · ביט ופייבוקס · מזומן · אשראי · הו״ק · הרשאה לחיוב חשבון), installments (≥2 בהו״ק · ריק בהו״ק — ללא הגבלה), parts (רק כשהפעימות אינן שוות — מערך סכומים, אחד לכל פעימה לפי הסדר, וסכומם = amount), cleared_months (text[] של YYYY-MM — בהו״ק: החודשים שנסלקו; רק הם נספרים כנגבו, בכרטיס כולם ובדשבורד עד סוף השנה הלועזית של txn_month), cleared (תשלום רגיל — נסלק), not_initiated, note. הו״ק היא שורה אחת לכל ההוראה (method «הו״ק», amount — הסכום הכולל, ובללא הגבלה — הסכום לחודש), ולא שורה לכל חודש; כשחודש נסלק — מוסיפים אותו ל-cleared_months',
+  'txns: client_id*, donor_client_id* (של ההתחייבות), pledge_client_id*, amount* (>0), txn_month* (YYYY-MM), txn_date* (date), method (העברה בנקאית · צ׳ק · ביט ופייבוקס · מזומן · אשראי · הו״ק · הרשאה לחיוב חשבון), installments (≥2 בהו״ק · ריק בהו״ק — ללא הגבלה), parts (רק כשהפעימות אינן שוות — מערך סכומים, אחד לכל פעימה לפי הסדר, וסכומם = amount), cleared_months (text[] של YYYY-MM — בהו״ק: החודשים שנסלקו; רק הם נספרים כנגבו, בכרטיס כולם ובדשבורד עד סוף השנה הלועזית של txn_month), cleared (תשלום רגיל — נסלק), not_initiated, note. הו״ק היא שורה אחת לכל ההוראה (method «הו״ק», amount — הסכום הכולל, ובללא הגבלה — הסכום לחודש), ולא שורה לכל חודש; כשחודש נסלק — מוסיפים אותו ל-cleared_months',
   'plan_items: client_id*, donor_client_id*, plan_month* (YYYY-MM), section, kind, expected, ambassador, care_date (date), note, irrelevant, sort',
   'journal: client_id*, jday* (date), section*, body — owner מתמלא מעצמו',
   'tasks: client_id*, title*, stage, assignee, domain, due_date (date), due_time, repeat (jsonb), subtasks (jsonb), starred, note, sort',
@@ -127,6 +127,7 @@ const RULES: Record<string, (w: Who, o: Record<string, any>) => Promise<string>>
     if (String(o.donor_client_id) !== String(p.donor_client_id)) return 'הכרטיס של התשלום — הכרטיס של ההתחייבות';
     if (!(Number(o.amount) > 0)) return 'נא להזין סכום גדול מאפס';
     if (!MONTH.test(String(o.txn_month || ''))) return 'נא לבחור חודש תקין';
+    if (!/^\d{4}-\d{2}-\d{2}/.test(String(o.txn_date || ''))) return 'נא לבחור תאריך';
     if (o.installments != null && !(Number(o.installments) >= 2 && Number.isInteger(Number(o.installments)))) return 'מספר הפעימות — 2 לפחות';
     if (o.parts != null && !(Array.isArray(o.parts) && o.parts.length === Number(o.installments) && o.parts.every((x: unknown) => Number(x) > 0) && Math.abs(o.parts.reduce((a: number, x: unknown) => a + Number(x), 0) - Number(o.amount)) < 0.01)) return 'הפעימות — סכום חיובי לכל פעימה, וסכומן שווה לסכום הכולל';
     if (o.cleared_months != null && !(Array.isArray(o.cleared_months) && o.cleared_months.every((m: unknown) => MONTH.test(String(m))))) return 'cleared_months — מערך חודשים, YYYY-MM';
@@ -224,7 +225,7 @@ async function call(w: Who, name: string, a: Record<string, any>) {
 
 const INSTRUCTIONS = [
   'המסד של ' + APP + '. כל פעולה רצה בשם המשתמש המחובר ובהרשאות שלו באפליקציה, ונרשמת ביומן השינויים.',
-  'כרטיס תורם: donors · התחייבות: pledges (donor_client_id, section, pledge_type, ambassador חובה) · תשלום: txns (pledge_client_id ו-donor_client_id חובה, txn_month בצורת YYYY-MM חובה) · שורת תכנית: plan_items · יומן עבודה אישי: journal (jday, section, body) · משימות: tasks · רשימות: lookups (kind: section, ptype, method, affiliation, ambassador, domain) · הגדרות: settings.',
+  'כרטיס תורם: donors · התחייבות: pledges (donor_client_id, section, pledge_type, ambassador חובה) · תשלום: txns (pledge_client_id ו-donor_client_id חובה, txn_month בצורת YYYY-MM ו-txn_date חובה) · שורת תכנית: plan_items · יומן עבודה אישי: journal (jday, section, body) · משימות: tasks · רשימות: lookups (kind: section, ptype, method, affiliation, ambassador, domain) · הגדרות: settings.',
   'תאריך נוסף (dates) — רשומה אחת לאירוע, גם כשהוא של כמה כרטיסים: יום נישואין — פעם אחת ובו שני בני הזוג, ויארצייט של אב — פעם אחת ובו כל האחים; כל המזהים ב-donor_ids. לפני הוספה — בודקים אם הוא כבר רשום, ואז מעדכנים את donor_ids.',
   'סכומים מחושבים (נגבה, נותר, סטטוס) אינם נשמרים: נגבה להתחייבות = סכום התשלומים שלה שאינם מחוקים, ובהו״ק — רק החודשים שב-cleared_months.',
   'כללי עבודה: לפני כל כתיבה — קוראים את המצב הקיים ומציגים למשתמש מה ישתנה · שינוי סכום — רק באישור מפורש · מחיקה — רכה בלבד · כרטיס חדש — שם משפחה ואז שם פרטי · בלי הערות משלך ברשומות.',
