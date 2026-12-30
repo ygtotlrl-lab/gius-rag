@@ -1,18 +1,18 @@
 // app/screens/cards.js — כרטיסים ותשלומים: הרשימה, הכרטיס הפתוח, ההתחייבויות והתשלומים
 import { richHTML, richShow } from '../../core/rich.js';
 import { MSG_SAVED_LOCAL, dayToday, readNum } from '../../core/util.js';
-import { pendTag, runSave } from '../../core/sync.js';
+import { newClientId, pendTag, runSave } from '../../core/sync.js';
 import { amtSet, ask, cardWinHTML, comboDef, comboHTML, esc, methodPick as coreMethodPick, openModal, receiptHTML, toast } from '../../core/ui.js';
 import { MSG_DELETE_ACT, MSG_DEL_PAY, MSG_DELETED, MSG_NO_PHONE, MSG_PHONE_IL, MSG_PHONE_NUM, MSG_PHONE_PRE } from '../constants.js';
 import { LK_AFFIL, LK_AMBASSADOR, LK_PTYPE, LK_SECTION, METHOD_SO, isSoMethod, MSG_AMOUNT_POSITIVE, MSG_PICK_AMB, MSG_PICK_SEC,
          MSG_PLEDGE_NO_AMB, MSG_NEED_NAME, MSG_PICK_DATE, MSG_PICK_TYPE,
          TTL_DONOR_EDIT, TTL_DONOR_NEW, TTL_PLEDGE_EDIT, TTL_PLEDGE_NEW } from '../constants.js';
 import { state } from '../state.js';
-import { icon } from '../icons.js';
+import { icon, sectionIcon } from '../icons.js';
 import { contactBandHTML } from '../band.js';
 import { bar } from '../../core/chart.js';
 import { snapShare } from '../../core/snap.js';
-import { STEP_ERR, stepsBad, stepsDay, stepsDress, stepsEdit, stepsField, stepsList, stepsNote, stepsOpen, stepsPick, stepsWhen } from '../../core/steps.js';
+import { STEP_ERR, stepsBad, stepsDay, stepsDress, stepsEdit, stepsFaces, stepsField, stepsFill, stepsName, stepsNote, stepsOpen, stepsSelect, stepsSug, stepsWhen, stepsWin } from '../../core/steps.js';
 import { GREG_SHORT, datePairHTML, dpSet, hebFull } from '../../core/datepair.js';
 import { shiftMonth, payIcon, payGridHTML, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa } from '../domain.js';
 import { $, checked, collectedForPledge, dmyDate, donorById, donorLeft, donorMatches, donorPaid,
@@ -548,7 +548,7 @@ function saveDonor(id) {
 // ── התחייבות ──
 // השגריר חובה — נלקח מהכרטיס וניתן לשינוי; תרומה חד-פעמית — התחייבות ותשלום מלא באותה שמירה.
 // pay — נפתח מהוספת תשלום: אחרי השמירה ממשיכים לתשלום על ההתחייבות החדשה
-function formPledge(p, donorId, pay) {
+function formPledge(p, donorId) {
   var d = donorById(p ? p.donor_client_id : donorId);
   if (!d) return;
   // הטופס צפוף: סעיף · סוג · שגריר בשורה אחת, פירוט (רוב השורה) וסכום צר בשורה; בלי שדה הערה — הפירוט הוא המקום.
@@ -564,7 +564,7 @@ function formPledge(p, donorId, pay) {
   openModal((p ? TTL_PLEDGE_EDIT : TTL_PLEDGE_NEW) + d.name, body,
     '<button class="btn ghost" data-act="modal-close">ביטול</button>' +
     (p ? '<button class="btn danger" data-act="pledge-del" data-id="' + esc(p.client_id) + '">מחיקה</button>' : '') +
-    '<button class="btn" data-act="pledge-save" data-id="' + esc(p ? p.client_id : '') + '" data-donor="' + esc(d.client_id) + '"' + (pay ? ' data-pay="1"' : '') + ' data-ksave>' + (pay ? 'המשך לתשלום' : icon('save') + 'שמירה') + '</button>');
+    '<button class="btn" data-act="pledge-save" data-id="' + esc(p ? p.client_id : '') + '" data-donor="' + esc(d.client_id) + '" data-ksave>' + icon('save') + 'שמירה</button>');
 }
 
 function savePledge(id, donorId) {
@@ -748,27 +748,79 @@ function payRow() {
 }
 
 // ── תשלום חדש — בשלבים, כמו בבנק (core/steps.js): לאיזו התחייבות ⟵ איך שולם ⟵ פרטי התשלום ⟵ אישור ──
-// d: donor · pledge (הנבחרת) · fixed (נפתח מהתחייבות — בלי שלב הבחירה) · method · t (השדות כשורת תשלום, כדי שחזרה לעמוד תמלא אותם)
+// d: donor · pledge (הנבחרת) · fixed (נפתח מהתחייבות — בלי שלב הבחירה) · np (התחייבות חדשה, נשמרת עם התשלום) · method · t (השדות כשורת תשלום, כדי שחזרה לעמוד תמלא אותם)
 function payPledgeName(p) { return p.detail || p.pledge_type || p.section || '—'; }
-var PAY_NEW = '__new';
+function payPledge(d) { return d.np || pledgeById(d.pledge); }
+var PAY_NEW = '__new', PAY_FACES = 4;
+// ההתחייבויות של הכרטיס — הפתוחות ראשונות; בעיגולים, ובהצעות שמתחת לשדה
+function payPledges(donor) {
+  var l = gSortPledges(pledgesOfDonor(donor)), open = l.filter(function (p) { return leftForPledge(p) > 0; });
+  return open.concat(l.filter(function (p) { return open.indexOf(p) < 0; }));
+}
+function payPledgeSug(donor) {
+  return payPledges(donor).map(function (p) {
+    var left = leftForPledge(p);
+    return { id: p.client_id, name: payPledgeName(p), sub: [p.pledge_type !== payPledgeName(p) && p.pledge_type, left > 0 ? 'נותר ' + ils(left) : p.amount > 0 ? 'שולם במלואו' : ''].filter(Boolean).join(' · ') };
+  });
+}
 var ST_PLEDGE = {
   title: 'לאיזו התחייבות?',
   html: function (d) {
-    return stepsList([{ rows: gSortPledges(pledgesOfDonor(d.donor)).map(function (p) {
-      var left = leftForPledge(p);
-      return { id: p.client_id, name: payPledgeName(p), sub: [p.pledge_type, p.section].filter(function (x) { return x && x !== payPledgeName(p); }).join(' · '),
-        end: left > 0 ? 'נותר ' + ils(left) : p.amount > 0 ? 'שולם במלואו' : '', on: p.client_id === d.pledge };
-    }) }, { rows: [{ id: PAY_NEW, name: 'התחייבות חדשה' }] }]);
+    return stepsFaces(payPledges(d.donor).slice(0, PAY_FACES).map(function (p) { return { id: p.client_id, name: payPledgeName(p), ico: icon(sectionIcon(p.section)) }; }).concat({ id: PAY_NEW, name: 'התחייבות חדשה', ico: icon('plus') })) +
+      stepsName('ההתחייבות', 't-pledge', d.pledge && !d.np ? payPledgeName(pledgeById(d.pledge)) : '');
   },
+  wire: function (el, d) { $('#t-pledge').dataset.id = d.np ? '' : d.pledge; stepsSug('t-pledge', function () { return payPledgeSug(d.donor); }); },
+  // התחייבות חדשה — ישר לעמוד שלה; והקיימת ממלאת את השדה
   pick: function (d, id) {
-    if (id === PAY_NEW) { formPledge(null, d.donor, true); return false; }
-    if (!(pledgeById(id) || {}).ambassador) { toast(MSG_PLEDGE_NO_AMB, null, 'warn'); return false; }
-    if (d.pledge !== id) { d.pledge = id; if (d.t && !isSoMethod(d.t.method)) d.t.amount = leftForPledge(pledgeById(id)) || ''; }
+    if (id === PAY_NEW) { payPledgeNew(d); return; }
+    stepsFill('t-pledge', payPledgeName(pledgeById(id)), id); return false;
   },
-  check: function (d) { if (d.pledge) return true; stepsBad(STEP_ERR.pick('התחייבות לרישום התשלום')); return false; },
-  chip: function (d) { return payPledgeName(pledgeById(d.pledge)); },
-  sum: function (d) { return [['התחייבות', payPledgeName(pledgeById(d.pledge))]]; }
+  // שם שהוקלד במלואו ולא נבחר — נחשב כשהוא של התחייבות אחת
+  read: function (d) {
+    var i = $('#t-pledge'), v = i.value.trim(), l = payPledgeSug(d.donor).filter(function (x) { return x.name === v; }), id = i.dataset.id || (l.length === 1 ? l[0].id : '');
+    if (!v && d.np) return;
+    if (id !== d.pledge || d.np) { d.np = null; d.pledge = id; if (id && d.t && !isSoMethod(d.t.method)) d.t.amount = leftForPledge(pledgeById(id)) || ''; }
+  },
+  check: function (d) {
+    if (!d.pledge) { stepsBad(STEP_ERR.fld('ההתחייבות'), 't-pledge'); return false; }
+    if (!payPledge(d).ambassador) { stepsBad(MSG_PLEDGE_NO_AMB, 't-pledge'); return false; }
+    return true;
+  },
+  chip: function (d) { return d.np ? '' : payPledgeName(payPledge(d)); },
+  sum: function (d) { return d.np ? [] : [['התחייבות', payPledgeName(payPledge(d))]]; }
 };
+// התחייבות חדשה מתוך הרישום — עמוד בין הבחירה לאמצעי: שלושה שדות בחירה, כמו בחירת בנק, פירוט וסכום. המזהה נקבע כאן, וניסיון שמירה חוזר אינו יוצר שנייה
+function payPledgeNew(d) {
+  if (!d.np) d.np = { client_id: newClientId(), donor_client_id: d.donor, section: '', pledge_type: '', detail: '', ambassador: (donorById(d.donor) || {}).ambassador || '', amount: 0 };
+  d.pledge = d.np.client_id;
+}
+var ST_NEW = {
+  title: 'פרטי ההתחייבות', to: 'לפרטי ההתחייבות',
+  html: function (d) {
+    var p = d.np;
+    return stepsSelect('קטגוריה', 'n-section', p.section) + stepsSelect('סוג', 'n-type', p.pledge_type) + stepsSelect('שגריר', 'n-amb', p.ambassador) +
+      stepsField('פירוט', '<input id="n-detail" type="text" autocomplete="off" placeholder=" " value="' + esc(p.detail) + '">') +
+      stepsField('סכום ההתחייבות', '<input id="n-amount" data-amt type="text" inputmode="decimal" autocomplete="off" value="' + esc(p.amount || '') + '">', 'אפשר להשאיר בלי סכום');
+  },
+  wire: function () {
+    var list = function (kind) { return function () { return lookupLabels(kind); }; };
+    stepsWin('n-section', 'איזו קטגוריה?', list(LK_SECTION), function (l) { return icon(sectionIcon(l)); }, NEED_NEW.section);
+    stepsWin('n-type', 'איזה סוג?', list(LK_PTYPE), function () { return icon('tag'); }, NEED_NEW.type);
+    stepsWin('n-amb', 'איזה שגריר?', list(LK_AMBASSADOR), function (l) { return esc(initials(l)); }, NEED_NEW.amb);
+  },
+  read: function (d) { Object.assign(d.np, { section: val('n-section'), pledge_type: val('n-type'), ambassador: val('n-amb'), detail: val('n-detail'), amount: readNum($('#n-amount'), 0) || 0 }); },
+  check: function (d) {
+    var p = d.np, ok = !!(p.section && p.pledge_type && p.ambassador);
+    if (!p.section) stepsBad(NEED_NEW.section, 'n-section');
+    if (!p.pledge_type) stepsBad(NEED_NEW.type, 'n-type');
+    if (!p.ambassador) stepsBad(NEED_NEW.amb, 'n-amb');
+    if (ok && !(d.t && d.t.amount)) d.t = null; // הסכום לתשלום — מהסכום של ההתחייבות
+    return ok;
+  },
+  chip: function (d) { return payPledgeName(d.np); },
+  sum: function (d) { var p = d.np; return [['התחייבות חדשה', [payPledgeName(p), p.amount ? ils(p.amount) : 'ללא סכום'].join(' · ')], ['קטגוריה', p.section || '—'], ['סוג', p.pledge_type], ['שגריר', p.ambassador]]; }
+};
+var NEED_NEW = { section: STEP_ERR.pick('קטגוריה להתחייבות'), type: STEP_ERR.pick('סוג להתחייבות'), amb: STEP_ERR.pick('שגריר להתחייבות') };
 var ST_HOW = {
   title: 'איך שולם?', to: 'לאמצעי התשלום',
   html: function (d) {
@@ -782,7 +834,7 @@ var ST_HOW = {
 var ST_PAY = {
   title: 'פרטי התשלום', to: 'לבחירת סכום',
   html: function (d) {
-    var so = isSoMethod(d.method), t = d.t, p = pledgeById(d.pledge), left = leftForPledge(p);
+    var so = isSoMethod(d.method), t = d.t, p = payPledge(d), left = leftForPledge(p);
     // הוראת קבע שהוחלפה באמצעי אחר, או להפך — הפעימות אינן עוברות
     if (t && isSoMethod(t.method) !== so) t = d.t = Object.assign({}, t, { method: d.method, installments: null, parts: null, free: false });
     var lock = so && !(t && t.free);
@@ -813,11 +865,14 @@ var ST_PAY = {
 var PAY = {
   title: 'הוספת תשלום', okLab: 'מאשר תשלום', againLab: 'תשלום נוסף',
   who: function (d) { return ['כרטיס', (donorById(d.donor) || {}).name || '']; },
-  steps: function (d) { return (d.fixed ? [] : [ST_PLEDGE]).concat([ST_HOW, ST_PAY]); },
+  steps: function (d) { return (d.fixed ? [] : pledgesOfDonor(d.donor).length ? [ST_PLEDGE] : []).concat(d.np ? [ST_NEW] : [], [ST_HOW, ST_PAY]); },
   save: function (d) {
     var ok = false;
     return runSave(function () {
-      return insert('gr_txns', Object.assign({}, d.row, { donor_client_id: d.donor, pledge_client_id: d.pledge })).then(function (r) { ok = true; return r; });
+      var np = d.np && Object.assign({}, d.np, { section: nullable(d.np.section), detail: nullable(d.np.detail) });
+      return (np ? insert('gr_pledges', np) : Promise.resolve()).then(function () {
+        return insert('gr_txns', Object.assign({}, d.row, { donor_client_id: d.donor, pledge_client_id: d.pledge }));
+      }).then(function (r) { ok = true; return r; });
     }, '').then(function () { return ok; });
   },
   done: function (d) { return { t: navigator.onLine ? 'התשלום נשמר' : MSG_SAVED_LOCAL, big: ils(d.row.amount), sub: [(donorById(d.donor) || {}).name, d.row.method].filter(Boolean).join(' · ') }; },
@@ -846,12 +901,11 @@ function formPay(t) {
 function payNew(donorId, pledgeId) {
   var p = pledgeId ? pledgeById(pledgeId) : null;
   if (pledgeId && !p) return;
-  if (!p && !pledgesOfDonor(donorId).length) { formPledge(null, donorId, true); return; }
   if (p && !p.ambassador) { toast(MSG_PLEDGE_NO_AMB, null, 'warn'); return; }
-  stepsOpen(PAY, { donor: p ? p.donor_client_id : donorId, pledge: p ? p.client_id : '', fixed: !!p, method: '', t: null });
+  var d = { donor: p ? p.donor_client_id : donorId, pledge: p ? p.client_id : '', fixed: !!p, method: '', t: null };
+  if (!p && !pledgesOfDonor(donorId).length) payPledgeNew(d); // כרטיס בלי התחייבויות — נפתח בהתחייבות חדשה
+  stepsOpen(PAY, d);
 }
-// אחרי התחייבות חדשה שנפתחה מהוספת תשלום — ממשיכים ל«איך שולם?», והיא כבר נבחרת; בכרטיס שלא היו בו התחייבויות — הרישום נפתח שם
-function payAfter(p) { if (!stepsPick(p.client_id)) stepsOpen(PAY, { donor: p.donor_client_id, pledge: p.client_id, fixed: false, method: '', t: null }, 1); }
 
-export { cardDial, cardNoteSave, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, datesToggle, dxShowAuto, dxShowFree, cardRowsHTML, cardShare, formDonor, methodPick, payAfter, payNew, formPay, formPledge, saveDonor, savePledge, soPartSet, soPartsDraw, soClrDraw, soClrPick, soFreeToggle, soSync, soUneqToggle, viewCards };
+export { cardDial, cardNoteSave, datesAdd, datesAlsoRm, datesDel, datesEdit, datesOff, datesToggle, dxShowAuto, dxShowFree, cardRowsHTML, cardShare, formDonor, methodPick, payNew, formPay, formPledge, saveDonor, savePledge, soPartSet, soPartsDraw, soClrDraw, soClrPick, soFreeToggle, soSync, soUneqToggle, viewCards };
 

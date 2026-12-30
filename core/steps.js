@@ -121,7 +121,7 @@ function ghost(el, old, at, dir) {
 // השדות בצורת הבנק: סכום — ה-₪ צמוד למספר; שדה טקסט — שמו עולה מעליו ונקטן כשעומדים עליו; ובשניהם ✕ לניקוי; תאריך — «היום, 28.12.26» ולוח בקצה, ולחיצה פותחת את הבורר (core/datepair.js)
 function xBtn(c) { return '<button type="button" class="sf-x' + (c || '') + '" data-act="step-clear" tabindex="-1" aria-label="' + MSG_ST.clear + '">' + shellIcon('close') + '</button>'; }
 function dress(el) {
-  el.querySelectorAll('.sf>input[placeholder=" "]').forEach(function (i) { if (!i.nextElementSibling || !i.nextElementSibling.matches('.sf-x')) i.insertAdjacentHTML('afterend', xBtn(' sf-xt')); });
+  el.querySelectorAll('.sf>input[placeholder=" "]:not([readonly])').forEach(function (i) { if (!i.nextElementSibling || !i.nextElementSibling.matches('.sf-x')) i.insertAdjacentHTML('afterend', xBtn(' sf-xt')); });
   el.querySelectorAll('input[data-amt]').forEach(function (i) {
     if (i.closest('.sf-amt')) return;
     var w = document.createElement('span'); w.className = 'sf-amt';
@@ -161,21 +161,25 @@ function stepsField(lab, input, hint) { return '<label class="sf"><span>' + esc(
 // תאריך והערה — אותו נוסח ואותו הסבר בכל רישום ובכל עריכה; attrs — מאפיינים נוספים לשדה
 function stepsWhen(id, iso, attrs) { return stepsField(MSG_ST.when, '<input id="' + id + '" type="date" ' + (attrs || '') + ' value="' + esc(iso || '') + '">', MSG_ST.whenHint); }
 function stepsNote(id, txt) { return stepsField(MSG_ST.note, '<input id="' + id + '" type="text" autocomplete="off" placeholder=" " value="' + esc(txt || '') + '">', MSG_ST.noteHint); }
-// שדה שם עם הצעות — כמו בחירת שם בבנק: עומדים על השדה והרשימה נפתחת מתחתיו, שתי שורות והשאר בגלילה; ההקלדה מצמצמת לפי תחילת מילה, ובלי התאמה הרשימה נסגרת.
+// שדה שם עם הצעות — כמו בחירת שם בבנק: עומדים על השדה והרשימה נפתחת מתחתיו, שתי שורות והשאר בגלילה; ההקלדה מצמצמת לפי תחילת מילה, ובלי התאמה הרשימה נסגרת; ועל שדה שכבר נבחר בו — הרשימה כולה.
 // הבחירה ממלאת את השדה, והמעבר — בכפתור. items() ⟵ [{ id, name, sub }], והסדר — של האפליקציה (האחרונים ראשונים)
 function stepsName(lab, id, val) { return '<div class="sf"><span>' + esc(lab) + '</span><input id="' + id + '" type="text" autocomplete="off" placeholder=" " role="combobox" aria-expanded="false" aria-label="' + esc(lab) + '" value="' + esc(val || '') + '"></div>'; }
 function stepsSug(id, items) {
   var i = document.getElementById(id), f = i.parentElement;
   var open = function () {
-    var q = i.value.trim(), l = items().filter(function (x) { return !q || (' ' + x.name).indexOf(' ' + q) >= 0; });
+    var q = i.dataset.id ? '' : i.value.trim(), l = items().filter(function (x) { return !q || (' ' + x.name).indexOf(' ' + q) >= 0; });
     if (q) l = l.filter(function (x) { return x.name.indexOf(q) === 0; }).concat(l.filter(function (x) { return x.name.indexOf(q) !== 0; }));
     sugClose();
     if (!l.length || l.length === 1 && l[0].name === q) return;
     var b = document.createElement('div'); b.className = 'sf-sug';
-    b.innerHTML = '<div role="listbox">' + l.map(function (x) { return '<button type="button" role="option" tabindex="-1" data-id="' + esc(x.id || '') + '"><span>' + esc(x.name) + '</span>' + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</button>'; }).join('') + '</div>';
+    b.innerHTML = '<div role="listbox">' + l.map(function (x) { return '<button type="button" role="option" tabindex="-1" data-id="' + esc(x.id || '') + '"><span>' + esc(x.name) + '</span>' + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</button>'; }).join('') + '</div><i></i>';
     b.addEventListener('mousedown', function (e) { e.preventDefault(); }); // הלחיצה אינה מוציאה מהשדה
     b.addEventListener('click', function (e) { var o = e.target.closest('button'); if (o) stepsFill(id, o.firstChild.textContent, o.dataset.id); });
     f.appendChild(b); i.setAttribute('aria-expanded', 'true');
+    // פס הגלילה — מצויר כאן ותמיד גלוי: בטלפון הפס של המערכת מופיע רק בזמן הגלילה
+    var v = b.firstChild, bar = b.lastChild, r = v.clientHeight / v.scrollHeight;
+    bar.hidden = r > .97; bar.style.height = r * 100 + '%';
+    v.addEventListener('scroll', function () { bar.style.top = v.scrollTop / v.scrollHeight * 100 + '%'; });
     b.scrollIntoView({ block: 'nearest' });
   };
   i.addEventListener('focus', open); i.addEventListener('click', open); i.addEventListener('input', function () { i.dataset.id = ''; if (document.activeElement === i) open(); }); i.addEventListener('blur', sugClose);
@@ -190,23 +194,41 @@ function stepsFill(id, v, key) {
   i.dispatchEvent(new Event('input', { bubbles: true })); sugClose();
   i.dataset.id = key || '';
 }
+// שדה שבוחרים בו מרשימה קבועה — כמו בחירת בנק: חץ בקצה, ולחיצה פותחת חלון על כל המסך, שורה לכל אפשרות; הערך הוא השם. סגירה בלי בחירה — miss באדום.
+// names() ⟵ השמות · ico(name) ⟵ האייקון שבעיגול, וגם בשדה עצמו אחרי הבחירה
+function stepsSelect(lab, id, val) {
+  return '<div class="sf sf-sel"><span>' + esc(lab) + '</span><input id="' + id + '" type="text" readonly placeholder=" " role="button" aria-haspopup="dialog" aria-label="' + esc(lab) + '" value="' + esc(val || '') + '"><i class="sf-ic"></i>' + shellIcon('next') + '</div>';
+}
+function stepsWin(id, title, names, ico, miss) {
+  var i = document.getElementById(id), mark = i.nextElementSibling;
+  var face = function () { mark.innerHTML = i.value ? ico(i.value) : ''; };
+  face();
+  var open = function () {
+    if (document.querySelector('.stw:not(.is-gone)')) return;
+    var w = document.createElement('div'); w.className = 'stw';
+    w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', title);
+    w.innerHTML = '<div class="stw-box"><button type="button" class="stx-x" aria-label="' + MSG_ST.close + '">' + shellIcon('close') + '</button><h3>' + esc(title) + '</h3><div class="stw-ls">' +
+      names().map(function (x) { return '<button type="button"' + (x === i.value ? ' aria-current="true"' : '') + '><i>' + ico(x) + '</i><span>' + esc(x) + '</span></button>'; }).join('') + '</div></div>';
+    w._miss = function () { if (!i.value) { badClear({ target: i }); stepsBad(miss, id); } };
+    w.addEventListener('click', function (e) {
+      var b = e.target.closest('.stw-ls button');
+      if (b) { i.value = b.lastChild.textContent; face(); i.dispatchEvent(new Event('input', { bubbles: true })); }
+      if (b || e.target === w || e.target.closest('.stx-x')) winClose();
+    });
+    root().appendChild(w); w.querySelector('.stx-x').focus({ preventScroll: true });
+  };
+  i.addEventListener('click', open);
+  i.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+}
+function winClose() { var w = document.querySelector('.stw:not(.is-gone)'); if (w) { w._miss(); fadeOut(w); } return !!w; }
 // הסבר אחד מתחת לשני הבוררים (לועזי ועברי)
 function stepsDates(html) { return html + '<small class="sf-h">' + MSG_ST.whenHint + '</small>'; }
 function nameMark(n) { var p = String(n || '?').trim().split(/\s+/); return (p[0] || '?').charAt(0) + (p[1] ? p[1].charAt(0) : ''); }
-// האחרונים — עיגולים בשורה: [{ id, name, ico }]; השם בשתי שורות, המילה הראשונה למעלה
+// האחרונים — עיגולים בשורה: [{ id, name, sub, ico }]; השם בשתי שורות, המילה הראשונה למעלה — או name ומתחתיו sub
 function stepsFaces(a) {
   return a.length ? '<div class="steps-faces">' + a.map(function (x) {
-    return '<button type="button" data-act="step-pick" data-id="' + esc(x.id) + '"><i>' + (x.ico || esc(nameMark(x.name))) + '</i><span>' + esc(x.name).replace(' ', '<br>') + '</span></button>';
+    return '<button type="button" data-act="step-pick" data-id="' + esc(x.id) + '"><i>' + (x.ico || esc(nameMark(x.name))) + '</i><span>' + (x.sub ? esc(x.name) + '<br>' + esc(x.sub) : esc(x.name).replace(' ', '<br>')) + '</span></button>';
   }).join('') + '</div>' : '';
-}
-// רשימה לבחירה — [{ h: כותרת, rows: [{ id, name, sub, end, on, ico }] }]
-function stepsList(gs) {
-  return gs.map(function (g) {
-    return (g.h ? '<h4 class="steps-h">' + esc(g.h) + '</h4>' : '') + g.rows.map(function (x) {
-      return '<button type="button" class="steps-li' + (x.on ? ' is-on' : '') + '" data-act="step-pick" data-id="' + esc(x.id) + '">' + (x.ico ? '<i>' + x.ico + '</i>' : '') +
-        '<span><b>' + esc(x.name) + '</b>' + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</span>' + (x.end ? '<em>' + esc(x.end) + '</em>' : '') + shellIcon('next') + '</button>';
-    }).join('');
-  }).join('');
 }
 // חסר או אינו תקין — הקו באדום, והכיתוב במקום ההסבר שמתחת לשדה id, בלי להזיז את העמוד (ובלי id — בסוף העמוד); כל השדות החסרים מסומנים יחד,
 // וכל אחד מתנקה כשמתקנים אותו. מחזירה false כשאין מסך פתוח, והקורא מציג טוסט
@@ -307,11 +329,11 @@ function onPop() {
   if (!F) return;
   if (F.done) { shut(); return; }
   history.pushState({ steps: 1 }, '');
-  if (!dateWheelClose(false) && !sugClose() && !leaveNo() && !document.querySelector('.veil.open')) stepBack();
+  if (!dateWheelClose(false) && !winClose() && !sugClose() && !leaveNo() && !document.querySelector('.veil.open')) stepBack();
 }
 function onKey(e) {
   if (e.key !== 'Escape' || document.querySelector('.veil.open')) return;
-  e.preventDefault(); e.stopPropagation(); if (!sugClose() && !leaveNo()) stepsClose();
+  e.preventDefault(); e.stopPropagation(); if (!winClose() && !sugClose() && !leaveNo()) stepsClose();
 }
 
 var STEPS_ACTIONS = {
@@ -327,7 +349,4 @@ var STEPS_ACTIONS = {
   'step-clear': function (el) { var i = el.parentElement.querySelector('input'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); }
 };
 
-// בחירה שנעשתה מחוץ לעמוד — בחלון שנפתח מעליו; false — אין מסך פתוח
-function stepsPick(id) { if (!root()) return false; stepPick(id); return true; }
-
-export { STEP_ERR, stepsFill, stepsName, stepsSug, stepsWhen, stepsNote, stepsDates, stepsPick, stepsDress, stepsEdit, STEPS_ACTIONS, stepsBad, stepsDay, stepsFaces, stepsField, stepsList, stepsOpen, stepsQuit };
+export { STEP_ERR, stepsFill, stepsName, stepsSug, stepsWhen, stepsNote, stepsDates, stepsSelect, stepsWin, stepsDress, stepsEdit, STEPS_ACTIONS, stepsBad, stepsDay, stepsFaces, stepsField, stepsOpen, stepsQuit };

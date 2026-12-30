@@ -85,4 +85,12 @@ shellIcon('share', icon('share')); // ייצוא התמונה (core/snap.js)
 ['good', 'bad', 'warn', 'off', 'wait'].forEach(function (n) { shellIcon(n, icon(n)); }); // אייקוני המצב
 ['bell', 'user', 'power', 'logout', 'plus', 'save'].forEach(function (n) { shellIcon(n, icon(n)); }); // הכניסה והמשתמשים וההתראות
 
-export { icon };
+// אייקון לקטגוריה — לפי מילה בשם, כמו אמצעי התשלום; קטגוריה שאינה מוכרת — תגית.
+var SECTION_ICONS = [[/מגבי/, 'megaphone'], [/גביר/, 'star'], [/דינר|קמפיין/, 'coins'], [/חסד/, 'heart'],
+  [/תקציב|עירי/, 'building'], [/התוועדו|שבת|עליו?ת/, 'calendar'], [/הוראו?ת קבע|הו״ק/, 'repeat']];
+function sectionIcon(name) {
+  for (var i = 0; i < SECTION_ICONS.length; i++) if (SECTION_ICONS[i][0].test(name || '')) return SECTION_ICONS[i][1];
+  return 'tag';
+}
+
+export { sectionIcon, icon };
