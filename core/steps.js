@@ -176,10 +176,13 @@ function stepsSug(id, items) {
     b.addEventListener('mousedown', function (e) { e.preventDefault(); }); // הלחיצה אינה מוציאה מהשדה
     b.addEventListener('click', function (e) { var o = e.target.closest('button'); if (o) stepsFill(id, o.firstChild.textContent, o.dataset.id); });
     f.appendChild(b); i.setAttribute('aria-expanded', 'true');
-    // פס הגלילה — מצויר כאן ותמיד גלוי: בטלפון הפס של המערכת מופיע רק בזמן הגלילה
-    var v = b.firstChild, bar = b.lastChild, r = v.clientHeight / v.scrollHeight;
-    bar.hidden = r > .97; bar.style.height = r * 100 + '%';
-    v.addEventListener('scroll', function () { bar.style.top = v.scrollTop / v.scrollHeight * 100 + '%'; });
+    // פס הגלילה, בזמנים של הבנק: מופיע בפתיחה לשנייה וחצי ונמוג, חוזר בכל גלילה ונמוג כשהיא נעצרת; רשימה שנכנסת כולה — בלי פס
+    var v = b.firstChild, bar = b.lastChild, h = v.clientHeight, over = v.scrollHeight - h, len = Math.max(8.5, h * h / v.scrollHeight), off;
+    var glow = function (ms) { clearTimeout(off); bar.classList.add('is-on'); off = setTimeout(function () { bar.classList.remove('is-on'); }, ms); };
+    if (over > 4) {
+      bar.style.height = len + 'px'; glow(1550);
+      v.addEventListener('scroll', function () { bar.style.top = v.scrollTop / over * (h - len) + 'px'; glow(320); });
+    }
     b.scrollIntoView({ block: 'nearest' });
   };
   i.addEventListener('focus', open); i.addEventListener('click', open); i.addEventListener('input', function () { i.dataset.id = ''; if (document.activeElement === i) open(); }); i.addEventListener('blur', sugClose);

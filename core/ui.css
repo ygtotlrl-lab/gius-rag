@@ -508,7 +508,7 @@ select:not([multiple]):not([size]){min-width:0;max-width:100%;-webkit-appearance
 /* ההצעות שמתחת לשדה שם — במידות ובמקום של הבנק: שתי שורות, צל, ופס גלילה דק בצד השם */
 .sf-sug{position:absolute;z-index:2;top:calc(100% + 16px);inset-inline:17px -12px;background:var(--st-page);border-radius:2px;box-shadow:0 1px 6px rgba(0,0,0,.28)}
 .sf-sug>div{max-height:139px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}.sf-sug>div::-webkit-scrollbar{display:none}
-.sf-sug>i{position:absolute;top:0;inset-inline-start:0;width:4.5px;background:color-mix(in srgb,var(--text) 38%,var(--st-page))}.sf-sug>i[hidden]{display:none}
+.sf-sug>i{position:absolute;top:0;inset-inline-start:0;width:4.5px;background:rgba(127,127,127,.55);opacity:0;transition:opacity .25s linear}.sf-sug>i.is-on{opacity:1;transition:none}
 .sf-sug button{display:flex;align-items:center;gap:31px;width:calc(100% - 26px);height:71px;margin:0 13px;padding:0 3px;border:0;border-bottom:1px solid var(--border);background:none;font:400 15px/20px Heebo,sans-serif;color:var(--st-val);text-align:start;cursor:pointer}
 .sf-sug button:last-child{border:0}.sf-sug span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sf-sug small{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
 /* שדה בחירה וחלון הבחירה — כמו בחירת בנק */
