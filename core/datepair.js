@@ -1,4 +1,4 @@
-// core/datepair.js — בורר התאריך: חלון קטן ובו שלושה גלגלים — יום · חודש · שנה — ו«ביטול» · «בסדר», כמו באפליקציה של בנק; גוף אחד בכל האפליקציות, זהה בטלפון ובמחשב — ולא בורר המערכת, שנראה אחרת בכל מכשיר.
+// core/datepair.js — בורר התאריך: באנדרואיד — חלון התאריך של המערכת עצמה (sysDate); באייפון, במחשב ובלוח העברי — אותו חלון מצויר: שלושה גלגלים (יום · חודש · שנה), «ביטול» ו«בסדר».
 // dateWheel(לוח, יום, פונקציה) — לכל שדה; והבורר הכפול — שני שדות לאותו יום, לועזי ועברי, ולכל אחד אותו חלון בלוח שלו.
 // הערך של הבורר הכפול — <px>-date, השדה הנסתר, ב-ISO. אייקון הלוח — מהסט של האפליקציה (shellIcon('date')).
 import { dayIso, dayNoon, dayToday } from './util.js';
@@ -82,11 +82,41 @@ function dpSet(px, iso) {
 }
 function dpClear(el) { dpSet(el.dataset.px, ''); }
 
+// ── החלון של אנדרואיד ──
+// במעטפת — הגשר AndroidDate (חלון המערכת בגלגלים); בדפדפן של אנדרואיד ובמעטפת שקדמה לגשר — החלון ששדה תאריך פותח. false — אין חלון מערכת, והליבה מציירת.
+var IS_ANDROID = /Android/.test(navigator.userAgent), sysInp = null;
+function sysDate(iso, done) {
+  var b = window.AndroidDate;
+  if (b) {
+    b.onmessage = function (e) { b.onmessage = null; done(String(e.data)); };
+    b.postMessage(iso);
+    return true;
+  }
+  if (!IS_ANDROID || !HTMLInputElement.prototype.showPicker) return false;
+  if (sysInp) sysInp.remove();
+  sysInp = document.createElement('input');
+  sysInp.type = 'date'; sysInp.className = 'dp-sys'; sysInp.tabIndex = -1; sysInp.value = iso;
+  document.body.appendChild(sysInp);
+  sysInp.addEventListener('change', function () { var v = this.value; this.remove(); if (v) done(v); });
+  try { sysInp.showPicker(); } catch (e) { sysInp.remove(); return false; }
+  return true;
+}
+// שדה תאריך רגיל בטופס — במעטפת נפתח באותו חלון ולא בלוח החודש של הדפדפן
+if (window.AndroidDate) document.addEventListener('click', function (e) {
+  var i = e.target;
+  if (!i.matches || !i.matches('input[type=date]') || i.disabled || i.readOnly) return;
+  e.preventDefault();
+  sysDate(i.value || dayToday(), function (iso) {
+    i.value = iso;
+    ['input', 'change'].forEach(function (t) { i.dispatchEvent(new Event(t, { bubbles: true })); });
+  });
+}, true);
+
 // ── החלון ──
 // הבחירה נכנסת רק ב«בסדר»; «ביטול», הרקע, Escape ו«חזור» סוגרים בלי שינוי. יום שאינו בחודש וחודש שאינו בשנה — האחרון שקיים.
 var W = null;
 function dateWheel(cal, iso, done) {
-  if (W) return;
+  if (W || cal === 'g' && sysDate(iso || dayToday(), done)) return;
   var el = document.createElement('div');
   el.className = 'dpk' + (cal === 'h' ? ' is-h' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', MSG_DP.title);
   el.innerHTML = '<div class="dpk-box"><div class="dpk-cols"></div><div class="dpk-ft"><button type="button">' + MSG_DP.cancel + '</button><button type="button">' + MSG_DP.ok + '</button></div></div>';

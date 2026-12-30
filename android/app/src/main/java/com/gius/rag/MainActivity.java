@@ -200,6 +200,30 @@ public class MainActivity extends ShellActivity {
 
     private boolean legacyBridgeAttached = false;
 
+    // ── גשר התאריך, מוגבל למקור ──
+    // הדף מוסר יום (YYYY-MM-DD), נפתח חלון התאריך של אנדרואיד בגלגלים (Shell.Date שב-themes.xml), ו«אישור» מחזיר את היום; ביטול — בלי תשובה.
+    private void installDate() {
+        WebViewCompat.addWebMessageListener(
+            webView, "AndroidDate", ALLOWED_ORIGINS,
+            new WebViewCompat.WebMessageListener() {
+                @Override
+                public void onPostMessage(@NonNull WebView view, @NonNull WebMessageCompat message,
+                                          @NonNull Uri sourceOrigin, boolean isMainFrame,
+                                          @NonNull final JavaScriptReplyProxy replyProxy) {
+                    String day = String.valueOf(message.getData());
+                    if (!isMainFrame || isFinishing() || !APP_ORIGIN.equals(String.valueOf(sourceOrigin)) || !day.matches("\\d{4}-\\d{2}-\\d{2}")) return;
+                    new android.app.DatePickerDialog(MainActivity.this, R.style.Shell_Date,
+                        new android.app.DatePickerDialog.OnDateSetListener() {
+                            @Override
+                            public void onDateSet(android.widget.DatePicker p, int y, int m, int d) {
+                                replyProxy.postMessage(String.format(java.util.Locale.US, "%04d-%02d-%02d", y, m + 1, d));
+                            }
+                        },
+                        Integer.parseInt(day.substring(0, 4)), Integer.parseInt(day.substring(5, 7)) - 1, Integer.parseInt(day.substring(8))).show();
+                }
+            });
+    }
+
     // ── גשר שיתוף, מוגבל למקור ──
     // addJavascriptInterface מוזרק לכל frame בכל דף בלי מושג מקור — לכן מועדף addWebMessageListener (WebView 88+), שבודק את רשימת ההיתר פר-frame.
     // במסלול הישן הממשק מחובר רק על המקור שלנו, וכל קריאה בודקת שוב את המארח החי ב-UI thread.
@@ -240,6 +264,7 @@ public class MainActivity extends ShellActivity {
                         }
                     }
                 });
+            installDate();
             installPrint();
         }
         // הממשק הישן אינו מחובר כאן — עוד לא נטען דף, וחיבור בלי תנאי הוא בדיוק מה שיש למנוע; הוא מחובר בניווט, כשהמקור ידוע.

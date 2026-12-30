@@ -1,4 +1,4 @@
-// app/screens/settings.js — ההגדרות: שש הרשימות והיעד החודשי
+// app/screens/settings.js — ההגדרות: חמש הרשימות והיעד החודשי
 import { dragDef, esc, lookupDragApply, lookupSeed, openModal, toast } from '../../core/ui.js';
 import { readNum } from '../../core/util.js';
 import { KV_TABLE, LISTS, MSG_AMOUNT_POSITIVE, TTL_ADD_PRE, TTL_EDIT_PRE, TTL_GOAL_BONUS, TTL_GOAL_DEFAULT, TTL_GOAL_YEAR } from '../constants.js';

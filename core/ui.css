@@ -384,6 +384,7 @@ html{scrollbar-gutter:stable}
 .dp-clr{flex:none;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;background:var(--brand-soft);color:var(--brand-ink);cursor:pointer}
 .dp-clr .ico{width:16px;height:16px}
 .dp-clr[hidden]{display:none}
+.dp-sys{position:fixed;inset-inline-start:0;bottom:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
 /* חלון הבורר — שלושה גלגלים, והנבחר בין שני קווים; המידות — כמו באפליקציה של בנק */
 .dpk,.stx{position:fixed;inset:0;z-index:var(--z-7);display:grid;place-items:center;background:rgba(0,0,0,.6);animation:dpkIn .18s ease-out}
 @keyframes dpkIn{from{opacity:0}}

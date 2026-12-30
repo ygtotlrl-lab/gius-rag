@@ -17,7 +17,6 @@ var SUPABASE_ANON_KEY = self.APP.supabase.key;
 // הרשימה עצמה בטבלה וניתנת לעריכה ולגרירה; dflt — נקודת פתיחה להתקנה טרייה בלבד, והזריעה בפעולת המשתמש הראשונה.
 var LK_SECTION = 'section';
 var LK_PTYPE = 'ptype';
-var LK_METHOD = 'method';
 var LK_AFFIL = 'affiliation';
 var LK_AMBASSADOR = 'ambassador';
 var LK_DOMAIN = 'domain';
@@ -29,8 +28,6 @@ var LISTS = [
   { kind: LK_PTYPE, title: 'סוגי התחייבויות', one: 'סוג',
     dflt: ['עליה לתורה', 'פרנס שבת', 'דינר', 'קמפיין', 'זכות החודש', 'ברכת השנה', 'שטר', 'מייסדים', 'זכות השמחה',
            'הוראת קבע', 'מגבית', 'חוב ישן', 'כללי', 'ימים נוראים וחגים', 'קופת צדקה', 'מקווה'] },
-  { kind: LK_METHOD, title: 'אמצעי תשלום נוספים', one: 'אמצעי',
-    dflt: [] }, // שבעת הקבועים — PAY_METHODS של הליבה
   { kind: LK_AFFIL, title: 'שייכויות', one: 'שייכות',
     dflt: [] },
   { kind: LK_AMBASSADOR, title: 'שגרירים', one: 'שגריר', dflt: [] },
@@ -190,7 +187,7 @@ var MSG_NEED_PLEDGE_PICK = 'נא לבחור התחייבות';
 // אמצעי שאינו תשלום ישיר — קבועים, מתחת לאמצעים שבהגדרות: [השם, האייקון]
 var PAY_OTHER = [['תרומה', 'heart'], ['קיזוז', 'coins'], ['ספק חיצוני', 'building'], ['משלם חיצוני', 'user'], ['מלווה חיצוני', 'loans']];
 export { PAY_OTHER, MSG_NEED_PLEDGE_PICK, TASK_SECTIONS, TASK_SOON_DAYS, MSG_TASK_DONE_PRE, MSG_TASK_DONE_POST, MSG_TASK_DONE_ACT, MSG_TASK_BACK_PRE, MSG_TASK_BACK_POST, MSG_TASK_BACK_ACT, MSG_TASK_NEXT, CAT_SUGGEST, DONOR_NEW_LABEL, DONOR_NO_PHONE, EPS, KV_TABLE, LISTS, LK_AFFIL, LK_AMBASSADOR,
-         LK_DOMAIN, LK_METHOD, LK_PTYPE, LK_SECTION, MORE,
+         LK_DOMAIN, LK_PTYPE, LK_SECTION, MORE,
          METHOD_SO, METHOD_DEBIT, isSoMethod, MSG_AMOUNT_POSITIVE, MSG_SO_COUNT, MSG_SO_PART, MSG_DELETE_ACT, MSG_REMOVE_ACT, MSG_DEL_DONOR,
          MSG_DEL_LOOKUP, MSG_DEL_NOTE, MSG_DEL_DED, MSG_DEL_PAY, MSG_DEL_PLAN, MSG_DEL_PLEDGE,
          MSG_DEL_TASK, MSG_DONOR_CREATED, MSG_NEED_DATE,

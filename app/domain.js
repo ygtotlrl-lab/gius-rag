@@ -9,7 +9,7 @@ import { MIRROR, mirrorSave } from '../core/mirror.js';
 import { logAction } from '../core/log.js';
 import { comboDef, comboHTML, comboSet, esc, lookupList, methodIcon, payMethodsHTML, pullRender, shellBare, toast } from '../core/ui.js';
 import { DONOR_NEW_LABEL, DONOR_NO_PHONE, EPS, KV_TABLE, LISTS,
-         LK_METHOD, isSoMethod, PAY_OTHER, MSG_DONOR_CREATED, MSG_NEED_NAME, STAGES, TABLES } from './constants.js';
+         isSoMethod, PAY_OTHER, MSG_DONOR_CREATED, MSG_NEED_NAME, STAGES, TABLES } from './constants.js';
 import { S, shell, state } from './state.js';
 import { icon } from './icons.js';
 
@@ -820,10 +820,9 @@ function donorMatches(q, aff, mode, pf) {
 // ── אמצעי התשלום ──
 // האייקון — של הליבה לפי מילה בשם, ולאמצעים שאינם תשלום ישיר — מ-PAY_OTHER
 function payIcon(m) { var o = PAY_OTHER.filter(function (x) { return x[0] === m; })[0]; return o ? o[1] : methodIcon(m); }
-// הבחירה — הרשת של הליבה; תחת «בדרך אחרת» — PAY_OTHER, ומה שנוסף בהגדרות
+// הבחירה — הרשת של הליבה; תחת «בדרך אחרת» — PAY_OTHER
 function payGridHTML(target, cur) {
-  var own = PAY_OTHER.map(function (x) { return x[0]; });
-  return payMethodsHTML({ target: target, cur: cur, extra: own.concat(lookupList(LK_METHOD, []).filter(function (x) { return own.indexOf(x) < 0; })), ico: function (l) { return icon(payIcon(l)); } });
+  return payMethodsHTML({ target: target, cur: cur, extra: PAY_OTHER.map(function (x) { return x[0]; }), ico: function (l) { return icon(payIcon(l)); } });
 }
 
 export { payIcon, payGridHTML, clearedTag, isSo, soMonths, soPaidMonths, txnMuted, txnPaid, pauseBtnHTML, pauseTagHTML, phoneDigits, phoneIntl, phoneJoin, phoneSplit, phoneTel, phoneWa, assigneeList, assigneeNames, settingJson, donorNextDate, DONOR_DATE_KINDS, dateById, datesByMonth, dateShow, datesOf, dateOthers, dateUnlink, $, applyMirrorToState, checked, collectedForPledge, datalistHTML, dmyDate, donorById,

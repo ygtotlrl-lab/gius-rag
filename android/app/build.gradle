@@ -13,8 +13,8 @@ android {
         applicationId "com.gius.rag"
         minSdk 21
         targetSdk 34
-        versionCode 27
-        versionName "1.11"
+        versionCode 28
+        versionName "1.12"
     }
 
     buildTypes {
