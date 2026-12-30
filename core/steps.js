@@ -10,7 +10,7 @@ import { dayToday } from './util.js';
 // שלב: title · html(d) · wire(root, d) · read(d) — מהשדות לטיוטה · check(d) ⟵ אמת כשתקין, ואחרת קוראת ל-stepsBad · chip(d) · sum(d) ⟵ [[שם, ערך]]
 //      · to — היעד בכפתור של השלב שלפניו: «המשך לבחירת סכום»
 // עריכה (stepsEdit): עמוד אחד באותה כותרת ובאותם שדות — page (הכותרת) · parts ⟵ [שלב], זה מתחת לזה · chips(d) ⟵ [טקסט] · save(d) ⟵ הבטחה · del(d) ⟵ הבטחה, true כשנמחק · closed() — אחרי הסגירה
-//      · pick(d, id) — שלב שהבחירה היא המעבר בו, והכפתור בסוף העמוד (next — צמוד לתחתית, כשאפשר גם להקליד); false — נשארים
+//      · pick(d, id) — שלב שהבחירה היא המעבר בו; false — נשארים
 var F = null;
 var MSG_ST = { sum: 'לפני אישור הפעולה יש לוודא שהפרטים נכונים', next: 'המשך', end: 'סיום', back: 'חזרה', close: 'סגירה', clear: 'ניקוי', none: 'ללא תאריך', today: 'היום', when: 'מתי?', whenHint: 'ניתן לבחור תאריך מלוח השנה', note: 'הערה', noteHint: 'כאן ניתן להוסיף הערה שתוצג בתנועה',
   leave: ['לא השלמת את הפעולה.', 'בטוח שאתה רוצה לצאת?'], stay: 'חזרה', go: 'רוצה לצאת', save: 'שמירה', del: 'מחיקה' };
@@ -56,7 +56,12 @@ function stepsEdit(cfg, d) {
   one.read(F.d); F.first = JSON.stringify(F.d);
 }
 // המסך בגובה שמעל המקלדת — הכפתור שבתחתית נשאר גלוי גם כשמקלידים
-function fit() { var el = root(); if (el) el.style.setProperty('--st-h', Math.round(visualViewport.height) + 'px'); }
+function fit() {
+  var el = root(), h = Math.round(visualViewport.height); if (!el) return;
+  if (h > F.h + 100) sugClose(); // המקלדת נסגרה
+  F.h = h; el.style.setProperty('--st-h', h + 'px');
+  var b = el.querySelector('.sf-sug'); if (b) b.scrollIntoView({ block: 'nearest' });
+}
 
 // ── הציור ──
 function headHTML(n) {
@@ -91,7 +96,7 @@ function paint(dir) {
   el.innerHTML = headHTML(ss.length) + '<div class="steps-pg' + (dir ? dir > 0 ? ' is-fwd' : ' is-back' : '') + '" data-ks>' + chipsHTML(ss, dir) +
     '<div class="steps-q' + (s ? '' : ' is-sum') + '"><h3>' + esc(s ? s.title : F.cfg.sumTitle || MSG_ST.sum) + '</h3></div>' +
     '<div class="steps-in steps-bd' + (s ? '' : ' is-sum') + '">' + (s ? s.html(F.d) : sumHTML(ss)) + (F.cfg.del ? '<button type="button" class="steps-del" data-act="step-del">' + MSG_ST.del + '</button>' : '') + '</div>' +
-    '<div class="steps-ft' + (s && !s.next ? ' is-end' : '') + '"><button type="button" class="btn" data-act="step-next" data-ksave data-noguard>' + esc(s ? nextLab(ss) : F.cfg.okLab) + '</button></div></div>';
+    '<div class="steps-ft' + (s ? ' is-end' : '') + '"><button type="button" class="btn" data-act="step-next" data-ksave data-noguard>' + esc(s ? nextLab(ss) : F.cfg.okLab) + '</button></div></div>';
   barTo((F.i + 1) / (ss.length + 2) * 100);
   if (old) ghost(el, old, at, dir);
   dress(el);
@@ -151,11 +156,40 @@ function stepsDay(iso) {
 function stepsDress(el) { if (el) { dress(el); amtSync(el); } }
 
 // ── אבני הבניין של העמודים ──
-// שדה — התווית מעל, והערך גדול על קו; שדה טקסט ריק (placeholder=" ") — התווית בתוכו, וכשעומדים עליו או ממלאים — מעליו; hint — שורה קטנה מתחת לקו; type=search — חיפוש ברשימה שמתחתיו, בקו העבה של רשימה נפתחת
+// שדה — התווית מעל, והערך גדול על קו; שדה טקסט ריק (placeholder=" ") — התווית בתוכו, וכשעומדים עליו או ממלאים — מעליו; hint — שורה קטנה מתחת לקו
 function stepsField(lab, input, hint) { return '<label class="sf"><span>' + esc(lab) + '</span>' + input + (hint ? '<small class="sf-h">' + esc(hint) + '</small>' : '') + '</label>'; }
 // תאריך והערה — אותו נוסח ואותו הסבר בכל רישום ובכל עריכה; attrs — מאפיינים נוספים לשדה
 function stepsWhen(id, iso, attrs) { return stepsField(MSG_ST.when, '<input id="' + id + '" type="date" ' + (attrs || '') + ' value="' + esc(iso || '') + '">', MSG_ST.whenHint); }
 function stepsNote(id, txt) { return stepsField(MSG_ST.note, '<input id="' + id + '" type="text" autocomplete="off" placeholder=" " value="' + esc(txt || '') + '">', MSG_ST.noteHint); }
+// שדה שם עם הצעות — כמו בחירת שם בבנק: עומדים על השדה והרשימה נפתחת מתחתיו, שתי שורות והשאר בגלילה; ההקלדה מצמצמת לפי תחילת מילה, ובלי התאמה הרשימה נסגרת.
+// הבחירה ממלאת את השדה, והמעבר — בכפתור. items() ⟵ [{ id, name, sub }], והסדר — של האפליקציה (האחרונים ראשונים)
+function stepsName(lab, id, val) { return '<div class="sf"><span>' + esc(lab) + '</span><input id="' + id + '" type="text" autocomplete="off" placeholder=" " role="combobox" aria-expanded="false" aria-label="' + esc(lab) + '" value="' + esc(val || '') + '"></div>'; }
+function stepsSug(id, items) {
+  var i = document.getElementById(id), f = i.parentElement;
+  var open = function () {
+    var q = i.value.trim(), l = items().filter(function (x) { return !q || (' ' + x.name).indexOf(' ' + q) >= 0; });
+    if (q) l = l.filter(function (x) { return x.name.indexOf(q) === 0; }).concat(l.filter(function (x) { return x.name.indexOf(q) !== 0; }));
+    sugClose();
+    if (!l.length || l.length === 1 && l[0].name === q) return;
+    var b = document.createElement('div'); b.className = 'sf-sug';
+    b.innerHTML = '<div role="listbox">' + l.map(function (x) { return '<button type="button" role="option" tabindex="-1" data-id="' + esc(x.id || '') + '"><span>' + esc(x.name) + '</span>' + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</button>'; }).join('') + '</div>';
+    b.addEventListener('mousedown', function (e) { e.preventDefault(); }); // הלחיצה אינה מוציאה מהשדה
+    b.addEventListener('click', function (e) { var o = e.target.closest('button'); if (o) stepsFill(id, o.firstChild.textContent, o.dataset.id); });
+    f.appendChild(b); i.setAttribute('aria-expanded', 'true');
+    b.scrollIntoView({ block: 'nearest' });
+  };
+  i.addEventListener('focus', open); i.addEventListener('click', open); i.addEventListener('input', function () { i.dataset.id = ''; if (document.activeElement === i) open(); }); i.addEventListener('blur', sugClose);
+}
+function sugClose() {
+  var b = root() && root().querySelector('.sf-sug'); if (!b) return false;
+  b.parentElement.querySelector('input').setAttribute('aria-expanded', 'false'); b.remove(); return true;
+}
+// ערך שנבחר — בהצעות או בעיגול; key — המזהה שלו, ב-data-id של השדה, והקלדה מוחקת אותו
+function stepsFill(id, v, key) {
+  var i = document.getElementById(id); i.value = v;
+  i.dispatchEvent(new Event('input', { bubbles: true })); sugClose();
+  i.dataset.id = key || '';
+}
 // הסבר אחד מתחת לשני הבוררים (לועזי ועברי)
 function stepsDates(html) { return html + '<small class="sf-h">' + MSG_ST.whenHint + '</small>'; }
 function nameMark(n) { var p = String(n || '?').trim().split(/\s+/); return (p[0] || '?').charAt(0) + (p[1] ? p[1].charAt(0) : ''); }
@@ -273,11 +307,11 @@ function onPop() {
   if (!F) return;
   if (F.done) { shut(); return; }
   history.pushState({ steps: 1 }, '');
-  if (!dateWheelClose(false) && !leaveNo() && !document.querySelector('.veil.open')) stepBack();
+  if (!dateWheelClose(false) && !sugClose() && !leaveNo() && !document.querySelector('.veil.open')) stepBack();
 }
 function onKey(e) {
   if (e.key !== 'Escape' || document.querySelector('.veil.open')) return;
-  e.preventDefault(); e.stopPropagation(); if (!leaveNo()) stepsClose();
+  e.preventDefault(); e.stopPropagation(); if (!sugClose() && !leaveNo()) stepsClose();
 }
 
 var STEPS_ACTIONS = {
@@ -296,4 +330,4 @@ var STEPS_ACTIONS = {
 // בחירה שנעשתה מחוץ לעמוד — בחלון שנפתח מעליו; false — אין מסך פתוח
 function stepsPick(id) { if (!root()) return false; stepPick(id); return true; }
 
-export { STEP_ERR, stepsWhen, stepsNote, stepsDates, stepsPick, stepsDress, stepsEdit, STEPS_ACTIONS, stepsBad, stepsDay, stepsFaces, stepsField, stepsList, stepsOpen, stepsQuit };
+export { STEP_ERR, stepsFill, stepsName, stepsSug, stepsWhen, stepsNote, stepsDates, stepsPick, stepsDress, stepsEdit, STEPS_ACTIONS, stepsBad, stepsDay, stepsFaces, stepsField, stepsList, stepsOpen, stepsQuit };
