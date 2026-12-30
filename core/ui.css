@@ -398,7 +398,7 @@ html{scrollbar-gutter:stable}
 .dpk-it.on{color:var(--text)}
 .dpk.is-h .dpk-w:first-child{flex:.7}.dpk.is-h .dpk-w:last-child{flex:1.3}
 .dpk-ft{display:flex;justify-content:flex-end;gap:7px;margin:24px 0 0;padding-inline-end:2px}
-.dpk-ft button{min-height:36px;padding:0 8px;border:0;background:none;font:400 17.5px/1 Heebo,sans-serif;color:var(--brand-ink);cursor:pointer}
+.dpk-ft button{min-height:36px;padding:0 8px;border:0;background:none;font:400 17.5px/1 Heebo,sans-serif;color:#24bafc;cursor:pointer}
 
 /* שדה סכום (data-amt) — ₪ בקצה השדה, אחרי הסכום: התו עצמו בגופן המערכת, בתוך ציור — כדי שלא יזוז עם הטקסט */
 input[data-amt]{padding-inline-end:2.2em;background-repeat:no-repeat;background-size:1em;background-position:left .85em center;

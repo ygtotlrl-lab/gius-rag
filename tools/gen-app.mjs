@@ -297,9 +297,8 @@ function splashTheme(A) {
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
         <item name="postSplashScreenTheme">@android:style/Theme.Material.Light.NoActionBar</item>
     </style>
-    <!-- חלון התאריך של המערכת — בגלגלים ולא בלוח חודש -->
-    <style name="Shell.Date" parent="@android:style/Theme.Material.Light.Dialog.Alert">
-        <item name="android:colorAccent">${A.colors.theme}</item>
+    <!-- חלון התאריך של המערכת, בצורתו ובצבעיו שבטלפון — בגלגלים ולא בלוח חודש -->
+    <style name="Shell.Date" parent="@android:style/Theme.DeviceDefault.Light.Dialog.Alert">
         <item name="android:datePickerStyle">@style/Shell.DateWheels</item>
     </style>
     <style name="Shell.DateWheels" parent="@android:style/Widget.Material.Light.DatePicker">

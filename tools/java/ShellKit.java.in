@@ -289,7 +289,7 @@ public final class ShellKit {
     }
 
     // ── העדכון מתוך האפליקציה ──
-    // כל APK מפורסם בענף apk שבריפו yoman-avoda — <BASE><החבילה>.apk, ולצידו <החבילה>.json: {"vc": <versionCode>, "apk": "<החבילה>.apk"}.
+    // כל APK מפורסם בענף apk שבריפו yoman-avoda — <BASE><החבילה>.apk, ולצידו <החבילה>.json: {"vc": <versionCode>, "apk": "<החבילה>.apk", "sha": <SHA-256 של הקובץ>}.
     // בדיקה בכל פתיחה ובכל חזרה לאפליקציה (לכל היותר פעם בדקה). גרסה חדשה — מורדת ברקע ונמסרת ל-PackageInstaller,
     // ואישור ההתקנה של אנדרואיד מחכה בהתראה בשורת ההתראות: «הקשה מתקינה את העדכון». ההתראה נשארת עד שהעדכון הותקן,
     // ואינה נעלמת בנגיעה במסך או ברענון הדף; כשההתראות חסומות — חלון האישור של אנדרואיד עולה ישר.
@@ -316,7 +316,7 @@ public final class ShellKit {
                 if (readyVc == vc && readyUi != null) { updPresent(app, readyUi); return; }
                 if (busy) return;
                 busy = true;
-                prepare(app, vc, BASE + o.getString("apk"));
+                prepare(app, vc, BASE + o.getString("apk"), o.getString("sha"));
             } catch (Throwable t) { busy = false; }
         } }).start();
     }
@@ -326,18 +326,22 @@ public final class ShellKit {
         return pi.versionCode;
     }
 
-    // ההורדה — פעם אחת לכל גרסה: קובץ שכבר ירד באותה גרסה אינו מורד שוב
-    private static void prepare(Context app, int vc, String apk) throws Exception {
+    // ההורדה — פעם אחת לכל גרסה, והקובץ נבדק מול הטביעה שפורסמה: קובץ שירד פגום או חלקי אינו נשמר ואינו מוגש להתקנה, ויורד מחדש
+    private static void prepare(Context app, int vc, String apk, String sha) throws Exception {
         File f = new File(app.getCacheDir(), "update.apk");
-        PackageInfo pi = f.exists() ? app.getPackageManager().getPackageArchiveInfo(f.getPath(), 0) : null;
-        if (pi == null || !app.getPackageName().equals(pi.packageName) || pi.versionCode != vc) {
+        if (!f.exists() || !sha.equals(sha256(read(new FileInputStream(f))))) {
+            byte[] d = fetch(apk);
+            if (!sha.equals(sha256(d))) throw new Exception("sha");
             FileOutputStream fo = new FileOutputStream(f);
-            fo.write(fetch(apk)); fo.close();
-            pi = app.getPackageManager().getPackageArchiveInfo(f.getPath(), 0);
+            fo.write(d); fo.close();
         }
-        // קובץ של חבילה אחרת או בגרסה ישנה — אינו מותקן.
-        if (pi == null || !app.getPackageName().equals(pi.packageName) || pi.versionCode < vc) throw new Exception("apk");
         commit(app, f, vc);
+    }
+
+    private static String sha256(byte[] d) throws Exception {
+        StringBuilder o = new StringBuilder();
+        for (byte b : java.security.MessageDigest.getInstance("SHA-256").digest(d)) o.append(String.format(java.util.Locale.US, "%02x", b));
+        return o.toString();
     }
 
     // למה הטלפון לא התקין, ומה לעשות — בשתי שורות לכל היותר, כי אנדרואיד חותך טוסט ארוך.
@@ -348,10 +352,12 @@ public final class ShellKit {
         return "תקלה בטלפון — יש לנסות שוב";
     }
 
-    private static void commit(final Context app, File f, final int vc) throws Exception {
+    private static void commit(final Context app, final File f, final int vc) throws Exception {
         PackageInstaller pi = app.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-        int id = pi.createSession(sp);
+        // ניסיון קודם שלא הושלם — נסגר, ונשאר רק הנוכחי
+        for (PackageInstaller.SessionInfo o : pi.getMySessions()) { try { pi.abandonSession(o.getSessionId()); } catch (Exception e) { } }
+        final int id = pi.createSession(sp);
         PackageInstaller.Session s = pi.openSession(id);
         InputStream in = new FileInputStream(f);
         OutputStream out = s.openWrite("app", 0, f.length());
@@ -362,6 +368,7 @@ public final class ShellKit {
         final String act = app.getPackageName() + ".SHELL_UPDATE";
         BroadcastReceiver r = new BroadcastReceiver() {
             @Override public void onReceive(Context c, Intent in) {
+                if (in.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, id) != id) return; // תשובה על ניסיון קודם
                 int st = in.getIntExtra(PackageInstaller.EXTRA_STATUS, -999);
                 if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                     Intent ui = (Intent) in.getParcelableExtra(Intent.EXTRA_INTENT);
@@ -375,8 +382,10 @@ public final class ShellKit {
                 busy = false; readyVc = 0; readyUi = null;
                 updCancel(c);
                 try { c.unregisterReceiver(this); } catch (Exception e) { }
-                if (st != PackageInstaller.STATUS_SUCCESS && st != PackageInstaller.STATUS_FAILURE_ABORTED)
+                if (st != PackageInstaller.STATUS_SUCCESS && st != PackageInstaller.STATUS_FAILURE_ABORTED) {
+                    f.delete(); // הניסיון הבא — בהורדה חדשה
                     Toast.makeText(c, "העדכון לא הותקן: " + updWhy(st), Toast.LENGTH_LONG).show();
+                }
             }
         };
         IntentFilter flt = new IntentFilter(act);
@@ -444,12 +453,16 @@ public final class ShellKit {
         c.setConnectTimeout(15000); c.setReadTimeout(60000); c.setUseCaches(false);
         try {
             if (c.getResponseCode() != 200) throw new Exception("http " + c.getResponseCode());
-            InputStream in = c.getInputStream();
+            return read(c.getInputStream());
+        } finally { c.disconnect(); }
+    }
+
+    private static byte[] read(InputStream in) throws Exception {
+        try {
             ByteArrayOutputStream bo = new ByteArrayOutputStream();
             byte[] b = new byte[65536]; int n;
             while ((n = in.read(b)) > 0) bo.write(b, 0, n);
-            in.close();
             return bo.toByteArray();
-        } finally { c.disconnect(); }
+        } finally { in.close(); }
     }
 }
