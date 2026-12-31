@@ -2,7 +2,7 @@
 // הפס — בצבע האפליקציה: חזרה · השם ומתחתיו שם האפליקציה · ✕ · קו ההתקדמות; מתחתיו מה שכבר נבחר בתגיות, השאלה, השדות והכפתור. האייקונים — מהסט של האפליקציה (shellIcon).
 import { amtSync, esc, fadeOut } from './ui.js';
 import { shellIcon } from './icons.js';
-import { dateWheel, dateWheelClose } from './datepair.js';
+import { dateWheel, dateWheelClose, dayShort as stepsDay } from './datepair.js';
 import { dayToday } from './util.js';
 
 // cfg: title · steps(d) ⟵ [שלב] · okLab · ask(d, go) — שאלה בחלון אחרי האישור ולפני השמירה: אמת כשנפתחה, והתשובה קוראת ל-go · save(d) ⟵ הבטחה, true כשנשמר · done(d) ⟵ { t, big, sub }, ובלעדיו המסך נסגר
@@ -12,7 +12,7 @@ import { dayToday } from './util.js';
 // עריכה (stepsEdit): עמוד אחד באותה כותרת ובאותם שדות — page (הכותרת) · parts ⟵ [שלב], זה מתחת לזה · chips(d) ⟵ [טקסט] · save(d) ⟵ הבטחה · del(d) ⟵ הבטחה, true כשנמחק · closed() — אחרי הסגירה
 //      · pick(d, id) — שלב שהבחירה היא המעבר בו; false — נשארים
 var F = null;
-var MSG_ST = { sum: 'לפני אישור הפעולה יש לוודא שהפרטים נכונים', next: 'המשך', end: 'סיום', back: 'חזרה', close: 'סגירה', clear: 'ניקוי', none: 'ללא תאריך', today: 'היום', when: 'מתי?', whenHint: 'ניתן לבחור תאריך מלוח השנה', note: 'הערה', noteHint: 'כאן ניתן להוסיף הערה שתוצג בתנועה',
+var MSG_ST = { sum: 'לפני אישור הפעולה יש לוודא שהפרטים נכונים', next: 'המשך', end: 'סיום', back: 'חזרה', close: 'סגירה', clear: 'ניקוי', none: 'ללא תאריך', when: 'מתי?', whenHint: 'ניתן לבחור תאריך מלוח השנה', note: 'הערה', noteHint: 'כאן ניתן להוסיף הערה שתוצג בתנועה',
   leave: ['לא השלמת את הפעולה.', 'בטוח שאתה רוצה לצאת?'], stay: 'חזרה', go: 'רוצה לצאת', save: 'שמירה', del: 'מחיקה' };
 
 // נוסחי השדה החסר — כמו באפליקציה של בנק, אחד לכל הרישומים: סכום · מספר מתחת למותר · שדה ריק · בחירה שלא נעשתה
@@ -146,13 +146,6 @@ function dateText(i) {
   var b = i.parentElement.querySelector('b'), t = i.value ? stepsDay(i.value) : MSG_ST.none;
   b.textContent = t; b.classList.toggle('is-none', !i.value);
   i.parentElement.querySelector('.sf-db').setAttribute('aria-label', MSG_ST.when + ' ' + t);
-}
-// «היום, 28.12.26» · «24.12.26»
-function stepsDay(iso) {
-  var p = String(iso || '').slice(0, 10).split('-'), n = new Date();
-  if (p.length < 3) return '';
-  var t = +p[0] === n.getFullYear() && +p[1] === n.getMonth() + 1 && +p[2] === n.getDate();
-  return (t ? MSG_ST.today + ', ' : '') + p[2] + '.' + p[1] + '.' + p[0].slice(2);
 }
 
 // שדות שנוספו לעמוד אחרי הציור

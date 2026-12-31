@@ -11,7 +11,7 @@ var DP_YEARS = { g: [1900, 2100], h: [5660, 5860] };
 var GREG_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
 // שמות החודשים בגלגל — מקוצרים
 var GREG_SHORT = ['ינו׳', 'פבר׳', 'מרץ', 'אפר׳', 'מאי', 'יוני', 'יולי', 'אוג׳', 'ספט׳', 'אוק׳', 'נוב׳', 'דצמ׳'];
-var MSG_DP = { ok: 'בסדר', cancel: 'ביטול', title: 'בחירת תאריך', cols: ['יום', 'חודש', 'שנה'], greg: 'תאריך לועזי', heb: 'תאריך עברי', pick: 'בחירה', clear: 'ניקוי התאריך' };
+var MSG_DP = { ok: 'בסדר', cancel: 'ביטול', title: 'בחירת תאריך', today: 'היום', cols: ['יום', 'חודש', 'שנה'], greg: 'תאריך לועזי', heb: 'תאריך עברי', pick: 'בחירה', clear: 'ניקוי התאריך' };
 
 function $(s) { return document.querySelector(s); }
 function hebOf(iso) {
@@ -24,18 +24,26 @@ function gregFull(iso) {
   var d = iso ? dayNoon(iso) : null;
   return d ? d.getDate() + ' ב' + GREG_MONTHS[d.getMonth()] + ' ' + d.getFullYear() : '';
 }
+// במספרים, כמו בבנק: «היום, 31.12.26»
+function dayShort(iso) {
+  var p = String(iso || '').slice(0, 10).split('-'), n = new Date();
+  if (p.length < 3) return '';
+  var t = +p[0] === n.getFullYear() && +p[1] === n.getMonth() + 1 && +p[2] === n.getDate();
+  return (t ? MSG_DP.today + ', ' : '') + p[2] + '.' + p[1] + '.' + p[0].slice(2);
+}
 function hebFull(iso) {
   var h = hebOf(iso);
   return h ? hebDayLabel(h.day) + ' ' + h.monthName + ' ' + hebYearLabelFull(h.year) : '';
 }
 
 // opts.empty — מותר בלי תאריך (הכפתורים מציגים «בחירה», והחלון נפתח ב-opts.start או היום); opts.clear — ✕ שמרוקן
+// opts.short — הלועזי במספרים (dayShort), ובלעדיו במילים
 // opts.labels — [לועזי, עברי]; ובלי — «תאריך לועזי» · «תאריך עברי»
 function datePairHTML(px, iso, opts) {
   opts = opts || {};
   var lab = opts.labels || [MSG_DP.greg, MSG_DP.heb];
-  return '<input type="hidden" id="' + px + '-date" value="' + esc(iso || '') + '"' + (opts.start ? ' data-start="' + esc(opts.start) + '"' : '') + '>' +
-    dpFieldHTML(px, 'g', lab[0], iso ? gregFull(iso) : '', opts) + dpFieldHTML(px, 'h', lab[1], iso ? hebFull(iso) : '', opts);
+  return '<input type="hidden" id="' + px + '-date" value="' + esc(iso || '') + '"' + (opts.start ? ' data-start="' + esc(opts.start) + '"' : '') + (opts.short ? ' data-short' : '') + '>' +
+    dpFieldHTML(px, 'g', lab[0], iso ? (opts.short ? dayShort : gregFull)(iso) : '', opts) + dpFieldHTML(px, 'h', lab[1], iso ? hebFull(iso) : '', opts);
 }
 function dpFieldHTML(px, cal, lab, txt, opts) {
   return '<div class="fld dp-fld"><label for="' + px + '-' + cal + 'btn">' + esc(lab) + '</label>' +
@@ -75,7 +83,7 @@ function dpSet(px, iso) {
   ['g', 'h'].forEach(function (cal) {
     var l = $('#' + px + '-' + cal + 'lbl');
     if (!l) return;
-    l.textContent = iso ? (cal === 'g' ? gregFull(iso) : hebFull(iso)) : MSG_DP.pick;
+    l.textContent = iso ? (cal === 'h' ? hebFull : 'short' in inp.dataset ? dayShort : gregFull)(iso) : MSG_DP.pick;
     l.classList.toggle('dp-ph', !iso);
   });
   if (clr) clr.hidden = !iso;
@@ -197,4 +205,4 @@ function wKey(e) {
 // מפת הפעולות — האפליקציה פורשת אותה לתוך DOM_ACTIONS שלה
 var DATEPAIR_ACTIONS = { 'dp-open': dpOpen, 'dp-clear': dpClear };
 
-export { DATEPAIR_ACTIONS, GREG_MONTHS, GREG_SHORT, datePairHTML, dateWheel, dateWheelClose, dpSet, gregFull, hebFull };
+export { DATEPAIR_ACTIONS, GREG_MONTHS, GREG_SHORT, datePairHTML, dateWheel, dateWheelClose, dayShort, dpSet, gregFull, hebFull };
