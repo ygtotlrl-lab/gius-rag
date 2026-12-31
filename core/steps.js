@@ -197,7 +197,7 @@ function stepsFill(id, v, key) {
   i.dispatchEvent(new Event('input', { bubbles: true })); sugClose();
   i.dataset.id = key || '';
 }
-// שדה שבוחרים בו מרשימה קבועה — כמו בחירת בנק: חץ בקצה, ולחיצה פותחת חלון על כל המסך, שורה לכל אפשרות; הערך הוא השם. סגירה בלי בחירה — miss באדום.
+// שדה שבוחרים בו מרשימה קבועה — כמו בחירת בנק: חץ בקצה, ולחיצה פותחת חלון על כל המסך, שורה לכל אפשרות; הערך הוא השם. סגירה בלי בחירה — miss באדום, וב«המשך» — STEP_ERR.fld, כמו בבנק.
 // names() ⟵ השמות · ico(name) ⟵ האייקון שבעיגול, וגם בשדה עצמו אחרי הבחירה
 function stepsSelect(lab, id, val) {
   return '<div class="sf sf-sel"><span>' + esc(lab) + '</span><input id="' + id + '" type="text" readonly placeholder=" " role="button" aria-haspopup="dialog" aria-label="' + esc(lab) + '" value="' + esc(val || '') + '"><i class="sf-ic"></i>' + shellIcon('next') + '</div>';

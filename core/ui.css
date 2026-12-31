@@ -516,11 +516,11 @@ select:not([multiple]):not([size]){min-width:0;max-width:100%;-webkit-appearance
 .sf-ic{position:absolute;inset-inline-start:0;top:26px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:500 13px/1 Heebo,sans-serif;background:var(--brand-soft);color:var(--brand-ink)}.sf-ic:empty{display:none}.sf-ic .ico,.stw-ls i .ico{width:20px;height:20px;margin:0}
 .sf-sel>.ico{position:absolute;inset-inline-end:-6px;top:15px;width:22px;height:22px;margin:0;color:var(--st-arrow);stroke-width:2.3;pointer-events:none}
 .stw{position:fixed;inset:0;z-index:var(--z-7);background:rgba(0,0,0,.6);animation:dpkIn .15s linear}
-.stw-box{position:absolute;inset:calc(10px + env(safe-area-inset-top)) 0 10px;width:calc(100% - 18px);max-width:606px;margin:auto;display:flex;flex-direction:column;background:var(--st-page);box-sizing:border-box;padding:0 28px 60px}
-.stw-box h3{flex:none;margin:54px 0 32px;text-align:center;font:300 23px/26px Heebo,sans-serif;color:var(--text-2)}
-.stw-box .stx-x{left:12px;right:auto;top:12px}.stw-ls{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--border)}
-.stw-ls button{display:flex;align-items:center;gap:16px;width:100%;height:61px;padding:0;border:0;border-bottom:1px solid var(--border);background:none;font:400 16px/20px Heebo,sans-serif;color:var(--text-2);text-align:start;cursor:pointer}.stw-ls button:last-child{border:0}
-.stw-ls i{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:500 13px/1 Heebo,sans-serif;background:var(--brand-soft);color:var(--brand-ink)}.stw-ls [aria-current]{font-weight:600;color:var(--text)}.stw-ls span{min-width:0;overflow-wrap:anywhere}
+.stw-box{position:absolute;inset:calc(10px + env(safe-area-inset-top)) 0 10px;width:calc(100% - 18px);max-width:606px;margin:auto;display:flex;flex-direction:column;background:var(--st-page);box-sizing:border-box;padding:0 29px 60px}
+.stw-box h3{flex:none;margin:46px 0 31.5px;text-align:center;font:300 23px/26px Heebo,sans-serif;color:var(--text-2)}
+.stw-box .stx-x{left:15.5px;right:auto;top:9px}.stw-ls{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--border)}
+.stw-ls button{display:flex;align-items:center;gap:16px;width:100%;height:60.5px;padding:0;border:0;border-bottom:1px solid var(--border);background:none;font:300 16px/20px Heebo,sans-serif;color:var(--text-2);text-align:start;cursor:pointer}.stw-ls button:last-child{border:0}
+.stw-ls i{flex:none;width:35px;height:35px;border-radius:50%;display:grid;place-items:center;font:500 13px/1 Heebo,sans-serif;background:var(--brand-soft);color:var(--brand-ink)}.stw-ls [aria-current]{font-weight:600;color:var(--text)}.stw-ls span{min-width:0;overflow-wrap:anywhere}
 /* יציאה באמצע רישום */
 .stx-box{position:relative;width:min(373.5px,calc(100% - 53px));height:415.5px;border-radius:2px;background:var(--st-page);text-align:center;animation:stxIn .22s ease-in-out}
 @keyframes stxIn{from{transform:scale(.2);opacity:0}}

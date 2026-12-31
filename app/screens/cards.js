@@ -811,14 +811,14 @@ var ST_NEW = {
   read: function (d) { Object.assign(d.np, { section: val('n-section'), pledge_type: val('n-type'), ambassador: val('n-amb'), detail: val('n-detail'), amount: readNum($('#n-amount'), 0) || 0 }); },
   check: function (d) {
     var p = d.np, ok = !!(p.section && p.pledge_type && p.ambassador);
-    if (!p.section) stepsBad(NEED_NEW.section, 'n-section');
-    if (!p.pledge_type) stepsBad(NEED_NEW.type, 'n-type');
-    if (!p.ambassador) stepsBad(NEED_NEW.amb, 'n-amb');
+    if (!p.section) stepsBad(STEP_ERR.fld('קטגוריה'), 'n-section');
+    if (!p.pledge_type) stepsBad(STEP_ERR.fld('סוג'), 'n-type');
+    if (!p.ambassador) stepsBad(STEP_ERR.fld('שגריר'), 'n-amb');
     if (ok && !(d.t && d.t.amount)) d.t = null; // הסכום לתשלום — מהסכום של ההתחייבות
     return ok;
   },
   chip: function (d) { return payPledgeName(d.np); },
-  sum: function (d) { var p = d.np; return [['התחייבות חדשה', [payPledgeName(p), p.amount ? ils(p.amount) : 'ללא סכום'].join(' · ')], ['קטגוריה', p.section || '—'], ['סוג', p.pledge_type], ['שגריר', p.ambassador]]; }
+  sum: function (d) { var p = d.np; return [['התחייבות חדשה', [payPledgeName(p), p.amount ? ils(p.amount) : 'ללא סכום'].join(' · ')], ['קטגוריה', p.section], ['סוג', p.pledge_type], ['שגריר', p.ambassador]]; }
 };
 var NEED_NEW = { section: STEP_ERR.pick('קטגוריה להתחייבות'), type: STEP_ERR.pick('סוג להתחייבות'), amb: STEP_ERR.pick('שגריר להתחייבות') };
 var ST_HOW = {
