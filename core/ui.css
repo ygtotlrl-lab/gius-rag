@@ -539,7 +539,7 @@ select:not([multiple]):not([size]){min-width:0;max-width:100%;-webkit-appearance
 .sf-err{margin:8px 0 0;font-size:13.9px;letter-spacing:.1px;line-height:17px;font-weight:500;color:var(--bad)}.is-bad>.sf-h{display:none}
 .steps .is-bad:not(:has(>.sf-h),.f2>*)>.sf-err{position:absolute;inset-inline:0;top:100%}
 .steps.steps.steps .is-bad :is(input,select,.dp-trg,.sf-amt,.sf-date){border-bottom-color:var(--bad)}
-.steps .fld.chk{min-height:44px;margin:0 0 14px}.steps .fld.chk>span{font-size:15px}
+.steps .fld.chk{min-height:44px;margin:0 0 14px;gap:8px}.steps .fld.chk input{margin:0}.steps .fld.chk>span{font-size:15px;font-weight:450;color:var(--st-val)}
 .steps .hint{font-size:13px;line-height:1.5;color:var(--text-2)}
 .steps .mpick{grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:24px 6px;margin:-2.5px 0 26px}
 .steps .mp{gap:8.5px;font-size:13.5px;line-height:15px;font-weight:400;color:var(--brand-ink)}.steps .mp-h{margin:28px 0 16px;font-size:13.9px;letter-spacing:.1px;line-height:18px;font-weight:450}.steps .mp-ic{width:50.5px;height:50.5px;background:none;border-color:var(--brand-ink)}.steps .mp-ic .ico{width:23px;height:23px}
