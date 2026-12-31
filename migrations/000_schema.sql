@@ -101,7 +101,7 @@ create table if not exists public.sh_sync_log (
 );
 
 create index if not exists sh_backup_key_created_idx ON public.sh_backup USING btree (key, created_at DESC);
-create index if not exists sh_history_table_key_idx ON public.sh_history USING btree (table_name, row_key, changed_at DESC);
+create index if not exists sh_history_table_at_idx ON public.sh_history USING btree (table_name, changed_at);
 create index if not exists sh_history_changed_at_idx ON public.sh_history USING btree (changed_at);
 
 CREATE OR REPLACE FUNCTION public.bk_fn_def(p_name text)
@@ -161,10 +161,10 @@ end $function$;
 revoke all on function public.bk_retention_sweep(p_days integer) from public, anon, authenticated, service_role;
 grant execute on function public.bk_retention_sweep(p_days integer) to service_role;
 
--- הגיבוי הלילי — בשרת, ולא במכשירים: עותק שאינו תלוי ברשת, בכניסה או במכשיר (`bk_nightly`, 02:30 UTC, לפני הפינוי).
+-- הגיבוי הלילי — בשרת, ולא במכשירים: עותק שאינו תלוי ברשת, בכניסה או במכשיר (`bk_nightly`, לפני הפינוי).
 -- הטבלאות — כל טבלה ב-public שיש לה updated_at ואינה sh_, כמו יומן השינויים — טבלה חדשה מגובה מעצמה — חוץ מפרטי כניסה וגישה
 -- ומטיוטות: _users · _links · _locks · _drafts. עוגן מלא כשאין לטבלה עוגן מהשבוע האחרון (או p_anchor), ובשאר הלילות —
--- דיפרנציאלי מיומן השינויים, לפי זמן השרת: שורה שנכתבה באיחור ממכשיר בלי רשת אינה נשמטת; שורה שנמחקה — old_row ו-"_deleted".
+-- דיפרנציאלי: אילו שורות השתנו — מיומן השינויים, לפי זמן השרת, כך ששורה שנכתבה באיחור ממכשיר בלי רשת אינה נשמטת; והשורה עצמה — מהטבלה, ושורה שנמחקה — old_row ו-"_deleted".
 CREATE OR REPLACE FUNCTION public.bk_nightly(p_anchor boolean DEFAULT false)
  RETURNS integer
  LANGUAGE plpgsql
@@ -174,7 +174,8 @@ AS $function$
 declare t record; v_now timestamptz := now(); v_since timestamptz; v_val text; v_a int := 0; v_d int := 0;
 begin
   for t in
-    select c.relname from pg_class c
+    select c.relname, (select split_part(encode(g.tgargs, 'escape'), '\000', 1) from pg_trigger g
+                        where g.tgrelid = c.oid and g.tgname = c.relname || '_history') as key_col from pg_class c
      where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname not like 'sh\_%'
        and c.relname !~ '_(users|links|locks|drafts)$'
        and exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'updated_at' and not a.attisdropped)
@@ -188,12 +189,10 @@ begin
     else
       select max(created_at) into v_since from public.sh_backup
        where key in ('ANCHOR:' || t.relname, 'DIFF:' || t.relname);
-      select json_agg(r.row_json)::text into v_val from (
-        select distinct on (h.row_key)
-               coalesce(h.new_row, h.old_row || '{"_deleted": true}'::jsonb) as row_json
-          from public.sh_history h
-         where h.table_name = t.relname and h.changed_at > v_since and h.changed_at <= v_now
-         order by h.row_key, h.changed_at desc) r;
+      execute format('select json_agg(case when x.%2$I is null then h.old_row || ''{"_deleted": true}''::jsonb else to_jsonb(x) end)::text
+        from (select distinct on (row_key) row_key, old_row from public.sh_history
+               where table_name = %1$L and changed_at > $1 and changed_at <= $2 order by row_key, changed_at desc, id desc) h
+        left join public.%1$I x on x.%2$I::text = h.row_key', t.relname, coalesce(t.key_col, 'client_id')) into v_val using v_since, v_now;
       if v_val is not null then
         insert into public.sh_backup (key, value) values ('DIFF:' || t.relname, v_val);
         v_d := v_d + 1;
@@ -266,10 +265,17 @@ declare
   h jsonb := nullif(current_setting('request.headers', true), '')::jsonb;
   v text;
   k text;
+  r text;
 begin
   -- מה שאין בו מה לשחזר אינו נרשם: עדכון שרק חותמת הזמן השתנתה בו, ומפתחות last_ — חותמת השינוי ומקום הקריאה האחרון; ומנעולים — בלי טריגר (sh_history_attach)
   if tg_op = 'UPDATE' and o - 'updated_at' = n - 'updated_at' then return null; end if;
   if tg_argv[0] = 'key' and coalesce(n, o) ->> 'key' like 'last\_%' then return null; end if;
+  r := coalesce(n, o) ->> coalesce(tg_argv[0], 'client_id');
+  -- בעדכון — רק השדות שהשתנו, לפני ואחרי; והשדות שהטריגר מוסר אחרי המפתח נשמרים תמיד: כשהמפתח לבדו אינו מזהה שורה
+  if tg_op = 'UPDATE' then
+    select jsonb_object_agg(e.key, o -> e.key), jsonb_object_agg(e.key, e.value) into o, n
+      from jsonb_each(n) e where e.value is distinct from o -> e.key or e.key = any(tg_argv[1:]);
+  end if;
   v := case when current_setting('application_name', true) = 'pg_cron' then 'automation'
             when j ->> 'client_id' is not null then 'model'
             when j ->> 'role' in ('service_role', 'anon') then 'gate'
@@ -280,7 +286,7 @@ begin
             when h ->> 'user-agent' ~* 'android|iphone|ipad|mobi' then 'mobile'
             when h ->> 'user-agent' is not null then 'pc' end;
   insert into public.sh_history (table_name, row_key, op, actor, old_row, new_row, devkind, via)
-  values (tg_table_name, coalesce(n, o) ->> coalesce(tg_argv[0], 'client_id'), tg_op,
+  values (tg_table_name, r, tg_op,
           coalesce(nullif(j ->> 'email', ''), current_user), o, n, k, v);
   return null;
 end $function$;
@@ -405,7 +411,7 @@ AS $function$
   ),
   h as (
     select a.app, h.changed_at, h.actor, h.devkind,
-      case when h.via = 'gate' and h.table_name = 'hr_clock' then coalesce(h.new_row->>'user_key', h.new_row->>'by_key') end as clock_key,
+      case when h.via = 'gate' and h.table_name = 'hr_clock' then (select coalesce(i.new_row->>'user_key', i.new_row->>'by_key') from public.sh_history i where i.table_name = 'hr_clock' and i.op = 'INSERT' and i.row_key = h.row_key limit 1) end as clock_key,
       case when h.via = 'gate' then 'gate'
            when h.via in ('model', 'db', 'automation') or (h.via is null and h.actor in ('postgres', 'service_role', 'supabase_admin')) then 'model'
            else 'app' end as src
