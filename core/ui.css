@@ -484,7 +484,7 @@ select:not([multiple]):not([size]){min-width:0;max-width:100%;-webkit-appearance
 .steps.steps .dp-fld.fld:last-child{margin-bottom:1.5px}
 
 .steps.steps.steps .f2 .fld:not(.chk)>input.inp{height:27px;min-height:27px}
-.steps.steps.steps .dp-fld .dp-trg{font-size:var(--st-v);font-weight:var(--st-wv);line-height:24px;padding-top:3px}.steps .dp-fld>label{position:relative;top:1px}.steps.steps .dp-trg .ico{margin-top:-11px}
+.steps.steps.steps .dp-fld .dp-trg{font-size:var(--st-v);font-weight:var(--st-wv);line-height:23px;padding-top:4px}.steps .dp-fld>label{position:relative;top:1px}.steps.steps .dp-trg .ico{margin-top:-11px}
 .steps-bd>.sf.sf.sf:last-child{margin-bottom:4px}.steps-bd>.sf.sf.sf:last-child:has(>.sf-h){margin-bottom:-21.5px}
 .steps.steps .sf:has(>.sf-h):has(>.sf-date){margin-bottom:24px}.steps.steps .dp-fld.fld:has(+.sf-h){margin-bottom:0}.steps-bd>.dp-fld+.sf-h:not(:last-child){margin-bottom:25px}.steps-bd>.sf-h:last-child{margin-bottom:-21.5px}
 .steps .f2:has(+.chk)>.fld.fld{margin-bottom:22px}
@@ -502,7 +502,7 @@ select:not([multiple]):not([size]){min-width:0;max-width:100%;-webkit-appearance
 .steps.steps :is(.sf,.fld) select{border-bottom-width:1px}
 .steps .sf .sf-amt input[data-amt],.steps .fld .sf-amt input[data-amt]{flex:1;min-width:0;border:0;box-shadow:none;font-size:var(--st-v);font-weight:var(--st-wv);color:var(--st-val);background-size:.7em;padding-inline:0 1em;font-variant-numeric:tabular-nums}
 @supports (field-sizing:content){.steps .sf .sf-amt input[data-amt],.steps .fld .sf-amt input[data-amt]{flex:none;width:auto;max-width:calc(100% - 34px);field-sizing:content;padding-inline:0;background-image:none}}
-.sf-nis{display:none;font:500 14.8px/1 var(--st-ff);color:var(--st-val);align-self:flex-end;margin-bottom:3px}
+.sf-nis{display:none;font:500 14.8px/1 var(--st-ff);color:var(--st-val);align-self:flex-end;margin-bottom:2.5px}
 @supports (field-sizing:content){.sf-nis{display:block}}
 .sf-x{margin-inline-start:auto;flex:none;width:17px;height:17px;margin-top:-9px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--text) 11%,transparent);color:var(--text-2);cursor:pointer}
 .sf-x .ico{width:13.7px;height:13.7px;margin:0;stroke-width:2.3}
