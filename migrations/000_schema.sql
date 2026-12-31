@@ -697,7 +697,6 @@ create table if not exists public.gr_txns (
   pledge_client_id text not null,
   amount numeric(14,2) not null default 0,
   txn_date date,
-  cleared boolean not null default false,
   note text,
   deleted boolean not null default false,
   deleted_at timestamp with time zone,

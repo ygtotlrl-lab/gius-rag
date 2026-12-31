@@ -587,13 +587,13 @@ function txnSoLabel(t) {
   return t.parts ? n + ' פעימות · ' + partsLabel(t.parts) : n + ' × ' + ils(monthAmount(t));
 }
 
-// תגית הסליקה בשורת תשלום — בהו״ק כמה חודשים נסלקו, ובתשלום רגיל רק כשטרם נסלק.
+// תגית הסליקה בשורת תשלום — בהו״ק בלבד: כמה חודשים נסלקו.
 function clearedTag(t) {
-  if (!isSo(t)) return t.cleared ? '' : '<span class="rc-tag">טרם נסלק</span>';
+  if (!isSo(t)) return '';
   var k = soPaidMonths(t).length, n = +t.installments || 0;
   return '<span class="rc-tag">' + (!k ? 'טרם נסלק' : n > 1 ? 'נסלקו ' + k + ' מתוך ' + n : k === 1 ? 'נסלק חודש אחד' : 'נסלקו ' + k + ' חודשים') + '</span>';
 }
-function txnMuted(t) { return isSo(t) ? !soPaidMonths(t).length : !t.cleared; }
+function txnMuted(t) { return isSo(t) && !soPaidMonths(t).length; }
 
 // מתי — התאריך; תשלום בלי תאריך הוא מה שנגבה לפני המעבר לאפליקציה.
 function txnWhen(t) {

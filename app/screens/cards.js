@@ -286,7 +286,7 @@ function pledgeGroupsHTML(pl, img) {
 }
 
 // תשלומי ההתחייבות — «קבלה» של הליבה (receiptHTML), כמו תשלומי החודש בדשבורד: התאריך בצד · האמצעי, ומתחתיו ההערה והתגיות ·
-// והסכום בקצה (בהו״ק — מה שנסלק ממנה), ואייקון האמצעי לפני שמו; שטרם נסלק — תגית והסכום אפור. בתמונה — בלי לחיצה.
+// והסכום בקצה (בהו״ק — מה שנסלק ממנה), ואייקון האמצעי לפני שמו; הו״ק שטרם נסלק ממנה חודש — תגית והסכום אפור. בתמונה — בלי לחיצה.
 function paysHTML(tx, img) {
   return '<div class="rc-list pl-pays">' + receiptHTML(tx.map(function (t) {
     var tags = clearedTag(t) + (t.not_initiated ? '<span class="rc-tag">לא בתכנית הגיוס</span>' : '');
@@ -587,10 +587,7 @@ function noInitHTML(px, on) {
 }
 
 // ── הסליקה ──
-// בתשלום רגיל — תיבה אחת; בהו״ק — תיבה לכל חודש של ההוראה, וכל חודש מסומן כשהכסף נכנס: רק הוא נספר.
-function clearedHTML(px, on) {
-  return '<label class="fld chk" id="' + px + '-cleared-box"><input type="checkbox" id="' + px + '-cleared"' + (on ? ' checked' : '') + '><span>סליקה בפועל</span></label>';
-}
+// בהו״ק בלבד — תיבה לכל חודש של ההוראה, וכל חודש מסומן כשהכסף נכנס: רק הוא נספר.
 // data-on — מה שסומן, גם כשהרשימה מצוירת מחדש באמצע הקלדת הפעימות.
 function soClrHTML(px, t) {
   return '<div class="fld so-clr" id="' + px + '-so-clr" data-on="' + esc(((t && t.cleared_months) || []).join(',')) + '" hidden></div>';
@@ -603,10 +600,9 @@ function soFormMonths(px) {
   return soMonths({ txn_month: monthKeyOf(d), installments: n, method: METHOD_SO });
 }
 function soClrDraw(px) {
-  var box = $('#' + px + '-so-clr'), one = $('#' + px + '-cleared-box');
+  var box = $('#' + px + '-so-clr');
   if (!box) return;
   var so = isSoMethod(val(px + '-method')), ms = so ? soFormMonths(px) : [], on = box.dataset.on.split(','), year = '', pt = so && checked('t-so-uneq') && !checked('t-so-free') ? soParts() : [];
-  if (one) one.hidden = so;
   box.hidden = !ms.length;
   box.innerHTML = '<span>נסלק</span>' + ms.map(function (m) {
     var y = m.slice(0, 4), h = y === year ? '' : (year ? '</div>' : '') + '<small class="so-y">' + y + '</small><div class="chips">', c = on.indexOf(m) >= 0;
@@ -621,11 +617,10 @@ function soClrPick(el) {
   box.dataset.on = on.sort().join(',');
   el.closest('.chip').classList.toggle('on', el.checked);
 }
-// הסימון לשמירה — בהו״ק החודשים שסומנו, ו-cleared כשכולם; בתשלום רגיל — התיבה.
+// החודשים לשמירה — מה שסומן ושייך להוראה; בתשלום רגיל — ריק.
 function readCleared(px, month, method, n) {
-  if (!isSoMethod(method)) return { cleared: checked(px + '-cleared'), cleared_months: [] };
-  var on = $('#' + px + '-so-clr').dataset.on.split(','), t = { txn_month: month, installments: n, method: method, cleared_months: on }, p = soPaidMonths(t);
-  return { cleared: p.length === soMonths(t).length, cleared_months: p };
+  if (!isSoMethod(method)) return [];
+  return soPaidMonths({ txn_month: month, installments: n, method: method, cleared_months: $('#' + px + '-so-clr').dataset.on.split(',') });
 }
 
 // אמצעי התשלום — הרשת של הליבה (payGridHTML); הערך בשדה הנסתר <px>-method, והקוראים נשארים val().
@@ -744,7 +739,7 @@ function payRow() {
   if (!ok) return null;
   var row = { txn_month: when.txn_month, txn_date: when.txn_date, amount: amount, method: method, installments: n, parts: parts,
               note: nullable(val('t-note')), not_initiated: checked('t-noinit') };
-  return Object.assign(row, readCleared('t', when.txn_month, method, n));
+  return Object.assign(row, { cleared_months: readCleared('t', when.txn_month, method, n) });
 }
 
 // ── תשלום חדש — בשלבים, כמו בבנק (core/steps.js): לאיזו התחייבות ⟵ איך שולם ⟵ פרטי התשלום ⟵ אישור ──
@@ -843,7 +838,7 @@ var ST_PAY = {
         left > 0 ? 'נותר בהתחייבות ' + ils(left) : '') +
       whenHTML('t', t) +
       stepsNote('t-note', t && t.note) +
-      soClrHTML('t', t) + clearedHTML('t', !!(t && t.cleared)) + noInitHTML('t', !!(t && t.not_initiated));
+      soClrHTML('t', t) + noInitHTML('t', !!(t && t.not_initiated));
   },
   wire: function () { soPartsDraw(); soClrDraw('t'); },
   // מה שהוקלד נשמר גם כשעוד חסר משהו — חזרה לעמוד ממלאת אותו; השורה שנשמרת במסד — מ-payRow בלבד
@@ -852,14 +847,14 @@ var ST_PAY = {
     var so = isSoMethod(d.method), free = so && checked('t-so-free'), uneq = so && !free && checked('t-so-uneq');
     d.t = { method: d.method, amount: readNum($('#t-amount'), 0) || '', installments: so && !free ? readNum($('#t-so-n'), 0) || null : null, free: free,
             parts: uneq ? soParts() : null, txn_date: val('t-date'), note: val('t-note'),
-            cleared: checked('t-cleared'), not_initiated: checked('t-noinit'), cleared_months: $('#t-so-clr').dataset.on.split(',').filter(Boolean) };
+            not_initiated: checked('t-noinit'), cleared_months: $('#t-so-clr').dataset.on.split(',').filter(Boolean) };
   },
   check: function (d) { d.row = payRow(); return !!d.row; },
   chip: function (d) { return d.row ? ils(d.row.amount) : ''; },
   sum: function (d) {
     var r = d.row, so = isSoMethod(r.method);
     return [['כמה', ils(r.amount)]].concat(so ? [['פעימות', txnSoLabel(r)]] : [], [['מתי', r.txn_date ? stepsDay(r.txn_date) : monthLabel(r.txn_month)]], r.note ? [['הערה', r.note]] : [],
-      so ? [['נסלק', (r.cleared_months || []).map(monthLabel).join(' · ') || 'עוד לא']] : [['סליקה בפועל', r.cleared ? 'כן' : 'עוד לא']], r.not_initiated ? [['בדשבורד', 'לא מוצג — לא בתכנית הגיוס']] : []);
+      so ? [['נסלק', (r.cleared_months || []).map(monthLabel).join(' · ') || 'עוד לא']] : [], r.not_initiated ? [['בדשבורד', 'לא מוצג — לא בתכנית הגיוס']] : []);
   }
 };
 var PAY = {

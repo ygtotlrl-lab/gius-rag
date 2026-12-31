@@ -401,8 +401,6 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .pill.run{background:var(--warn-soft);color:var(--warn)}
 .pill.done{background:var(--ok-soft);color:var(--ok)}
 .pill.off{background:var(--bad-soft);color:var(--bad)}
-/* תשלום שטרם נסלק בפועל — שקוף מעט; הוא נספר כמו כל תשלום. */
-.uncleared{opacity:var(--op-5)}
 /* ── כרטיסים ── */
 .list-tools{display:grid;gap:var(--sp-4)}
 /* אייקון החיפוש בקצה השמאלי של השדה, ומסגרת בצבע הזהות — שהשדה יבלוט. */
