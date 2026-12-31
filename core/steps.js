@@ -23,6 +23,9 @@ var STEP_ERR = {
   pick: function (what) { return 'בחר ' + what; }
 };
 
+// סכום בשלבים — ה-₪ צמוד למספר, משמאלו, כמו בבנק: בתגיות, בהסבר שמתחת לשדה, בעיגולים ובהצעות
+function stepsNis(s) { return String(s).replace(/[\s\u200e\u200f\u00a0]*₪/g, '\u200f₪'); }
+
 function root() { return document.getElementById('steps'); }
 function list() { return F.cfg.steps(F.d); }
 function cur() { return list()[F.i]; }
@@ -73,10 +76,10 @@ function headHTML(n) {
 }
 // מה שכבר נבחר — תגיות מחוברות בקו, ולחיצה פותחת את השלב; החדשה (is-new) יוצאת מאחורי הקודמת, אחרי שהעמוד נכנס
 function chipsHTML(ss, dir) {
-  if (F.cfg.edit) return F.cfg.chips ? '<div class="steps-chips"><div class="steps-in">' + F.cfg.chips(F.d).filter(Boolean).map(function (c) { return '<span class="steps-chip is-fixed">' + esc(c) + '</span>'; }).join('') + '</div></div>' : '';
+  if (F.cfg.edit) return F.cfg.chips ? '<div class="steps-chips"><div class="steps-in">' + F.cfg.chips(F.d).filter(Boolean).map(function (c) { return '<span class="steps-chip is-fixed">' + esc(stepsNis(c)) + '</span>'; }).join('') + '</div></div>' : '';
   var h = ss.slice(0, F.back ? ss.length : F.i).map(function (s, i) {
     var c = s.chip ? s.chip(F.d) : '';
-    return c && i !== F.i ? '<button type="button" class="steps-chip' + (dir > 0 && i === F.i - 1 ? ' is-new' : '') + '" data-act="step-go" data-i="' + i + '">' + esc(c) + '</button>' : '';
+    return c && i !== F.i ? '<button type="button" class="steps-chip' + (dir > 0 && i === F.i - 1 ? ' is-new' : '') + '" data-act="step-go" data-i="' + i + '">' + esc(stepsNis(c)) + '</button>' : '';
   }).join('');
   var w = h && F.cfg.who ? F.cfg.who(F.d) : null;
   return h ? '<div class="steps-chips"><div class="steps-in">' + (w ? '<span class="steps-chip is-fixed">' + esc(w[1]) + '</span>' : '') + h + '</div></div>' : '';
@@ -157,7 +160,7 @@ function stepsDress(el) { if (el) { dress(el); amtSync(el); } }
 
 // ── אבני הבניין של העמודים ──
 // שדה — התווית מעל, והערך גדול על קו; שדה טקסט ריק (placeholder=" ") — התווית בתוכו, וכשעומדים עליו או ממלאים — מעליו; hint — שורה קטנה מתחת לקו
-function stepsField(lab, input, hint) { return '<label class="sf"><span>' + esc(lab) + '</span>' + input + (hint ? '<small class="sf-h">' + esc(hint) + '</small>' : '') + '</label>'; }
+function stepsField(lab, input, hint) { return '<label class="sf"><span>' + esc(lab) + '</span>' + input + (hint ? '<small class="sf-h">' + esc(stepsNis(hint)) + '</small>' : '') + '</label>'; }
 // תאריך והערה — אותו נוסח ואותו הסבר בכל רישום ובכל עריכה; attrs — מאפיינים נוספים לשדה
 function stepsWhen(id, iso, attrs) { return stepsField(MSG_ST.when, '<input id="' + id + '" type="date" ' + (attrs || '') + ' value="' + esc(iso || '') + '">', MSG_ST.whenHint); }
 function stepsNote(id, txt) { return stepsField(MSG_ST.note, '<input id="' + id + '" type="text" autocomplete="off" placeholder=" " value="' + esc(txt || '') + '">', MSG_ST.noteHint); }
@@ -172,7 +175,7 @@ function stepsSug(id, items) {
     sugClose();
     if (!l.length || l.length === 1 && l[0].name === q) return;
     var b = document.createElement('div'); b.className = 'sf-sug';
-    b.innerHTML = '<div role="listbox">' + l.map(function (x) { return '<button type="button" role="option" tabindex="-1" data-id="' + esc(x.id || '') + '"><span>' + esc(x.name) + '</span>' + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</button>'; }).join('') + '</div><i></i>';
+    b.innerHTML = '<div role="listbox">' + l.map(function (x) { return '<button type="button" role="option" tabindex="-1" data-id="' + esc(x.id || '') + '"><span>' + esc(x.name) + '</span>' + (x.sub ? '<small>' + esc(stepsNis(x.sub)) + '</small>' : '') + '</button>'; }).join('') + '</div><i></i>';
     b.addEventListener('mousedown', function (e) { e.preventDefault(); }); // הלחיצה אינה מוציאה מהשדה
     b.addEventListener('click', function (e) { var o = e.target.closest('button'); if (o) stepsFill(id, o.firstChild.textContent, o.dataset.id); });
     f.appendChild(b); i.setAttribute('aria-expanded', 'true');
@@ -230,7 +233,7 @@ function nameMark(n) { var p = String(n || '?').trim().split(/\s+/); return (p[0
 // האחרונים — עיגולים בשורה: [{ id, name, sub, ico }]; השם בשתי שורות, המילה הראשונה למעלה — או name ומתחתיו sub
 function stepsFaces(a) {
   return a.length ? '<div class="steps-faces">' + a.map(function (x) {
-    return '<button type="button" data-act="step-pick" data-id="' + esc(x.id) + '"><i>' + (x.ico || esc(nameMark(x.name))) + '</i><span>' + (x.sub ? esc(x.name) + '<br>' + esc(x.sub) : esc(x.name).replace(' ', '<br>')) + '</span></button>';
+    return '<button type="button" data-act="step-pick" data-id="' + esc(x.id) + '"><i>' + (x.ico || esc(nameMark(x.name))) + '</i><span>' + (x.sub ? esc(stepsNis(x.name)) + '<br>' + esc(x.sub) : esc(x.name).replace(' ', '<br>')) + '</span></button>';
   }).join('') + '</div>' : '';
 }
 // חסר או אינו תקין — הקו באדום, והכיתוב במקום ההסבר שמתחת לשדה id, בלי להזיז את העמוד (ובלי id — בסוף העמוד); כל השדות החסרים מסומנים יחד,
@@ -352,4 +355,4 @@ var STEPS_ACTIONS = {
   'step-clear': function (el) { var i = el.parentElement.querySelector('input'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); }
 };
 
-export { STEP_ERR, stepsFill, stepsName, stepsSug, stepsWhen, stepsNote, stepsDates, stepsSelect, stepsWin, stepsDress, stepsEdit, STEPS_ACTIONS, stepsBad, stepsDay, stepsFaces, stepsField, stepsOpen, stepsQuit };
+export { STEP_ERR, stepsFill, stepsName, stepsSug, stepsWhen, stepsNote, stepsDates, stepsSelect, stepsWin, stepsDress, stepsEdit, STEPS_ACTIONS, stepsBad, stepsDay, stepsFaces, stepsField, stepsNis, stepsOpen, stepsQuit };
