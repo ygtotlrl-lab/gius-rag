@@ -219,7 +219,7 @@ begin
     select c.relname from pg_class c
      where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
        and exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'updated_at' and not a.attisdropped)
-       and c.relname not like 'sh\_%'
+       and c.relname not like 'sh\_%' and c.relname !~ '_locks$'
   loop
     k := case when exists (select 1 from pg_attribute a where a.attrelid = (quote_ident(r.relname))::regclass and a.attname = 'client_id' and not a.attisdropped)
               and not exists (select 1 from pg_constraint p where p.conrelid = (quote_ident(r.relname))::regclass and p.contype = 'p'
@@ -242,7 +242,7 @@ CREATE OR REPLACE FUNCTION public.sh_history_attach_missing()
 AS $function$
   select case when exists (
     select 1 from pg_class c
-     where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname not like 'sh\_%'
+     where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname not like 'sh\_%' and c.relname !~ '_locks$'
        and exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'updated_at' and not a.attisdropped)
        and not exists (select 1 from pg_trigger t where t.tgrelid = c.oid and t.tgname = c.relname || '_history'))
   then public.sh_history_attach() else 0 end
@@ -267,7 +267,9 @@ declare
   v text;
   k text;
 begin
-  if tg_op = 'UPDATE' and o = n then return null; end if;
+  -- מה שאין בו מה לשחזר אינו נרשם: עדכון שרק חותמת הזמן השתנתה בו, ומפתחות last_ — חותמת השינוי ומקום הקריאה האחרון; ומנעולים — בלי טריגר (sh_history_attach)
+  if tg_op = 'UPDATE' and o - 'updated_at' = n - 'updated_at' then return null; end if;
+  if tg_argv[0] = 'key' and coalesce(n, o) ->> 'key' like 'last\_%' then return null; end if;
   v := case when current_setting('application_name', true) = 'pg_cron' then 'automation'
             when j ->> 'client_id' is not null then 'model'
             when j ->> 'role' in ('service_role', 'anon') then 'gate'
@@ -511,15 +513,16 @@ revoke all on function public.sh_auth_signup_guard() from public, anon, authenti
 create or replace trigger sh_auth_signup_guard before insert on auth.users for each row execute function public.sh_auth_signup_guard();
 
 -- cron.schedule בשם קיים מעדכן את המשימה ואינו מוסיף שנייה
-select cron.schedule('bk_nightly', '30 2 * * *', 'select public.bk_nightly();');
-select cron.schedule('bk_retention_daily', '0 3 * * *', 'select public.bk_retention_sweep(30);');
-select cron.schedule('sh_sync_log_retention', '0 3 * * *', 'delete from public.sh_sync_log where created_at < now() - interval ''30 days'';');
+-- השעות ב-GMT, שעה עגולה לכל שלב: חיבור טבלאות חדשות ⟵ גיבוי ⟵ פינוי הגיבויים והיומנים ⟵ פינוי המצבות ⟵ פינוי יומן השינויים; בישראל — 02:00 עד 06:00 בחורף, ושעה מאוחר יותר בקיץ
+select cron.schedule('sh_history_attach', '0 0 * * *', 'select public.sh_history_attach_missing();');
+select cron.schedule('bk_nightly', '0 1 * * *', 'select public.bk_nightly();');
+select cron.schedule('bk_retention_daily', '0 2 * * *', 'select public.bk_retention_sweep(30);');
+select cron.schedule('sh_sync_log_retention', '0 2 * * *', 'delete from public.sh_sync_log where created_at < now() - interval ''30 days'';');
 -- יומן השאילתות של המסד (pg_stat_statements) מתאפס עם פינוי היומנים — כל קריאה שלו כותבת לדיסק לפי גודלו
-select cron.schedule('pg_stat_statements_reset', '0 3 * * *', 'select extensions.pg_stat_statements_reset();');
-select cron.schedule('cron_run_log_retention', '0 3 * * *', 'delete from cron.job_run_details where start_time < now() - interval ''30 days'' or jobid not in (select jobid from cron.job);');
-select cron.schedule('tomb_retention_daily', '30 3 * * *', 'select public.tomb_retention_sweep(90);');
-select cron.schedule('sh_history_attach', '40 3 * * *', 'select public.sh_history_attach_missing();');
-select cron.schedule('sh_history_retention', '45 3 * * *', 'delete from public.sh_history where changed_at < now() - interval ''7 years'';');
+select cron.schedule('pg_stat_statements_reset', '0 2 * * *', 'select extensions.pg_stat_statements_reset();');
+select cron.schedule('cron_run_log_retention', '0 2 * * *', 'delete from cron.job_run_details where start_time < now() - interval ''30 days'' or jobid not in (select jobid from cron.job);');
+select cron.schedule('tomb_retention_daily', '0 3 * * *', 'select public.tomb_retention_sweep(90);');
+select cron.schedule('sh_history_retention', '0 4 * * *', 'delete from public.sh_history where changed_at < now() - interval ''7 years'';');
 
 -- ── גיוס · בית חב״ד רמת אביב ג׳ ──
 
