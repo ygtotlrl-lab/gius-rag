@@ -476,7 +476,8 @@ select:not([multiple]):not([size]){min-width:0;max-width:100%;-webkit-appearance
 .steps.steps .sf:has(+input+.dp-fld),.steps.steps .dp-fld.fld:not(:last-child){margin-bottom:49px}
 .steps .f2:has(+.sf)>.fld.fld{margin-bottom:43px}
 .steps.steps .dp-fld.fld:last-child{margin-bottom:1.5px}
-.steps .dp-fld .dp-trg,.steps .f2 input.inp{font-weight:500}
+.steps .f2 input.inp{font-weight:500}
+.steps.steps.steps .dp-fld .dp-trg{font-size:19px;font-weight:500;line-height:24px;padding-top:3px}.steps .dp-fld>label{position:relative;top:1px}.steps.steps .dp-trg .ico{margin-top:-11px}
 .steps-bd>.sf.sf.sf:last-child{margin-bottom:4px}.steps-bd>.sf.sf.sf:last-child:has(>.sf-h){margin-bottom:-21.5px}
 .steps.steps .sf:has(>.sf-h):has(>.sf-date){margin-bottom:24px}.steps.steps .dp-fld.fld:has(+.sf-h){margin-bottom:0}.steps-bd>.dp-fld+.sf-h:not(:last-child){margin-bottom:25px}.steps-bd>.sf-h:last-child{margin-bottom:-21.5px}
 .steps .f2:has(+.chk)>.fld.fld{margin-bottom:22px}
@@ -489,7 +490,7 @@ select:not([multiple]):not([size]){min-width:0;max-width:100%;-webkit-appearance
 .steps .sf:has(>input[placeholder=" "]:placeholder-shown:is([readonly],:not(:focus)))>span:first-child{font-size:19.8px;letter-spacing:0;font-weight:500;transform:translateY(22.5px);pointer-events:none}
 .steps .sf>input[placeholder=" "]{padding-inline-end:26px;caret-color:var(--brand-ink)}.steps .sf-amt input{caret-color:var(--brand-ink)}
 .sf-xt.sf-xt{position:absolute;inset-inline-end:0;top:21.5px;margin:0}.sf>input:placeholder-shown~.sf-xt{visibility:hidden}
-.sf-h{display:block;margin-top:8px;font-size:13.9px;font-weight:450;letter-spacing:.1px;line-height:17px;color:var(--text-2)}
+.sf-h{display:block;margin-top:8px;font-size:13.9px;font-weight:420;letter-spacing:-.06px;line-height:17px;color:var(--text-2)}
 .steps .sf-amt,.steps .sf-date{display:flex;align-items:center;position:relative;border-bottom:.5px solid var(--st-line);height:27px;padding-top:3px}
 .steps.steps :is(.sf,.fld) select{border-bottom-width:1px}
 .steps .sf .sf-amt input[data-amt],.steps .fld .sf-amt input[data-amt]{flex:1;min-width:0;border:0;box-shadow:none;font-size:19px;font-weight:500;color:var(--st-val);background-size:.7em;padding-inline:0 1em;font-variant-numeric:tabular-nums}
