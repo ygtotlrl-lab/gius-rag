@@ -337,6 +337,7 @@ CREATE OR REPLACE FUNCTION public.tomb_retention_sweep(p_days integer)
 AS $function$
 declare
   v_tbl text;
+  v_ref text;
   v_n   integer;
   v_all integer := 0;
   v_per jsonb := '{}'::jsonb;
@@ -344,17 +345,33 @@ begin
   if p_days is null or p_days < 90 then
     raise exception 'tomb_retention_sweep: סף קצר מ-90 ימים — מסרב לרוץ';
   end if;
-  for v_tbl in
-    select c.table_name
-      from information_schema.columns c
-      join information_schema.tables t
-        on t.table_schema = c.table_schema and t.table_name = c.table_name and t.table_type = 'BASE TABLE'
-     where c.table_schema = 'public' and c.column_name in ('deleted', 'deleted_at')
-     group by c.table_name
-    having count(*) = 2
-     order by c.table_name
+  -- הסדר מהמפתחות הזרים: הילד לפני האב (התשלומים לפני התלמיד), והאב נשאר כל עוד שורה כלשהי מצביעה אליו
+  for v_tbl, v_ref in
+    with recursive fk as (
+      select con.conrelid as c, con.confrelid as p,
+             format(' and not exists (select 1 from %s x where %s)', con.conrelid::regclass,
+               (select string_agg(format('x.%I = t.%I', ca.attname, pa.attname), ' and ')
+                  from unnest(con.conkey, con.confkey) as k(ck, pk)
+                  join pg_attribute ca on ca.attrelid = con.conrelid and ca.attnum = k.ck
+                  join pg_attribute pa on pa.attrelid = con.confrelid and pa.attnum = k.pk)) as cond
+        from pg_constraint con
+       where con.contype = 'f' and con.connamespace = 'public'::regnamespace
+    ),
+    lv(t, n) as (
+      select r.oid, 0
+        from pg_class r
+       where r.relnamespace = 'public'::regnamespace and r.relkind = 'r'
+         and (select count(*) from pg_attribute a where a.attrelid = r.oid and a.attname in ('deleted', 'deleted_at') and not a.attisdropped) = 2
+      union
+      select fk.p, lv.n + 1 from lv join fk on fk.c = lv.t and fk.p <> fk.c where lv.n < 20
+    )
+    select r.relname, coalesce((select string_agg(fk.cond, '') from fk where fk.p = r.oid), '')
+      from pg_class r join lv on lv.t = r.oid
+     where exists (select 1 from lv z where z.t = r.oid and z.n = 0)
+     group by r.oid, r.relname
+     order by max(lv.n), r.relname
   loop
-    execute format('delete from public.%I where deleted and deleted_at < now() - make_interval(days => $1)', v_tbl)
+    execute format('delete from public.%I t where t.deleted and t.deleted_at < now() - make_interval(days => $1)%s', v_tbl, v_ref)
       using p_days;
     get diagnostics v_n = row_count;
     if v_n > 0 then v_per := v_per || jsonb_build_object(v_tbl, v_n); end if;
