@@ -20,6 +20,7 @@ const APPS: Record<string, { prefix: string; owner: string; name: string; picked
   'hanhala-ruchanit': { prefix: 'hr_', owner: 'ygtotlrl@gmail.com', name: 'הנהלה רוחנית', picked: true, ownerKey: '1' },
   'schar-limud': { prefix: 'sl_', owner: 'ygtotlrl@gmail.com', name: 'שכר לימוד' },
   'yoman-avoda': { prefix: 'ya_', owner: '770mmf770@gmail.com', name: 'יומן עבודה' },
+  'hanhala-gashmit': { prefix: 'hg_', owner: 'ygtotlrl@gmail.com', name: 'הנהלה גשמית' },
   'ha-kupa': { prefix: 'k_', owner: '770mmf770@gmail.com', name: 'הקופה' },
   'shiurim': { prefix: 's_', owner: '770mmf770@gmail.com', name: 'שיעורים' },
   'gius': { prefix: 'g_', owner: '770mmf770@gmail.com', name: 'גיוס' },
