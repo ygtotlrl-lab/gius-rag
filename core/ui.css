@@ -436,7 +436,13 @@ select:not([multiple]):not([size]){min-width:0;max-width:100%;-webkit-appearance
   --st-ok:var(--ok);--st-on-ok:var(--card);
   position:fixed;inset:0 0 auto;height:var(--st-h);z-index:var(--z-3);background:var(--st-page);color:var(--text);display:flex;flex-direction:column;overflow:hidden}
 .steps-in{width:100%;max-width:606px;margin:0 auto;padding-inline:29px}
-.steps-hd{flex:none;background:var(--st-bg);color:var(--st-ink);padding:calc(28px + env(safe-area-inset-top)) 0 9.5px}
+/* הכותרת והכפתור הראשי — מעבר גוונים סביב צבע אחד (--st-g), כמו בבנק: בהיר בימין וכהה בשמאל; --st-hs — כמה הגוון זז לכל צד. הכפתור — בצבע הפעולה של האפליקציה (--st-act), ובלעדיו בצבע הכותרת. דפדפן ישן — צבע אחד. */
+.steps{--st-hs:12}
+.steps-hd{--st-g:var(--st-bg)}
+:is(.steps-ft,.steps-ends) .btn{--st-g:var(--st-act,var(--st-bg));color:var(--st-on-act,var(--st-ink))}
+.steps-hd,:is(.steps-ft,.steps-ends) .btn{background:var(--st-g)}
+@supports (color:oklch(from red l c h)){.steps-hd,:is(.steps-ft,.steps-ends) .btn{background:linear-gradient(to left,oklch(from var(--st-g) calc(l + .085) calc(c*1.05) calc(h - var(--st-hs))),oklch(from var(--st-g) calc(l + .01) c h) 50%,oklch(from var(--st-g) calc(l - .055) c calc(h + var(--st-hs)*1.15)))}}
+.steps-hd{flex:none;color:var(--st-ink);padding:calc(28px + env(safe-area-inset-top)) 0 9.5px}
 .steps-hd .steps-in{padding-inline:26px;display:grid;grid-template-columns:40px 1fr 40px;align-items:center;row-gap:17px}
 .steps-ib{width:40px;height:40px;display:grid;place-items:center;padding:0;border:0;background:none;color:inherit;border-radius:50%;cursor:pointer}
 .steps-ib .ico{width:23.5px;height:23.5px;stroke-width:2;margin:0}
@@ -475,7 +481,7 @@ select:not([multiple]):not([size]){min-width:0;max-width:100%;-webkit-appearance
 .steps-ft.is-end{position:static;background:none;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
 /* באישור הכפתור צף, ומה שנגלל מתחתיו דהוי ולא נעלם */
 .steps-bd.is-sum+.steps-ft{background:none;padding-bottom:calc(37px + env(safe-area-inset-bottom))}.steps-bd.is-sum+.steps-ft::before{content:"";position:absolute;inset:-18px 0 0;z-index:-1;background:linear-gradient(transparent,color-mix(in srgb,var(--st-page) 69%,transparent) 9px)}
-.steps-ft .btn,.steps-ends .btn{pointer-events:auto;width:auto;min-width:193.5px;min-height:43.5px;justify-content:center;border-radius:999px;padding:2.5px 26px 0;font-size:14.5px;font-weight:570;letter-spacing:.3px}
+.steps-ft .btn,.steps-ends .btn{pointer-events:auto;border:0;width:auto;min-width:193.5px;min-height:43.5px;justify-content:center;border-radius:999px;padding:2.5px 26px 0;font-size:14.5px;font-weight:570;letter-spacing:.3px}
 /* השדה — התווית קטנה מעל, הערך גדול, וקו; ריק — התווית בתוכו; חסר — הקו והכיתוב באדום */
 .steps :is(.sf,.fld:not(.chk)):not([hidden]){display:block;position:relative;margin:0 0 40px}
 .steps.steps .sf:has(>.sf-h){margin-bottom:25px}
