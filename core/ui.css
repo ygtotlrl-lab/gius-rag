@@ -38,6 +38,7 @@ button .ico,button svg{flex:none;vertical-align:middle}
 --op-1:.3;--op-2:.4;--op-3:.5;--op-4:.6;--op-5:.7;--op-6:.8;--op-7:.85;
 --lh-1:1;--lh-2:1.3;--lh-3:1.45;--lh-4:1.6;--lh-5:1.75;--lh-6:2;
 --ls-1:.3px;--ls-2:1px;--ls-3:4px;--ls-n1:-.4px;--ls-n2:-1px;
+--col:1100px;/* רוחב התוכן במחשב — אחד לכל האפליקציות; מתחתיו העמודה ממלאת את המסך */
 --tabbar-h:64px;--tab-pill-w:48px;--tab-pill-h:32px;
 --veil:rgba(10,20,30,.5);--veil-deep:rgba(0,0,0,.75);
 --alert:#B3261E;--on-alert:#FFFFFF;
